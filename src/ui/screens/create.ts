@@ -1,0 +1,164 @@
+/** Teacher mode: design a piece, choose the exercise type and share it (link or file). */
+import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
+import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
+import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH } from '../../core/share/exercise';
+import { computeViews } from '../../core/views';
+import { es } from '../../i18n/es';
+import { h } from '../dom';
+import { Editor3D } from '../editor3d/Editor3D';
+import { downloadText } from '../download';
+import { gridSizeFields } from '../gridSize';
+import { renderViewsSheet } from '../viewSheet';
+import type { Navigator, Screen } from './screen';
+
+interface Draft {
+  title: string;
+  mode: ExerciseMode;
+  piece: Piece;
+}
+
+/** Draft kept in memory while the app is open (e.g. while trying the exercise). */
+let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE) };
+
+/** Problems that prevent publishing, as user-facing messages. */
+function problems(d: Draft): string[] {
+  const out: string[] = [];
+  if (!d.title.trim()) out.push(es.create.needTitle);
+  if (countFilled(d.piece) === 0) out.push(es.create.needPiece);
+  else if (!isConnected(d.piece)) out.push(es.create.needConnected);
+  return out;
+}
+
+export function shareLink(code: string): string {
+  return `${location.href.split('#')[0]}${HASH_PREFIX}${code}`;
+}
+
+export function createScreen(nav: Navigator): Screen {
+  const sheetHost = h('div', { class: 'sheet-host' });
+  const problemList = h('ul', { class: 'problems', 'aria-live': 'polite' });
+  const linkInput = h('input', { type: 'text', readonly: true, class: 'link-output', 'aria-label': es.create.linkLabel });
+  const linkMsg = h('p', { class: 'link-msg', role: 'status' });
+  const linkBox = h('div', { class: 'link-box', hidden: true }, linkInput, linkMsg);
+
+  const editor = new Editor3D(draft.piece, {
+    editable: true,
+    onChange: (p) => {
+      draft = { ...draft, piece: p };
+      update();
+    },
+  });
+
+  const titleInput = h('input', {
+    type: 'text',
+    value: draft.title,
+    maxlength: MAX_TITLE_LENGTH,
+    placeholder: es.create.titlePlaceholder,
+    class: 'text-input',
+    id: 'exercise-title',
+  });
+  titleInput.addEventListener('input', () => {
+    draft = { ...draft, title: titleInput.value };
+    update();
+  });
+
+  const modeOption = (mode: ExerciseMode, label: string, desc: string) => {
+    const radio = h('input', { type: 'radio', name: 'exercise-mode', value: mode, checked: draft.mode === mode });
+    radio.addEventListener('change', () => {
+      draft = { ...draft, mode };
+      update();
+    });
+    return h('label', { class: 'mode-option' }, radio, h('span', {}, h('strong', {}, label), h('span', { class: 'mode-desc' }, desc)));
+  };
+
+  const tryBtn = h('button', { class: 'tool', type: 'button', onclick: () => tryIt() }, '▶ ', es.create.tryIt);
+  const copyBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => void copyLink() }, '🔗 ', es.create.copyLink);
+  const downloadBtn = h('button', { class: 'tool', type: 'button', onclick: () => void download() }, '⬇ ', es.create.download);
+
+  function exercise(): Exercise {
+    return { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
+  }
+
+  function update(): void {
+    sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece), { showHidden: false }));
+    const errs = problems(draft);
+    problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
+    for (const b of [tryBtn, copyBtn, downloadBtn]) b.disabled = errs.length > 0;
+    linkBox.hidden = true;
+  }
+
+  function tryIt(): void {
+    nav.goExercise(exercise(), { label: es.common.backToEditor, go: () => nav.goCreate() });
+  }
+
+  async function copyLink(): Promise<void> {
+    const link = shareLink(await encodeExercise(exercise()));
+    linkInput.value = link;
+    linkBox.hidden = false;
+    try {
+      await navigator.clipboard.writeText(link);
+      linkMsg.textContent = es.create.copied;
+    } catch {
+      linkInput.select();
+      linkMsg.textContent = es.create.copyManually;
+    }
+  }
+
+  async function download(): Promise<void> {
+    const ex = exercise();
+    downloadText(await exerciseToFile(ex), `ejercicio_${slug(ex.title)}.json`, 'application/json');
+  }
+
+  const element = h(
+    'div',
+    { class: 'screen create' },
+    h(
+      'header',
+      { class: 'topbar' },
+      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
+      h('h1', {}, es.create.title),
+      gridSizeFields(() => draft.piece, (p) => editor.setPiece(p, false)),
+    ),
+    h(
+      'div',
+      { class: 'split' },
+      h('section', { class: 'pane pane-3d' }, editor.element),
+      h(
+        'section',
+        { class: 'pane pane-views' },
+        h(
+          'div',
+          { class: 'pane-scroll' },
+          h(
+            'div',
+            { class: 'form' },
+            h('label', { class: 'field-label', for: 'exercise-title' }, es.create.exerciseTitle),
+            titleInput,
+            h(
+              'fieldset',
+              { class: 'mode-field' },
+              h('legend', { class: 'field-label' }, es.create.mode),
+              modeOption('toViews', es.create.modeToViews, es.create.modeToViewsDesc),
+              modeOption('toPiece', es.create.modeToPiece, es.create.modeToPieceDesc),
+            ),
+          ),
+          h('h2', { class: 'section-title' }, es.create.preview),
+          sheetHost,
+          problemList,
+          h('div', { class: 'actions' }, tryBtn, downloadBtn, copyBtn),
+          linkBox,
+          location.protocol === 'file:' && h('p', { class: 'note' }, 'ℹ ', es.create.fileProtocolNote),
+          h('p', { class: 'note' }, es.create.obfuscationNote),
+        ),
+      ),
+    ),
+  );
+  update();
+
+  return {
+    element,
+    dispose: () => {
+      editor.dispose();
+      element.remove();
+    },
+  };
+}

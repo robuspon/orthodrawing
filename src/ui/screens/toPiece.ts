@@ -1,13 +1,15 @@
 /** Exercise "from views to 3D": the student builds a piece that has the given views. */
 import { type ToPieceGrade, gradeToPiece, targetViews } from '../../core/grading/gradeToPiece';
-import { type Piece, createPiece, isConnected } from '../../core/piece';
+import { createPiece, isConnected } from '../../core/piece';
+import type { Exercise } from '../../core/share/exercise';
 import { VIEW_KINDS, computeViews } from '../../core/views';
 import { es } from '../../i18n/es';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { compareViewSvg, legend, plainViewSvg, summaryChips } from '../gradeResults';
 import { renderViewsSheet } from '../viewSheet';
-import type { Navigator, Screen } from './screen';
+import { exerciseHeader } from './exerciseHeader';
+import type { BackTarget, Screen } from './screen';
 
 export interface ToPieceState {
   grade: ToPieceGrade | null;
@@ -15,7 +17,8 @@ export interface ToPieceState {
   editor: Editor3D;
 }
 
-export function toPieceScreen(nav: Navigator, target: Piece, title: string, onState?: (s: ToPieceState) => void): Screen {
+export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPieceState) => void): Screen {
+  const target = ex.piece;
   const targets = targetViews(target);
   let grade: ToPieceGrade | null = null;
   let corrections = 0;
@@ -98,13 +101,7 @@ export function toPieceScreen(nav: Navigator, target: Piece, title: string, onSt
   const element = h(
     'div',
     { class: 'screen to-piece' },
-    h(
-      'header',
-      { class: 'topbar' },
-      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
-      h('h1', {}, title),
-      h('p', { class: 'topbar-note' }, es.toPiece.instructions),
-    ),
+    exerciseHeader(ex, back, es.toPiece.instructions),
     h(
       'div',
       { class: 'split' },

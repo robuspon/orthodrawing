@@ -1,15 +1,19 @@
 /** Free practice: build a piece and see its computed views (no grading). */
-import { resizePiece } from '../../core/editRules';
-import { DEFAULT_SIZE, MAX_SIZE, MIN_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
+import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
+import type { ExerciseMode } from '../../core/share/exercise';
 import { computeViews } from '../../core/views';
 import { es } from '../../i18n/es';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
+import { gridSizeFields } from '../gridSize';
 import { renderViewsSheet } from '../viewSheet';
 import type { Navigator, Screen } from './screen';
 
+/** Kept while the app is open, so coming back from a practice exercise restores the piece. */
+let savedPiece: Piece | null = null;
+
 export function practiceScreen(nav: Navigator): Screen {
-  let piece = createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE);
+  let piece = savedPiece ?? createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE);
   let showHidden = false;
 
   const sheetHost = h('div', { class: 'sheet-host' });
@@ -19,9 +23,15 @@ export function practiceScreen(nav: Navigator): Screen {
     editable: true,
     onChange: (p) => {
       piece = p;
+      savedPiece = p;
       updateViews();
     },
   });
+
+  const tryAs = (mode: ExerciseMode) =>
+    nav.goExercise({ title: es.practice.title, mode, piece }, { label: es.practice.backToPractice, go: () => nav.goPractice() });
+  const drawButton = h('button', { class: 'tool', type: 'button', title: es.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', es.practice.drawViews);
+  const buildButton = h('button', { class: 'tool', type: 'button', title: es.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', es.practice.buildFromViews);
 
   function updateViews(): void {
     sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece), { showHidden }));
@@ -33,36 +43,6 @@ export function practiceScreen(nav: Navigator): Screen {
       n > 0 && !isConnected(piece) ? h('span', { class: 'warning' }, ' ⚠ ', es.practice.disconnected) : '',
     );
   }
-
-  const sizeSelect = (label: string, value: number, axis: 0 | 1 | 2) => {
-    const sel = h('select', { 'aria-label': label });
-    for (let i = MIN_SIZE; i <= MAX_SIZE; i++) sel.append(h('option', { value: i, selected: i === value }, String(i)));
-    sel.addEventListener('change', () => {
-      const dims: [number, number, number] = [piece.nx, piece.ny, piece.nz];
-      dims[axis] = Number(sel.value);
-      const { piece: next, dropped } = resizePiece(piece, dims[0], dims[1], dims[2], createPiece);
-      if (dropped > 0 && !window.confirm(es.practice.resizeConfirm(dropped))) {
-        sel.value = String([piece.nx, piece.ny, piece.nz][axis]);
-        return;
-      }
-      editor.setPiece(next, false);
-    });
-    return h('label', { class: 'size-field' }, h('span', {}, label), sel);
-  };
-
-  const drawButton = h(
-    'button',
-    { class: 'tool', type: 'button', title: es.practice.drawViewsTitle, onclick: () => nav.goDrawViews(piece, es.practice.title) },
-    '✎ ',
-    es.practice.drawViews,
-  );
-
-  const buildButton = h(
-    'button',
-    { class: 'tool', type: 'button', title: es.practice.buildFromViewsTitle, onclick: () => nav.goBuildFromViews(piece, es.practice.title) },
-    '⧉ ',
-    es.practice.buildFromViews,
-  );
 
   const hiddenToggle = h('input', { type: 'checkbox' });
   hiddenToggle.addEventListener('change', () => {
@@ -78,14 +58,7 @@ export function practiceScreen(nav: Navigator): Screen {
       { class: 'topbar' },
       h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
       h('h1', {}, es.practice.title),
-      h(
-        'div',
-        { class: 'size-fields', role: 'group', 'aria-label': es.practice.gridSize },
-        h('span', { class: 'tool-label' }, es.practice.gridSize),
-        sizeSelect(es.practice.width, piece.nx, 0),
-        sizeSelect(es.practice.depth, piece.ny, 1),
-        sizeSelect(es.practice.height, piece.nz, 2),
-      ),
+      gridSizeFields(() => piece, (p) => editor.setPiece(p, false)),
     ),
     h(
       'div',
@@ -94,9 +67,14 @@ export function practiceScreen(nav: Navigator): Screen {
       h(
         'section',
         { class: 'pane pane-views' },
-        h('div', { class: 'pane-header' }, h('h2', {}, es.practice.views), h('div', { class: 'tool-group' }, h('label', { class: 'check' }, hiddenToggle, ' ', es.practice.showHidden), drawButton, buildButton)),
+        h(
+          'div',
+          { class: 'pane-header' },
+          h('h2', {}, es.practice.views),
+          h('label', { class: 'check' }, hiddenToggle, ' ', es.practice.showHidden),
+        ),
         sheetHost,
-        status,
+        h('div', { class: 'pane-footer' }, status, h('div', { class: 'tool-group' }, drawButton, buildButton)),
       ),
     ),
   );

@@ -1,13 +1,20 @@
-import type { Piece } from '../../core/piece';
+import type { Exercise } from '../../core/share/exercise';
 
 export interface Screen {
   readonly element: HTMLElement;
   dispose(): void;
 }
 
+/** Where the "back" link of an exercise screen goes. */
+export interface BackTarget {
+  label: string;
+  go: () => void;
+}
+
 export interface Navigator {
-  goHome(): void;
+  goHome(error?: string): void;
   goPractice(): void;
-  goDrawViews(piece: Piece, title: string): void;
-  goBuildFromViews(piece: Piece, title: string): void;
+  goCreate(): void;
+  goOpen(): void;
+  goExercise(exercise: Exercise, back?: BackTarget): void;
 }

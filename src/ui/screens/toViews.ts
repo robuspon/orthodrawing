@@ -2,15 +2,17 @@
 import { createDrawing, drawingSegments, sheetSizeFor } from '../../core/drawing';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
-import type { Piece } from '../../core/piece';
+import type { Exercise } from '../../core/share/exercise';
 import { es } from '../../i18n/es';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { allExtra, allMissing, drawMarks, legend, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
 import { SHEET_UNIT, Sheet2D } from '../sheet2d/Sheet2D';
-import type { Navigator, Screen } from './screen';
+import { exerciseHeader } from './exerciseHeader';
+import type { BackTarget, Screen } from './screen';
 
-export function toViewsScreen(nav: Navigator, piece: Piece, title: string): Screen {
+export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
+  const piece = ex.piece;
   const expected = expectedViews(piece);
   const { width, height } = sheetSizeFor(piece);
   let grade: ToViewsGrade | null = null;
@@ -64,13 +66,7 @@ export function toViewsScreen(nav: Navigator, piece: Piece, title: string): Scre
   const element = h(
     'div',
     { class: 'screen to-views' },
-    h(
-      'header',
-      { class: 'topbar' },
-      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
-      h('h1', {}, title),
-      h('p', { class: 'topbar-note' }, es.toViews.instructions),
-    ),
+    exerciseHeader(ex, back, es.toViews.instructions),
     h(
       'div',
       { class: 'split split-sheet' },

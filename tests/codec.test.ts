@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ExerciseError, codeFromLink, decodeExercise, encodeExercise, exerciseFromFile, exerciseFromJson, exerciseToFile,
+  exerciseToJson, fromBase64Url, slug, toBase64Url,
+} from '../src/core/share/codec';
+import type { Exercise } from '../src/core/share/exercise';
+import { pieceFrom } from '../src/core/piece';
+import { Shape } from '../src/core/shapes';
+
+const piece = pieceFrom([4, 3, 2], [[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 1, 1, Shape.WedgeYNeg]]);
+const ex = (mode: Exercise['mode']): Exercise => ({ title: 'Pieza en L con rampa', mode, piece });
+
+async function rejects(p: Promise<unknown>, code: string) {
+  await expect(p).rejects.toBeInstanceOf(ExerciseError);
+  await expect(p).rejects.toMatchObject({ code });
+}
+
+describe('exercise codec', () => {
+  it('round-trips both exercise modes', async () => {
+    for (const mode of ['toViews', 'toPiece'] as const) {
+      const code = await encodeExercise(ex(mode));
+      expect(code).toMatch(/^[A-Za-z0-9_-]+$/);
+      const back = await decodeExercise(code);
+      expect(back.title).toBe('Pieza en L con rampa');
+      expect(back.mode).toBe(mode);
+      expect([back.piece.nx, back.piece.ny, back.piece.nz]).toEqual([4, 3, 2]);
+      expect(Array.from(back.piece.cells)).toEqual(Array.from(piece.cells));
+    }
+  });
+
+  it('keeps links short', async () => {
+    const big = pieceFrom([6, 6, 6], Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6), 0] as [number, number, number]));
+    const code = await encodeExercise({ title: 'Grande', mode: 'toPiece', piece: big });
+    expect(code.length).toBeLessThan(120);
+  });
+
+  it('obfuscates views-to-3D exercises but not the others', async () => {
+    const plain = fromBase64Url(await encodeExercise(ex('toViews')));
+    const obf = fromBase64Url(await encodeExercise(ex('toPiece')));
+    expect(plain[0]).toBe(1);
+    expect(obf[0]).toBe(2);
+  });
+
+  it('extracts the code from links and hashes', () => {
+    expect(codeFromLink('https://example.org/vistas/index.html#e=abc_-1')).toBe('abc_-1');
+    expect(codeFromLink('  #e=xyz ')).toBe('xyz');
+    expect(codeFromLink('xyz')).toBe('xyz');
+  });
+
+  it('rejects damaged codes with a clear error', async () => {
+    const code = await encodeExercise(ex('toViews'));
+    await rejects(decodeExercise('***'), 'format');
+    await rejects(decodeExercise(''), 'format');
+    await rejects(decodeExercise(code.slice(0, 8)), 'format');
+    await rejects(decodeExercise('Z' + code.slice(1)), 'format');
+    const bytes = fromBase64Url(code);
+    bytes[bytes.length - 3] ^= 0xff;
+    await expect(decodeExercise(toBase64Url(bytes))).rejects.toBeInstanceOf(ExerciseError);
+  });
+
+  it('validates the decoded data', () => {
+    const good = exerciseToJson(ex('toViews'));
+    expect(exerciseFromJson(good).title).toBe('Pieza en L con rampa');
+    expect(() => exerciseFromJson({ ...good, v: 2 })).toThrow(expect.objectContaining({ code: 'version' }));
+    expect(() => exerciseFromJson({ ...good, m: 'x' })).toThrow(expect.objectContaining({ code: 'mode' }));
+    expect(() => exerciseFromJson({ ...good, s: [7, 3, 2] })).toThrow(expect.objectContaining({ code: 'size' }));
+    expect(() => exerciseFromJson({ ...good, c: good.c.slice(1) })).toThrow(expect.objectContaining({ code: 'cells' }));
+    expect(() => exerciseFromJson({ ...good, c: good.c.replace('1', '9') })).toThrow(expect.objectContaining({ code: 'cells' }));
+    expect(() => exerciseFromJson({ ...good, c: '0'.repeat(good.c.length) })).toThrow(expect.objectContaining({ code: 'empty' }));
+    // Something on top of a wedge.
+    const onWedge = { ...good, s: [1, 1, 2] as [number, number, number], c: '21' };
+    expect(() => exerciseFromJson(onWedge)).toThrow(expect.objectContaining({ code: 'piece' }));
+    expect(() => exerciseFromJson(null)).toThrow(expect.objectContaining({ code: 'format' }));
+  });
+
+  it('round-trips through a file and rejects other JSON files', async () => {
+    const text = await exerciseToFile(ex('toPiece'));
+    expect(JSON.parse(text).title).toBe('Pieza en L con rampa');
+    expect((await exerciseFromFile(text)).mode).toBe('toPiece');
+    await rejects(exerciseFromFile('{"hello":1}'), 'format');
+    await rejects(exerciseFromFile('not json'), 'format');
+  });
+
+  it('builds safe file names', () => {
+    expect(slug('Pieza en L — 3.º ESO')).toBe('pieza_en_l_3_eso');
+    expect(slug('¡¡!!')).toBe('ejercicio');
+    expect(slug('Ñandú Peña')).toBe('nandu_pena');
+  });
+});
