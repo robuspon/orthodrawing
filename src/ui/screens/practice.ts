@@ -26,6 +26,7 @@ export function practiceScreen(nav: Navigator): Screen {
   function updateViews(): void {
     sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece), { showHidden }));
     const n = countFilled(piece);
+    drawButton.disabled = n === 0;
     status.replaceChildren(
       n === 0 ? es.practice.empty : es.practice.cells(n),
       n > 0 && !isConnected(piece) ? h('span', { class: 'warning' }, ' ⚠ ', es.practice.disconnected) : '',
@@ -47,6 +48,13 @@ export function practiceScreen(nav: Navigator): Screen {
     });
     return h('label', { class: 'size-field' }, h('span', {}, label), sel);
   };
+
+  const drawButton = h(
+    'button',
+    { class: 'tool', type: 'button', title: es.practice.drawViewsTitle, onclick: () => nav.goDrawViews(piece, es.practice.title) },
+    '✎ ',
+    es.practice.drawViews,
+  );
 
   const hiddenToggle = h('input', { type: 'checkbox' });
   hiddenToggle.addEventListener('change', () => {
@@ -78,7 +86,7 @@ export function practiceScreen(nav: Navigator): Screen {
       h(
         'section',
         { class: 'pane pane-views' },
-        h('div', { class: 'pane-header' }, h('h2', {}, es.practice.views), h('label', { class: 'check' }, hiddenToggle, ' ', es.practice.showHidden)),
+        h('div', { class: 'pane-header' }, h('h2', {}, es.practice.views), h('div', { class: 'tool-group' }, h('label', { class: 'check' }, hiddenToggle, ' ', es.practice.showHidden), drawButton)),
         sheetHost,
         status,
       ),

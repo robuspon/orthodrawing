@@ -55,6 +55,21 @@ export const es = {
     empty: 'Añade piezas para ver sus vistas.',
     disconnected: 'Aviso: la pieza tiene partes que no están unidas por una cara.',
     cells: (n: number) => `${n} ${n === 1 ? 'pieza' : 'piezas'}`,
+    drawViews: 'Dibujar sus vistas',
+    drawViewsTitle: 'Practica dibujando a mano las vistas de esta pieza',
+  },
+  sheet: {
+    label: 'Hoja de dibujo con rejilla de puntos',
+    clearAll: 'Borrar todo',
+    clearConfirm: '¿Seguro que quieres borrar todo el dibujo?',
+    help: 'Clic: empezar o seguir la línea · Clic en el mismo punto, clic derecho o Esc: terminar · Clic derecho sobre una línea: borrarla',
+    invalidDirection: 'Solo se pueden trazar líneas horizontales, verticales o a 45°',
+  },
+  toViews: {
+    title: 'Dibuja el alzado, la planta y el perfil izquierdo',
+    sheet: 'Hoja de dibujo',
+    piece: 'Pieza',
+    instructions: 'Dibuja las tres vistas en el sistema europeo. Gira la pieza para verla desde todos los lados.',
   },
   views: {
     front: 'Alzado',

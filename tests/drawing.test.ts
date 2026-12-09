@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addStroke, clearDrawing, createDrawing, drawingSegments, nearestSegment, removeStrokeAt, sheetSizeFor, snapToNode, type Drawing,
+} from '../src/core/drawing';
+import { sorted } from './helpers';
+
+function draw(d: Drawing, ...pts: Array<[number, number]>): Drawing {
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const r = addStroke(d, pts[i], pts[i + 1]);
+    if (!r.ok) throw new Error(r.problem);
+    d = r.drawing;
+  }
+  return d;
+}
+
+describe('drawing sheet', () => {
+  it('sizes the sheet with room for the three views', () => {
+    expect(sheetSizeFor({ nx: 4, ny: 3, nz: 2 })).toEqual({ width: 11, height: 9 });
+  });
+
+  it('snaps to the nearest node inside the sheet', () => {
+    const d = createDrawing(5, 5);
+    expect(snapToNode(d, 1.4, 2.6)).toEqual([1, 3]);
+    expect(snapToNode(d, -2, 9)).toEqual([0, 5]);
+  });
+
+  it('decomposes strokes into unit segments and merges overlaps', () => {
+    const d = draw(createDrawing(10, 10), [0, 0], [3, 0], [3, 3]);
+    const d2 = draw(d, [1, 0], [5, 0]);
+    expect(drawingSegments(d2).size).toBe(8);
+    expect(sorted(drawingSegments(d2)).filter((k) => k.endsWith('h'))).toEqual(['0,0,h', '1,0,h', '2,0,h', '3,0,h', '4,0,h']);
+  });
+
+  it('accepts 45° strokes and rejects other directions, zero length and outside points', () => {
+    const d = createDrawing(5, 5);
+    expect(addStroke(d, [0, 0], [2, 2]).ok).toBe(true);
+    expect(addStroke(d, [0, 0], [2, 1])).toEqual({ ok: false, problem: 'invalid-direction' });
+    expect(addStroke(d, [1, 1], [1, 1])).toEqual({ ok: false, problem: 'zero-length' });
+    expect(addStroke(d, [0, 0], [6, 0])).toEqual({ ok: false, problem: 'outside' });
+  });
+
+  it('ignores strokes that add nothing new', () => {
+    const d = draw(createDrawing(5, 5), [0, 0], [3, 0]);
+    const r = addStroke(d, [2, 0], [1, 0]);
+    expect(r.ok && r.changed).toBe(false);
+    expect(r.ok && r.drawing).toBe(d);
+  });
+
+  it('removes the most recent stroke under a segment, keeping what other strokes cover', () => {
+    let d = draw(createDrawing(10, 10), [0, 0], [4, 0]);
+    d = draw(d, [2, 0], [2, 2]);
+    d = draw(d, [3, 0], [6, 0]);
+    // 3,0,h is covered by the first and the third stroke: the third goes away.
+    d = removeStrokeAt(d, '3,0,h')!;
+    expect(sorted(drawingSegments(d))).toEqual(['0,0,h', '1,0,h', '2,0,h', '2,0,v', '2,1,v', '3,0,h']);
+    expect(removeStrokeAt(d, '9,9,h')).toBeNull();
+    expect(drawingSegments(clearDrawing(d)).size).toBe(0);
+  });
+
+  it('finds the segment under the pointer', () => {
+    const segs = ['0,0,h', '0,0,v', '1,1,p'];
+    expect(nearestSegment(segs, [0.5, 0.1], 0.25)).toBe('0,0,h');
+    expect(nearestSegment(segs, [0.1, 0.6], 0.25)).toBe('0,0,v');
+    expect(nearestSegment(segs, [1.5, 1.45], 0.25)).toBe('1,1,p');
+    expect(nearestSegment(segs, [3, 3], 0.25)).toBeNull();
+  });
+});
