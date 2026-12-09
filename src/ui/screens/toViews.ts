@@ -8,6 +8,7 @@ import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { allExtra, allMissing, drawMarks, legend, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
 import { SHEET_UNIT, Sheet2D } from '../sheet2d/Sheet2D';
+import { exportPdf } from '../pdfExport';
 import { exerciseHeader } from './exerciseHeader';
 import type { BackTarget, Screen } from './screen';
 
@@ -32,7 +33,24 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   missingToggle.addEventListener('change', () => renderResults());
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
   const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', es.grade.check);
-  sheet.toolbarEnd.append(counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn);
+  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: es.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', es.pdf.download);
+  sheet.toolbarEnd.append(counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn, pdfBtn);
+
+  async function pdf(): Promise<void> {
+    if (!grade || stale) return;
+    const g = grade;
+    await exportPdf({
+      exercise: ex,
+      corrections,
+      summary: toViewsSummary(g),
+      messages: toViewsMessages(g),
+      capture: () => viewer.captureIso(900, 700),
+      content: {
+        kind: 'sheet',
+        sheet: { width, height, drawn: drawingSegments(sheet.getDrawing()), extra: allExtra(g), missing: allMissing(g) },
+      },
+    });
+  }
 
   function check(): void {
     grade = gradeToViews(expected, drawingSegments(sheet.getDrawing()));
@@ -44,6 +62,8 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
 
   function renderResults(): void {
     counter.textContent = corrections ? es.grade.corrections(corrections) : '';
+    pdfBtn.disabled = !grade || stale;
+    pdfBtn.title = pdfBtn.disabled ? es.pdf.needCheck : '';
     if (!grade) return;
     const g = grade;
     if (stale) {

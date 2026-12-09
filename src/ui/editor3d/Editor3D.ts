@@ -189,20 +189,19 @@ export class Editor3D {
     this.requestRender();
   }
 
-  /** PNG data URL of the isometric view (for the PDF). Restores the current camera. */
+  /** JPEG data URL of the isometric view (for the PDF). Restores the current camera. */
   captureIso(width = 900, height = 700): string {
     const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom };
     const size = this.renderer.getSize(new THREE.Vector2());
-    const arrowVisible = this.arrowGroup.visible;
     this.preview.visible = false;
     this.renderer.setSize(width, height, false);
     this.lineMaterial.resolution.set(width, height);
     this.setCameraView('iso');
+    this.camera.zoom = 1.25;
     this.updateFrustum(width / height);
     this.renderer.render(this.scene, this.camera);
-    const url = this.renderer.domElement.toDataURL('image/png');
+    const url = this.renderer.domElement.toDataURL('image/jpeg', 0.9);
     this.renderer.setSize(size.x, size.y, false);
-    this.arrowGroup.visible = arrowVisible;
     this.camera.position.copy(saved.pos);
     this.controls.target.copy(saved.target);
     this.camera.zoom = saved.zoom;

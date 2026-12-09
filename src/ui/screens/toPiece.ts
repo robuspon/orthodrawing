@@ -8,6 +8,7 @@ import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { compareViewSvg, legend, plainViewSvg, summaryChips } from '../gradeResults';
 import { renderViewsSheet } from '../viewSheet';
+import { exportPdf } from '../pdfExport';
 import { exerciseHeader } from './exerciseHeader';
 import type { BackTarget, Screen } from './screen';
 
@@ -39,6 +40,31 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
   const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', es.grade.check);
   const results = h('div', { class: 'to-piece-results' });
+  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: es.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', es.pdf.download);
+  let lastMessages: string[] = [];
+
+  async function pdf(): Promise<void> {
+    if (!grade || stale) return;
+    const g = grade;
+    await exportPdf({
+      exercise: ex,
+      corrections,
+      summary: VIEW_KINDS.map((k) => ({ label: es.views[k], ok: !g.empty && g.views[k].correct })),
+      messages: lastMessages,
+      capture: () => editor.captureIso(900, 700),
+      content: {
+        kind: 'compare',
+        rows: VIEW_KINDS.map((k) => ({
+          label: es.views[k],
+          ok: !g.empty && g.views[k].correct,
+          target: targets[k].visible,
+          student: g.views[k].student,
+          extra: g.views[k].extra,
+          missing: g.views[k].missing,
+        })),
+      },
+    });
+  }
 
   function check(): void {
     grade = gradeToPiece(targets, editor.getPiece());
@@ -51,6 +77,8 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
 
   function render(): void {
     counter.textContent = corrections ? es.grade.corrections(corrections) : '';
+    pdfBtn.disabled = !grade || stale;
+    pdfBtn.title = pdfBtn.disabled ? es.pdf.needCheck : '';
     if (!grade) return;
     if (stale) {
       results.replaceChildren(h('p', { class: 'stale' }, es.toPiece.stale));
@@ -69,6 +97,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     }
     const piece = editor.getPiece();
     if (!g.empty && !isConnected(piece)) msgs.push(es.practice.disconnected);
+    lastMessages = msgs;
 
     const rows = g.empty
       ? []
@@ -113,7 +142,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
           'div',
           { class: 'pane-header' },
           h('h2', {}, es.toPiece.targetViews),
-          h('div', { class: 'tool-group' }, counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn),
+          h('div', { class: 'tool-group' }, counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn, pdfBtn),
         ),
         h(
           'div',
