@@ -28,13 +28,18 @@ export interface Sheet2DOptions {
 }
 
 /** Pixels per unit in SVG user space (the SVG is scaled to fit). */
-const S = 40;
+export const SHEET_UNIT = 40;
+const S = SHEET_UNIT;
 const MARGIN = 0.6;
 /** Max distance (units) from the pointer to a line for right-click deletion. */
 const HIT_DIST = 0.3;
 
 export class Sheet2D {
   readonly element: HTMLDivElement;
+  /** Right-hand side of the toolbar, for screen-specific buttons. */
+  readonly toolbarEnd: HTMLDivElement;
+  /** Area between the toolbar and the sheet (results, messages). */
+  readonly banner: HTMLDivElement;
   private readonly root: SVGSVGElement;
   private readonly strokesLayer: SVGGElement;
   private readonly overlayLayer: SVGGElement;
@@ -72,10 +77,13 @@ export class Sheet2D {
     const clearBtn = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clearAll() }, es.sheet.clearAll);
     const host = h('div', { class: 'drawing-host' }, this.root);
     this.toast = new Toast(host);
+    this.toolbarEnd = h('div', { class: 'tool-group push' });
+    this.banner = h('div', { class: 'sheet-banner' });
     this.element = h(
       'div',
       { class: 'sheet2d' },
-      h('div', { class: 'toolbar' }, h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn)),
+      h('div', { class: 'toolbar' }, h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn), this.toolbarEnd),
+      this.banner,
       host,
       h('div', { class: 'sheet-help' }, es.sheet.help),
     );

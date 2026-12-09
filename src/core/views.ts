@@ -23,9 +23,11 @@ import { type Dir, type Node2, type SegKey, type SegSet, keyFromNodes, segEndpoi
 
 export type ViewKind = 'front' | 'top' | 'left';
 export const VIEW_KINDS: readonly ViewKind[] = ['front', 'top', 'left'];
+/** Includes views used only for diagnosis (right profile: looking towards -x, (u,v) = (y, z)). */
+export type AnyViewKind = ViewKind | 'right';
 
 export interface View {
-  kind: ViewKind;
+  kind: AnyViewKind;
   /** Frame size (units) of the view: the projection of the whole grid. */
   width: number;
   height: number;
@@ -35,29 +37,32 @@ export interface View {
 
 export type Views = Record<ViewKind, View>;
 
-export function viewFrame(p: Piece, kind: ViewKind): { width: number; height: number } {
+export function viewFrame(p: Piece, kind: AnyViewKind): { width: number; height: number } {
   switch (kind) {
     case 'front': return { width: p.nx, height: p.nz };
     case 'top': return { width: p.nx, height: p.ny };
-    case 'left': return { width: p.ny, height: p.nz };
+    case 'left':
+    case 'right': return { width: p.ny, height: p.nz };
   }
 }
 
 /** Projects a 3D point onto the 2D coordinates of a view. */
-export function projectPoint(p: Piece, kind: ViewKind, pt: Vec3): Node2 {
+export function projectPoint(p: Piece, kind: AnyViewKind, pt: Vec3): Node2 {
   switch (kind) {
     case 'front': return [pt[0], pt[2]];
     case 'top': return [pt[0], pt[1]];
     case 'left': return [p.ny - pt[1], pt[2]];
+    case 'right': return [pt[1], pt[2]];
   }
 }
 
 /** Ray through the 2D view point (u,v), starting outside the grid. */
-function viewRay(p: Piece, kind: ViewKind, u: number, v: number): { origin: Vec3; dir: Vec3 } {
+function viewRay(p: Piece, kind: AnyViewKind, u: number, v: number): { origin: Vec3; dir: Vec3 } {
   switch (kind) {
     case 'front': return { origin: [u, -1, v], dir: [0, 1, 0] };
     case 'top': return { origin: [u, v, p.nz + 1], dir: [0, 0, -1] };
     case 'left': return { origin: [-1, p.ny - u, v], dir: [1, 0, 0] };
+    case 'right': return { origin: [p.nx + 1, u, v], dir: [-1, 0, 0] };
   }
 }
 
@@ -95,7 +100,7 @@ const PERP: Record<Dir, Node2> = {
 };
 
 /** True if the unit segment is a visible edge in the given view. */
-export function isVisibleEdge(p: Piece, kind: ViewKind, key: SegKey): boolean {
+export function isVisibleEdge(p: Piece, kind: AnyViewKind, key: SegKey): boolean {
   const [a, b] = segEndpoints(key);
   const dir = key.slice(key.lastIndexOf(',') + 1) as Dir;
   const mx = a[0] + (b[0] - a[0]) * SAMPLE_T;
@@ -183,7 +188,7 @@ export function featureEdges(p: Piece): Edge3[] {
 }
 
 /** Projection of all 3D feature edges onto a view (visible or not). */
-export function projectedEdges(p: Piece, kind: ViewKind, edges: Edge3[] = featureEdges(p)): SegSet {
+export function projectedEdges(p: Piece, kind: AnyViewKind, edges: Edge3[] = featureEdges(p)): SegSet {
   const out: SegSet = new Set();
   for (const e of edges) {
     const k = keyFromNodes(projectPoint(p, kind, e.a), projectPoint(p, kind, e.b));
@@ -192,7 +197,7 @@ export function projectedEdges(p: Piece, kind: ViewKind, edges: Edge3[] = featur
   return out;
 }
 
-export function computeView(p: Piece, kind: ViewKind, edges?: Edge3[]): View {
+export function computeView(p: Piece, kind: AnyViewKind, edges?: Edge3[]): View {
   const { width, height } = viewFrame(p, kind);
   const visible: SegSet = new Set();
   for (const k of candidateSegments(width, height)) if (isVisibleEdge(p, kind, k)) visible.add(k);

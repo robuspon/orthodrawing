@@ -71,9 +71,54 @@ export const es = {
     piece: 'Pieza',
     instructions: 'Dibuja las tres vistas en el sistema europeo. Gira la pieza para verla desde todos los lados.',
   },
+  grade: {
+    check: 'Corregir',
+    showMissing: 'Mostrar lo que falta',
+    corrections: (n: number) => `Correcciones: ${n}`,
+    placement: 'Colocación',
+    ok: 'Bien',
+    wrong: 'Revisar',
+    legendExtra: 'Sobra',
+    legendMissing: 'Falta',
+    stale: 'Has cambiado el dibujo desde la última corrección. Pulsa «Corregir» otra vez.',
+    congrats: '¡Enhorabuena! Las tres vistas son correctas y están bien colocadas.',
+    notFound: (view: string) => `No encuentro ${view} en la hoja.`,
+    viewErrors: (view: string, extra: number, missing: number) => {
+      const parts: string[] = [];
+      if (extra) parts.push(`${extra === 1 ? 'sobra 1 línea' : `sobran ${extra} líneas`}`);
+      if (missing) parts.push(`${missing === 1 ? 'falta 1 línea' : `faltan ${missing} líneas`}`);
+      return `${view}: ${parts.join(' y ')}.`;
+    },
+    rightProfile:
+      'Has dibujado el perfil derecho (la pieza vista desde la derecha). Se pide el perfil izquierdo: la pieza vista desde su izquierda.',
+    rotatedPlan:
+      'La planta está girada o volteada. Dibújala como si miraras la pieza desde arriba, con el frente (la flecha «ALZADO») hacia abajo.',
+    stray: 'Hay líneas que no pertenecen a ninguna vista (marcadas en rojo).',
+    hiddenDrawn: 'Has dibujado alguna arista oculta. En este ejercicio no se pide, pero tampoco cuenta como error.',
+    missingHint: 'Pulsa «Mostrar lo que falta» para ver las líneas que faltan.',
+    placementIssues: {
+      incomplete: 'Faltan vistas, así que no se puede comprobar del todo la colocación.',
+      'in-row': 'Has puesto las vistas en fila. En el sistema europeo, la planta va debajo del alzado y el perfil izquierdo, a su derecha.',
+      'top-right': 'La planta va debajo del alzado, no a su derecha.',
+      'top-left': 'La planta va debajo del alzado, no a su izquierda.',
+      'top-above': 'La planta va debajo del alzado, no encima (sistema europeo).',
+      'top-misaligned': 'La planta tiene que estar justo debajo del alzado y alineada con él: sus lados izquierdo y derecho deben coincidir en vertical.',
+      'left-left': 'El perfil izquierdo va a la derecha del alzado, no a su izquierda (sistema europeo).',
+      'left-below': 'El perfil izquierdo va a la derecha del alzado, no debajo.',
+      'left-above': 'El perfil izquierdo va a la derecha del alzado, no encima.',
+      'left-misaligned': 'El perfil izquierdo tiene que estar a la misma altura que el alzado: sus bases deben quedar en la misma línea horizontal.',
+      'too-close': 'Deja al menos un cuadro de separación entre las vistas.',
+    },
+  },
   views: {
     front: 'Alzado',
     top: 'Planta',
     left: 'Perfil izquierdo',
+  },
+  /** View names with article, for sentences ("No encuentro el alzado"). */
+  viewsArticle: {
+    front: 'el alzado',
+    top: 'la planta',
+    left: 'el perfil izquierdo',
   },
 } as const;

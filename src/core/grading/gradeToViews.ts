@@ -1,0 +1,256 @@
+/**
+ * Grading of the "3D to views" exercise.
+ *
+ * 1. The drawing is split into blocks (see blocks.ts).
+ * 2. For every expected view (and its typical-mistake variants) and every
+ *    block, candidate translations are voted by pairing same-direction
+ *    segments; the best few become options.
+ * 3. All combinations of one option (or none) per view are evaluated, with
+ *    non-overlapping view windows. The winner minimises, in order: wrong
+ *    segments (extra + missing), placement issues, and variants used.
+ *    Ties between identical views (e.g. three squares) are thus resolved by
+ *    the European layout.
+ * 4. Extra segments are attributed to the nearest view in their block, or
+ *    reported as stray lines. Segments on hidden edges are never extra.
+ */
+import { type BBox, type Node2, type SegKey, type SegSet, parseSeg, segEndpoints, translate } from '../segments';
+import { VIEW_KINDS, type ViewKind } from '../views';
+import { type Block, findBlocks } from './blocks';
+import type { ExpectedViews, ShapeOption, Variant } from './expected';
+import { type PlacementResult, checkPlacement } from './placement';
+
+export interface ViewGrade {
+  kind: ViewKind;
+  found: boolean;
+  /** 'plain' unless the drawing matches a typical mistake (diagnosis). */
+  variant: Variant;
+  correct: boolean;
+  /** Where the expected view sits on the sheet (bounding box of its visible edges). */
+  window: BBox | null;
+  offset: Node2 | null;
+  /** Drawn segments that should not be there (sheet coordinates). */
+  extra: SegKey[];
+  /** Segments of the expected view that were not drawn (sheet coordinates). */
+  missing: SegKey[];
+  /** Drawn segments on hidden edges (not penalized). */
+  hiddenDrawn: SegKey[];
+}
+
+export interface ToViewsGrade {
+  views: Record<ViewKind, ViewGrade>;
+  /** Extra lines that do not belong to any view. */
+  stray: SegKey[];
+  placement: PlacementResult;
+  allCorrect: boolean;
+}
+
+interface Option {
+  kind: ViewKind;
+  opt: ShapeOption;
+  block: number;
+  offset: Node2;
+  placed: SegSet;
+  placedHidden: SegSet;
+  window: BBox;
+  matched: number;
+}
+
+const TRANSLATIONS_PER_BLOCK = 3;
+const OPTIONS_PER_VIEW = 8;
+/** A view is only "found" in a block if at least this share of its edges is drawn there. */
+const MIN_MATCH_SHARE = 0.4;
+
+function countIn(a: Iterable<SegKey>, b: ReadonlySet<SegKey>): number {
+  let n = 0;
+  for (const k of a) if (b.has(k)) n++;
+  return n;
+}
+
+/** Candidate translations of a shape onto a block, by voting on same-direction pairs. */
+function voteTranslations(shape: SegSet, block: SegKey[]): Node2[] {
+  const byDir = new Map<string, Array<[number, number]>>();
+  for (const k of shape) {
+    const s = parseSeg(k);
+    if (!byDir.has(s.dir)) byDir.set(s.dir, []);
+    byDir.get(s.dir)!.push([s.x, s.y]);
+  }
+  const votes = new Map<string, number>();
+  for (const k of block) {
+    const s = parseSeg(k);
+    for (const [x, y] of byDir.get(s.dir) ?? []) {
+      const key = `${s.x - x},${s.y - y}`;
+      votes.set(key, (votes.get(key) ?? 0) + 1);
+    }
+  }
+  return [...votes.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, TRANSLATIONS_PER_BLOCK)
+    .map(([k]): Node2 => {
+      const [x, y] = k.split(',').map(Number);
+      return [x, y];
+    });
+}
+
+function windowsOverlap(a: BBox, b: BBox): boolean {
+  return a.minX < b.maxX && b.minX < a.maxX && a.minY < b.maxY && b.minY < a.maxY;
+}
+
+function makeOptions(kind: ViewKind, options: ShapeOption[], blocks: Block[]): Option[] {
+  const plain = options[0].shape;
+  const minMatched = Math.max(1, Math.ceil(plain.visible.size * MIN_MATCH_SHARE));
+  const out: Option[] = [];
+  const seen = new Set<string>();
+  blocks.forEach((block, bi) => {
+    const blockSet = new Set(block.segs);
+    for (const opt of options) {
+      for (const offset of voteTranslations(opt.shape.visible, block.segs)) {
+        const id = `${bi}|${opt.variant}|${offset.join(',')}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const placed = translate(opt.shape.visible, offset[0], offset[1]);
+        const matched = countIn(placed, blockSet);
+        if (matched < minMatched) continue;
+        const placedHidden = translate(opt.shape.hidden, offset[0], offset[1]);
+        const window: BBox = { minX: offset[0], minY: offset[1], maxX: offset[0] + opt.shape.width, maxY: offset[1] + opt.shape.height };
+        if (opt.variant !== 'plain') {
+          // Diagnose a typical mistake only when it is drawn exactly, with nothing else in its window.
+          if (matched !== placed.size) continue;
+          const strayInWindow = block.segs.some((k) => !placed.has(k) && !placedHidden.has(k) && insideWindow(k, window));
+          if (strayInWindow) continue;
+        }
+        out.push({ kind, opt, block: bi, offset, placed, placedHidden, window, matched });
+      }
+    }
+  });
+  return out
+    .sort((a, b) => b.matched - a.matched || Number(a.opt.variant !== 'plain') - Number(b.opt.variant !== 'plain'))
+    .slice(0, OPTIONS_PER_VIEW);
+}
+
+function insideWindow(k: SegKey, w: BBox): boolean {
+  return segEndpoints(k).every(([x, y]) => x >= w.minX && x <= w.maxX && y >= w.minY && y <= w.maxY);
+}
+
+function distToWindow(k: SegKey, w: BBox): number {
+  const [a, b] = segEndpoints(k);
+  const mx = (a[0] + b[0]) / 2;
+  const my = (a[1] + b[1]) / 2;
+  const dx = Math.max(w.minX - mx, 0, mx - w.maxX);
+  const dy = Math.max(w.minY - my, 0, my - w.maxY);
+  return Math.hypot(dx, dy);
+}
+
+interface Evaluation {
+  combo: Array<Option | null>;
+  errors: number;
+  issues: number;
+  variants: number;
+  placement: PlacementResult;
+}
+
+function evaluate(combo: Array<Option | null>, expected: ExpectedViews, drawn: SegSet): Evaluation | null {
+  const chosen = combo.filter((o): o is Option => o !== null);
+  for (let i = 0; i < chosen.length; i++)
+    for (let j = i + 1; j < chosen.length; j++) if (windowsOverlap(chosen[i].window, chosen[j].window)) return null;
+  const covered = new Set<SegKey>();
+  const hidden = new Set<SegKey>();
+  let missing = 0;
+  combo.forEach((o, i) => {
+    if (!o) {
+      missing += expected[VIEW_KINDS[i]][0].shape.visible.size;
+      return;
+    }
+    for (const k of o.placed) {
+      covered.add(k);
+      if (!drawn.has(k)) missing++;
+    }
+    for (const k of o.placedHidden) hidden.add(k);
+  });
+  let extra = 0;
+  for (const k of drawn) if (!covered.has(k) && !hidden.has(k)) extra++;
+  const windows: Partial<Record<ViewKind, BBox>> = {};
+  combo.forEach((o, i) => { if (o) windows[VIEW_KINDS[i]] = o.window; });
+  const placement = checkPlacement(windows);
+  return {
+    combo,
+    errors: extra + missing,
+    issues: placement.issues.length,
+    variants: chosen.filter((o) => o.opt.variant !== 'plain').length,
+    placement,
+  };
+}
+
+function better(a: Evaluation, b: Evaluation | null): boolean {
+  if (!b) return true;
+  if (a.errors !== b.errors) return a.errors < b.errors;
+  if (a.issues !== b.issues) return a.issues < b.issues;
+  return a.variants < b.variants;
+}
+
+export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGrade {
+  const blocks = findBlocks(drawn);
+  const blockOf = new Map<SegKey, number>();
+  blocks.forEach((b, i) => b.segs.forEach((k) => blockOf.set(k, i)));
+
+  const options = VIEW_KINDS.map((kind) => [...makeOptions(kind, expected[kind], blocks), null]);
+  let best: Evaluation | null = null;
+  for (const f of options[0])
+    for (const t of options[1])
+      for (const l of options[2]) {
+        const e = evaluate([f, t, l], expected, drawn);
+        if (e && better(e, best)) best = e;
+      }
+  // The all-null combination is always valid, so best is set.
+  const { combo, placement } = best!;
+
+  const covered = new Set<SegKey>();
+  const hidden = new Set<SegKey>();
+  for (const o of combo) if (o) { o.placed.forEach((k) => covered.add(k)); o.placedHidden.forEach((k) => hidden.add(k)); }
+
+  const attributed = new Map<ViewKind, SegKey[]>(VIEW_KINDS.map((k) => [k, []]));
+  const stray: SegKey[] = [];
+  for (const k of drawn) {
+    if (covered.has(k) || hidden.has(k)) continue;
+    const owners = combo.filter((o): o is Option => !!o && o.block === blockOf.get(k));
+    if (!owners.length) {
+      stray.push(k);
+      continue;
+    }
+    owners.sort((a, b) => distToWindow(k, a.window) - distToWindow(k, b.window));
+    attributed.get(owners[0].kind)!.push(k);
+  }
+
+  const views = {} as Record<ViewKind, ViewGrade>;
+  VIEW_KINDS.forEach((kind, i) => {
+    const o = combo[i];
+    if (!o) {
+      views[kind] = { kind, found: false, variant: 'plain', correct: false, window: null, offset: null, extra: [], missing: [], hiddenDrawn: [] };
+      return;
+    }
+    const plain = expected[kind][0].shape;
+    const plainPlaced = translate(plain.visible, o.offset[0], o.offset[1]);
+    const plainHidden = translate(plain.hidden, o.offset[0], o.offset[1]);
+    const own = new Set<SegKey>([...[...o.placed].filter((k) => drawn.has(k)), ...attributed.get(kind)!]);
+    const extra = [...own].filter((k) => !plainPlaced.has(k) && !plainHidden.has(k));
+    const missing = [...plainPlaced].filter((k) => !drawn.has(k));
+    const hiddenDrawn = [...plainHidden].filter((k) => drawn.has(k) && !plainPlaced.has(k));
+    views[kind] = {
+      kind,
+      found: true,
+      variant: o.opt.variant,
+      correct: o.opt.variant === 'plain' && extra.length === 0 && missing.length === 0,
+      window: o.window,
+      offset: o.offset,
+      extra: extra.sort(),
+      missing: missing.sort(),
+      hiddenDrawn: hiddenDrawn.sort(),
+    };
+  });
+
+  return {
+    views,
+    stray: stray.sort(),
+    placement,
+    allCorrect: VIEW_KINDS.every((k) => views[k].correct) && placement.ok && stray.length === 0,
+  };
+}
