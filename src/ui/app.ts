@@ -1,0 +1,18 @@
+import { homeScreen } from './screens/home';
+import { practiceScreen } from './screens/practice';
+import type { Navigator, Screen } from './screens/screen';
+
+export function startApp(root: HTMLElement): void {
+  let current: Screen | null = null;
+  const show = (make: (nav: Navigator) => Screen) => {
+    current?.dispose();
+    current = make(nav);
+    root.replaceChildren(current.element);
+    window.scrollTo(0, 0);
+  };
+  const nav: Navigator = {
+    goHome: () => show(homeScreen),
+    goPractice: () => show(practiceScreen),
+  };
+  nav.goHome();
+}

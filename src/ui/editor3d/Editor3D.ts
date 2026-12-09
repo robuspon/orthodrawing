@@ -1,0 +1,525 @@
+/**
+ * Interactive 3D voxel editor / viewer (Three.js).
+ * Left click adds the selected shape next to the hovered face, right click
+ * removes a cell, dragging orbits the camera.
+ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import type { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { adjacentCell, faceAcceptsPlacement, placeShape, placementProblem, removeShape, type PlacementProblem } from '../../core/editRules';
+import { History } from '../../core/history';
+import { type Cell, type Piece, clonePiece, countFilled, createPiece } from '../../core/piece';
+import { type AxisDir, type SolidShapeId, Shape, WEDGES, rotateWedge } from '../../core/shapes';
+import { es } from '../../i18n/es';
+import { h, isTyping } from '../dom';
+import { Toast } from '../toast';
+import {
+  type CellUserData,
+  buildEdgeLines,
+  buildFloor,
+  buildFrontArrow,
+  buildPieceMeshes,
+  disposeObject,
+  edgeMaterial,
+  isCachedGeometry,
+  pieceMaterial,
+  shapeGeometry,
+} from './sceneParts';
+
+export type CameraPreset = 'iso' | 'front' | 'top' | 'left';
+
+export interface Editor3DOptions {
+  editable: boolean;
+  onChange?: (piece: Piece) => void;
+}
+
+const CAMERA_DIRS: Record<CameraPreset, THREE.Vector3> = {
+  iso: new THREE.Vector3(-1, -1.15, 0.95),
+  front: new THREE.Vector3(0, -1, 0),
+  top: new THREE.Vector3(0, -0.0001, 1),
+  left: new THREE.Vector3(-1, 0, 0),
+};
+
+const CLICK_TOLERANCE_PX = 5;
+
+const PROBLEM_TEXT: Record<PlacementProblem, string> = {
+  'out-of-bounds': es.editor.outOfBounds,
+  occupied: es.editor.occupied,
+  'on-wedge': es.editor.onWedge,
+  'wedge-under-object': es.editor.wedgeUnderObject,
+};
+
+type HoverTarget =
+  | { kind: 'none' }
+  | { kind: 'blocked'; message: string }
+  | { kind: 'place'; cell: Cell; problem: PlacementProblem | null };
+
+export class Editor3D {
+  readonly element: HTMLDivElement;
+  private readonly viewport: HTMLDivElement;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera: THREE.OrthographicCamera;
+  private readonly controls: OrbitControls;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly toast: Toast;
+  private readonly history: History<Piece>;
+  private readonly material = pieceMaterial();
+  private readonly lineMaterial: LineMaterial = edgeMaterial();
+  private readonly resizeObserver: ResizeObserver;
+
+  private pieceGroup = new THREE.Group();
+  private edgeLines: LineSegments2 | null = null;
+  private floorGroup = new THREE.Group();
+  private floorPlane: THREE.Mesh | null = null;
+  private arrowGroup = new THREE.Group();
+  private preview: THREE.Mesh;
+  private previewMaterial: THREE.MeshBasicMaterial;
+
+  private shapeKind: 'cube' | 'wedge' = 'cube';
+  private wedge: SolidShapeId = Shape.WedgeXPos;
+  private hover: HoverTarget = { kind: 'none' };
+  private down: { x: number; y: number; button: number } | null = null;
+  private renderQueued = false;
+  private disposed = false;
+  private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
+
+  constructor(piece: Piece, private readonly opts: Editor3DOptions) {
+    this.history = new History(clonePiece(piece));
+
+    this.viewport = h('div', { class: 'viewport' });
+    this.element = h('div', { class: 'editor3d' });
+    if (opts.editable) this.element.append(this.buildToolbar());
+    this.element.append(this.viewport);
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setClearColor(0xf8fafc);
+    const canvas = this.renderer.domElement;
+    canvas.setAttribute('aria-label', es.editor.canvasLabel);
+    canvas.setAttribute('role', 'img');
+    this.viewport.append(canvas, this.buildCameraButtons());
+    if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, es.editor.help));
+    this.toast = new Toast(this.viewport);
+
+    this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200);
+    this.camera.up.set(0, 0, 1);
+    this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.enableDamping = false;
+    this.controls.zoomToCursor = true;
+    this.controls.addEventListener('change', () => this.requestRender());
+
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x8892a0, 1.6);
+    hemi.position.set(0, 0, 1);
+    const key = new THREE.DirectionalLight(0xffffff, 1.4);
+    key.position.set(-3, -5, 6);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
+    fill.position.set(5, 2, 3);
+    this.scene.add(hemi, key, fill, this.floorGroup, this.arrowGroup, this.pieceGroup);
+
+    this.previewMaterial = new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.4, depthWrite: false });
+    this.preview = new THREE.Mesh(shapeGeometry(Shape.Cube), this.previewMaterial);
+    this.preview.visible = false;
+    this.preview.renderOrder = 2;
+    this.scene.add(this.preview);
+
+    this.rebuildGrid();
+    this.rebuildPiece();
+
+    if (opts.editable) {
+      canvas.addEventListener('pointerdown', this.onPointerDown);
+      canvas.addEventListener('pointerup', this.onPointerUp);
+      canvas.addEventListener('pointermove', this.onPointerMove);
+      canvas.addEventListener('pointerleave', this.onPointerLeave);
+      window.addEventListener('keydown', this.onKeyDown);
+    }
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver.observe(this.viewport);
+    this.setCameraView('iso');
+    this.updateToolbar();
+  }
+
+  // ---------- public API ----------
+
+  getPiece(): Piece {
+    return clonePiece(this.history.current);
+  }
+
+  /** Replaces the piece (e.g. after changing the grid size). */
+  setPiece(piece: Piece, resetHistory = true): void {
+    const prev = this.history.current;
+    const sizeChanged = prev.nx !== piece.nx || prev.ny !== piece.ny || prev.nz !== piece.nz;
+    if (resetHistory) this.history.reset(clonePiece(piece));
+    else this.history.push(clonePiece(piece));
+    if (sizeChanged) {
+      this.rebuildGrid();
+      this.setCameraView('iso');
+    }
+    this.afterChange();
+  }
+
+  undo(): void {
+    if (this.history.undo()) this.afterChange();
+  }
+
+  redo(): void {
+    if (this.history.redo()) this.afterChange();
+  }
+
+  clear(): void {
+    const p = this.history.current;
+    if (countFilled(p) === 0) return;
+    if (!window.confirm(es.editor.clearConfirm)) return;
+    this.history.push(createPiece(p.nx, p.ny, p.nz));
+    this.afterChange();
+  }
+
+  setCameraView(preset: CameraPreset): void {
+    const p = this.history.current;
+    const target = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - (preset === 'iso' ? 0.3 : 0));
+    const dir = CAMERA_DIRS[preset].clone().normalize();
+    this.controls.target.copy(target);
+    this.camera.position.copy(target).addScaledVector(dir, 50);
+    this.camera.zoom = 1;
+    this.updateFrustum();
+    this.controls.update();
+    this.requestRender();
+  }
+
+  /** PNG data URL of the isometric view (for the PDF). Restores the current camera. */
+  captureIso(width = 900, height = 700): string {
+    const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom };
+    const size = this.renderer.getSize(new THREE.Vector2());
+    const arrowVisible = this.arrowGroup.visible;
+    this.preview.visible = false;
+    this.renderer.setSize(width, height, false);
+    this.lineMaterial.resolution.set(width, height);
+    this.setCameraView('iso');
+    this.updateFrustum(width / height);
+    this.renderer.render(this.scene, this.camera);
+    const url = this.renderer.domElement.toDataURL('image/png');
+    this.renderer.setSize(size.x, size.y, false);
+    this.arrowGroup.visible = arrowVisible;
+    this.camera.position.copy(saved.pos);
+    this.controls.target.copy(saved.target);
+    this.camera.zoom = saved.zoom;
+    this.resize();
+    this.controls.update();
+    return url;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.resizeObserver.disconnect();
+    window.removeEventListener('keydown', this.onKeyDown);
+    this.controls.dispose();
+    disposeObject(this.pieceGroup, isCachedGeometry);
+    disposeObject(this.floorGroup);
+    disposeObject(this.arrowGroup);
+    this.edgeLines?.geometry.dispose();
+    this.material.dispose();
+    this.lineMaterial.dispose();
+    this.previewMaterial.dispose();
+    this.renderer.dispose();
+    this.element.remove();
+  }
+
+  // ---------- scene ----------
+
+  private rebuildGrid(): void {
+    const p = this.history.current;
+    disposeObject(this.floorGroup);
+    disposeObject(this.arrowGroup);
+    this.floorGroup.clear();
+    this.arrowGroup.clear();
+    const floor = buildFloor(p.nx, p.ny);
+    this.floorPlane = floor.plane;
+    this.floorGroup.add(floor.group);
+    this.arrowGroup.add(buildFrontArrow(p.nx, es.editor.frontLabel));
+  }
+
+  private rebuildPiece(): void {
+    const p = this.history.current;
+    this.pieceGroup.clear();
+    if (this.edgeLines) {
+      this.scene.remove(this.edgeLines);
+      this.edgeLines.geometry.dispose();
+    }
+    this.pieceGroup.add(buildPieceMeshes(p, this.material));
+    this.edgeLines = buildEdgeLines(p, this.lineMaterial);
+    if (this.edgeLines) this.scene.add(this.edgeLines);
+  }
+
+  private afterChange(): void {
+    this.rebuildPiece();
+    this.hover = { kind: 'none' };
+    this.preview.visible = false;
+    this.updateToolbar();
+    this.requestRender();
+    this.opts.onChange?.(this.getPiece());
+  }
+
+  private updateFrustum(aspect?: number): void {
+    const p = this.history.current;
+    const rect = this.viewport.getBoundingClientRect();
+    const a = aspect ?? (rect.width > 0 && rect.height > 0 ? rect.width / rect.height : 1.3);
+    const extent = Math.max(p.nx, p.ny, p.nz) * 0.8 + 1.7;
+    const halfH = a >= 1 ? extent : extent / a;
+    const halfW = halfH * a;
+    this.camera.left = -halfW;
+    this.camera.right = halfW;
+    this.camera.top = halfH;
+    this.camera.bottom = -halfH;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private resize(): void {
+    if (this.disposed) return;
+    const rect = this.viewport.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    this.renderer.setSize(rect.width, rect.height, false);
+    this.lineMaterial.resolution.set(rect.width, rect.height);
+    this.updateFrustum();
+    this.requestRender();
+  }
+
+  private requestRender(): void {
+    if (this.renderQueued || this.disposed) return;
+    this.renderQueued = true;
+    requestAnimationFrame(() => {
+      this.renderQueued = false;
+      if (!this.disposed) this.renderer.render(this.scene, this.camera);
+    });
+  }
+
+  // ---------- picking ----------
+
+  private selectedShape(): SolidShapeId {
+    return this.shapeKind === 'cube' ? Shape.Cube : this.wedge;
+  }
+
+  private pick(e: PointerEvent): THREE.Intersection | null {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const targets: THREE.Object3D[] = [this.pieceGroup];
+    if (this.floorPlane) targets.push(this.floorPlane);
+    const hits = this.raycaster.intersectObjects(targets, true);
+    return hits[0] ?? null;
+  }
+
+  private hoverTarget(hit: THREE.Intersection | null): HoverTarget {
+    if (!hit) return { kind: 'none' };
+    const p = this.history.current;
+    let cell: Cell;
+    if (hit.object.userData.floor) {
+      cell = [Math.floor(hit.point.x), Math.floor(hit.point.y), 0];
+      cell = [Math.min(Math.max(cell[0], 0), p.nx - 1), Math.min(Math.max(cell[1], 0), p.ny - 1), 0];
+    } else {
+      const data = hit.object.userData as CellUserData;
+      const dir = axisDirOf(hit.face?.normal);
+      if (!dir || !faceAcceptsPlacement(data.shape, dir)) return { kind: 'blocked', message: es.editor.partialFace };
+      cell = adjacentCell(data.cell, dir);
+    }
+    return { kind: 'place', cell, problem: placementProblem(p, cell, this.selectedShape()) };
+  }
+
+  private showHover(): void {
+    const t = this.hover;
+    if (t.kind === 'place' && t.problem !== 'out-of-bounds') {
+      this.preview.geometry = shapeGeometry(this.selectedShape());
+      this.preview.position.set(t.cell[0], t.cell[1], t.cell[2]);
+      this.previewMaterial.color.set(t.problem ? 0xdc2626 : 0x2563eb);
+      this.previewMaterial.opacity = t.problem ? 0.3 : 0.4;
+      this.preview.visible = true;
+      this.renderer.domElement.style.cursor = t.problem ? 'not-allowed' : 'pointer';
+    } else {
+      this.preview.visible = false;
+      this.renderer.domElement.style.cursor = t.kind === 'none' ? '' : 'not-allowed';
+    }
+    this.requestRender();
+  }
+
+  private readonly onPointerMove = (e: PointerEvent): void => {
+    if (e.buttons !== 0) {
+      if (this.preview.visible) {
+        this.preview.visible = false;
+        this.requestRender();
+      }
+      return;
+    }
+    this.hover = this.hoverTarget(this.pick(e));
+    this.showHover();
+  };
+
+  private readonly onPointerLeave = (): void => {
+    this.hover = { kind: 'none' };
+    this.showHover();
+  };
+
+  private readonly onPointerDown = (e: PointerEvent): void => {
+    this.down = { x: e.clientX, y: e.clientY, button: e.button };
+  };
+
+  private readonly onPointerUp = (e: PointerEvent): void => {
+    const d = this.down;
+    this.down = null;
+    if (!d || d.button !== e.button) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_TOLERANCE_PX) return;
+    if (e.button === 0) this.handleAdd(e);
+    else if (e.button === 2) this.handleRemove(e);
+  };
+
+  private handleAdd(e: PointerEvent): void {
+    const t = this.hoverTarget(this.pick(e));
+    if (t.kind === 'none') return;
+    if (t.kind === 'blocked') return this.toast.show(t.message);
+    if (t.problem) return this.toast.show(PROBLEM_TEXT[t.problem]);
+    const next = placeShape(this.history.current, t.cell, this.selectedShape());
+    if (!next) return;
+    this.history.push(next);
+    this.afterChange();
+    this.hover = this.hoverTarget(this.pick(e));
+    this.showHover();
+  }
+
+  private handleRemove(e: PointerEvent): void {
+    const hit = this.pick(e);
+    if (!hit || hit.object.userData.floor) return;
+    const next = removeShape(this.history.current, (hit.object.userData as CellUserData).cell);
+    if (!next) return;
+    this.history.push(next);
+    this.afterChange();
+    this.hover = this.hoverTarget(this.pick(e));
+    this.showHover();
+  }
+
+  private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (isTyping(e) || !this.element.isConnected) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      this.undo();
+    } else if (mod && (key === 'y' || (key === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      this.redo();
+    } else if (!mod && key === 'r') {
+      this.shapeKind = 'wedge';
+      this.wedge = rotateWedge(this.wedge);
+      this.updateToolbar();
+      this.showHoverForSelection();
+    }
+  };
+
+  private showHoverForSelection(): void {
+    if (this.hover.kind === 'place') {
+      this.hover = { ...this.hover, problem: placementProblem(this.history.current, this.hover.cell, this.selectedShape()) };
+    }
+    this.showHover();
+  }
+
+  // ---------- toolbar ----------
+
+  private buildToolbar(): HTMLElement {
+    const r = this.toolbarRefs;
+    r.cube = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('cube') }, shapeIcon('cube'), es.editor.cube);
+    r.wedge = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('wedge') }, shapeIcon('wedge'), es.editor.wedge);
+    const orientLabels: Record<number, [string, string]> = {
+      [Shape.WedgeXPos]: ['→', es.editor.orientRight],
+      [Shape.WedgeXNeg]: ['←', es.editor.orientLeft],
+      [Shape.WedgeYPos]: ['↑', es.editor.orientBack],
+      [Shape.WedgeYNeg]: ['↓', es.editor.orientFront],
+    };
+    const orient = h('div', { class: 'orient', role: 'group', 'aria-label': es.editor.orientation });
+    for (const id of WEDGES) {
+      const [arrow, text] = orientLabels[id];
+      const b = h(
+        'button',
+        { class: 'tool small', type: 'button', title: `${es.editor.orientation} ${text} (${es.editor.rotateHint})`, 'aria-label': `${es.editor.orientation} ${text}`, onclick: () => { this.shapeKind = 'wedge'; this.wedge = id; this.updateToolbar(); this.showHoverForSelection(); } },
+        arrow,
+      );
+      r.orient.set(id, b);
+      orient.append(b);
+    }
+    r.undo = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.undo} (Ctrl+Z)`, 'aria-label': es.common.undo, onclick: () => this.undo() }, '↶');
+    r.redo = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.redo} (Ctrl+Y)`, 'aria-label': es.common.redo, onclick: () => this.redo() }, '↷');
+    const clear = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clear() }, es.editor.clear);
+    return h(
+      'div',
+      { class: 'toolbar' },
+      h('div', { class: 'tool-group', role: 'group', 'aria-label': es.editor.piece }, r.cube, r.wedge),
+      h('div', { class: 'tool-group' }, h('span', { class: 'tool-label' }, es.editor.orientation), orient),
+      h('div', { class: 'tool-group push' }, r.undo, r.redo, clear),
+    );
+  }
+
+  private selectKind(kind: 'cube' | 'wedge'): void {
+    this.shapeKind = kind;
+    this.updateToolbar();
+    this.showHoverForSelection();
+  }
+
+  private updateToolbar(): void {
+    const r = this.toolbarRefs;
+    if (!r.cube) return;
+    r.cube.setAttribute('aria-pressed', String(this.shapeKind === 'cube'));
+    r.wedge!.setAttribute('aria-pressed', String(this.shapeKind === 'wedge'));
+    for (const [id, b] of r.orient) {
+      b.setAttribute('aria-pressed', String(this.shapeKind === 'wedge' && this.wedge === id));
+      b.classList.toggle('dim', this.shapeKind !== 'wedge');
+    }
+    r.undo!.disabled = !this.history.canUndo;
+    r.redo!.disabled = !this.history.canRedo;
+  }
+
+  private buildCameraButtons(): HTMLElement {
+    const presets: Array<[CameraPreset, string]> = [
+      ['iso', es.editor.camIso],
+      ['front', es.editor.camFront],
+      ['top', es.editor.camTop],
+      ['left', es.editor.camLeft],
+    ];
+    return h(
+      'div',
+      { class: 'camera-buttons', role: 'group', 'aria-label': es.editor.camera },
+      ...presets.map(([p, label]) => h('button', { class: 'cam', type: 'button', onclick: () => this.setCameraView(p) }, label)),
+    );
+  }
+}
+
+function axisDirOf(n: THREE.Vector3 | undefined): AxisDir | null {
+  if (!n) return null;
+  const t = 1 - 1e-4;
+  if (n.x > t) return 'x+';
+  if (n.x < -t) return 'x-';
+  if (n.y > t) return 'y+';
+  if (n.y < -t) return 'y-';
+  if (n.z > t) return 'z+';
+  if (n.z < -t) return 'z-';
+  return null;
+}
+
+function shapeIcon(kind: 'cube' | 'wedge'): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('class', 'icon');
+  s.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute(
+    'd',
+    kind === 'cube'
+      ? 'M4 8 L12 4 L20 8 L20 17 L12 21 L4 17 Z M4 8 L12 12 L20 8 M12 12 L12 21'
+      : 'M4 17 L12 21 L20 17 L20 8 Z M12 21 L12 12 L20 8 M4 17 L12 12',
+  );
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.6');
+  path.setAttribute('stroke-linejoin', 'round');
+  s.append(path);
+  return s;
+}
