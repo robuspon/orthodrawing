@@ -9,7 +9,8 @@ export const es = {
     openDesc: 'Desde un enlace o un archivo descargado.',
     practice: 'Práctica libre',
     practiceDesc: 'Construye una pieza y observa sus vistas.',
-    soon: 'Próximamente',
+    samplesDesc: 'De menos a más difíciles. Sirven para probar la herramienta o para practicar en clase.',
+    privacy: 'Funciona sin conexión y sin cuentas. Ningún dato sale de tu navegador.',
     linkError: 'No se ha podido abrir el ejercicio del enlace.',
   },
   common: {
@@ -114,6 +115,7 @@ export const es = {
     },
   },
   exercise: {
+    leaveConfirm: '¿Seguro que quieres salir? Se perderá lo que has hecho en este ejercicio.',
     modeToViews: 'De 3D a vistas',
     modeToPiece: 'De vistas a 3D',
   },

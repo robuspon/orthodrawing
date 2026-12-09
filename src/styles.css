@@ -211,3 +211,9 @@ h1, h2 { margin: 0; }
 .dialog-form h2 { font-size: 1.1rem; margin-bottom: 6px; }
 .dialog-form .note { padding: 4px 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+/* ---------- home samples ---------- */
+.home-samples { margin-top: 40px; text-align: left; }
+.home-samples h2 { font-size: 1.2rem; }
+.subtitle.small { margin: 4px 0 12px; font-size: .9rem; }
+.home-footer { margin-top: 36px; color: var(--muted); font-size: .85rem; }

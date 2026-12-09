@@ -9,7 +9,7 @@ import { Editor3D } from '../editor3d/Editor3D';
 import { allExtra, allMissing, drawMarks, legend, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
 import { SHEET_UNIT, Sheet2D } from '../sheet2d/Sheet2D';
 import { exportPdf } from '../pdfExport';
-import { exerciseHeader } from './exerciseHeader';
+import { exerciseHeader, guardLeaving } from './exerciseHeader';
 import type { BackTarget, Screen } from './screen';
 
 export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
@@ -28,6 +28,8 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
     },
   });
   const viewer = new Editor3D(piece, { editable: false });
+  const isDirty = () => sheet.getDrawing().strokes.length > 0;
+  const unguard = guardLeaving(isDirty);
 
   const missingToggle = h('input', { type: 'checkbox', disabled: true });
   missingToggle.addEventListener('change', () => renderResults());
@@ -86,7 +88,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const element = h(
     'div',
     { class: 'screen to-views' },
-    exerciseHeader(ex, back, es.toViews.instructions),
+    exerciseHeader(ex, back, es.toViews.instructions, isDirty),
     h(
       'div',
       { class: 'split split-sheet' },
@@ -98,6 +100,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   return {
     element,
     dispose: () => {
+      unguard();
       sheet.dispose();
       viewer.dispose();
       element.remove();

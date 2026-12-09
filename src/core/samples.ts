@@ -1,4 +1,6 @@
-/** Built-in sample exercises, by increasing difficulty (filled in phase 8). */
+/** Built-in sample exercises, by increasing difficulty (with and without wedges). */
+import { type Cell, pieceFrom } from './piece';
+import { Shape, type SolidShapeId } from './shapes';
 import type { Exercise } from './share/exercise';
 
 export interface Sample {
@@ -6,4 +8,73 @@ export interface Sample {
   exercise: Exercise;
 }
 
-export const SAMPLES: Sample[] = [];
+type C = readonly [number, number, number, SolidShapeId?];
+
+/** All cells of a box [x0,x1) × [y0,y1) × [z0,z1). */
+function box(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, s: SolidShapeId = Shape.Cube): C[] {
+  const out: C[] = [];
+  for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) out.push([x, y, z, s]);
+  return out;
+}
+
+const without = (cells: C[], ...holes: Cell[]) =>
+  cells.filter(([x, y, z]) => !holes.some((h) => h[0] === x && h[1] === y && h[2] === z));
+
+export const SAMPLES: Sample[] = [
+  {
+    level: 'Nivel 1',
+    exercise: {
+      title: 'Escalón',
+      mode: 'toViews',
+      // 3 × 2 base with a 1 × 2 step on the left.
+      piece: pieceFrom([3, 2, 2], [...box(0, 3, 0, 2, 0, 1), ...box(0, 1, 0, 2, 1, 2)]),
+    },
+  },
+  {
+    level: 'Nivel 2',
+    exercise: {
+      title: 'Pieza en L con columna',
+      mode: 'toPiece',
+      // L-shaped base seen from above, with a column at the back-left corner.
+      piece: pieceFrom([3, 3, 3], [...box(0, 3, 0, 1, 0, 1), ...box(0, 1, 1, 3, 0, 1), ...box(0, 1, 2, 3, 1, 3)]),
+    },
+  },
+  {
+    level: 'Nivel 3',
+    exercise: {
+      title: 'Rampa',
+      mode: 'toViews',
+      // 3 × 2 base; on top, a 1 × 2 block on the left and a ramp going down to the right.
+      piece: pieceFrom([3, 2, 2], [...box(0, 3, 0, 2, 0, 1), ...box(0, 1, 0, 2, 1, 2), ...box(1, 2, 0, 2, 1, 2, Shape.WedgeXNeg)]),
+    },
+  },
+  {
+    level: 'Nivel 4',
+    exercise: {
+      title: 'Caseta con tejado',
+      mode: 'toPiece',
+      // 2 × 3 body with a two-slope roof (ridge along the depth).
+      piece: pieceFrom([2, 3, 2], [
+        ...box(0, 2, 0, 3, 0, 1),
+        ...box(0, 1, 0, 3, 1, 2, Shape.WedgeXPos),
+        ...box(1, 2, 0, 3, 1, 2, Shape.WedgeXNeg),
+      ]),
+    },
+  },
+  {
+    level: 'Nivel 5',
+    exercise: {
+      title: 'Soporte con hueco y rampas',
+      mode: 'toViews',
+      // 4 × 3 × 3: front recess at the bottom, a back wall with a ramp rising towards it,
+      // and a small ramp on the right, rising towards the front.
+      piece: pieceFrom([4, 3, 3], [
+        ...without(box(0, 4, 0, 3, 0, 1), [1, 0, 0], [2, 0, 0]),
+        ...box(0, 4, 0, 3, 1, 2),
+        ...box(0, 3, 2, 3, 2, 3),
+        ...box(0, 3, 1, 2, 2, 3, Shape.WedgeYPos),
+        [3, 2, 2, Shape.WedgeYNeg],
+      ]),
+    },
+  },
+];

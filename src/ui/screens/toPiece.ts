@@ -1,6 +1,6 @@
 /** Exercise "from views to 3D": the student builds a piece that has the given views. */
 import { type ToPieceGrade, gradeToPiece, targetViews } from '../../core/grading/gradeToPiece';
-import { createPiece, isConnected } from '../../core/piece';
+import { countFilled, createPiece, isConnected } from '../../core/piece';
 import type { Exercise } from '../../core/share/exercise';
 import { VIEW_KINDS, computeViews } from '../../core/views';
 import { es } from '../../i18n/es';
@@ -9,7 +9,7 @@ import { Editor3D } from '../editor3d/Editor3D';
 import { compareViewSvg, legend, plainViewSvg, summaryChips } from '../gradeResults';
 import { renderViewsSheet } from '../viewSheet';
 import { exportPdf } from '../pdfExport';
-import { exerciseHeader } from './exerciseHeader';
+import { exerciseHeader, guardLeaving } from './exerciseHeader';
 import type { BackTarget, Screen } from './screen';
 
 export interface ToPieceState {
@@ -34,6 +34,9 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
       }
     },
   });
+
+  const isDirty = () => countFilled(editor.getPiece()) > 0;
+  const unguard = guardLeaving(isDirty);
 
   const missingToggle = h('input', { type: 'checkbox', disabled: true });
   missingToggle.addEventListener('change', () => render());
@@ -130,7 +133,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   const element = h(
     'div',
     { class: 'screen to-piece' },
-    exerciseHeader(ex, back, es.toPiece.instructions),
+    exerciseHeader(ex, back, es.toPiece.instructions, isDirty),
     h(
       'div',
       { class: 'split' },
@@ -157,6 +160,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   return {
     element,
     dispose: () => {
+      unguard();
       editor.dispose();
       element.remove();
     },

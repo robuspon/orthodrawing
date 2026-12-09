@@ -5,6 +5,7 @@ import { SAMPLES } from '../../core/samples';
 import { es } from '../../i18n/es';
 import { h } from '../dom';
 import { exerciseErrorMessage } from '../exerciseErrors';
+import { samplesList } from '../samplesList';
 import type { Navigator, Screen } from './screen';
 
 export function openScreen(nav: Navigator): Screen {
@@ -45,28 +46,7 @@ export function openScreen(nav: Navigator): Screen {
   });
 
   const samples = SAMPLES.length
-    ? h(
-        'section',
-        { class: 'open-section' },
-        h('h2', {}, es.open.samples),
-        h(
-          'ul',
-          { class: 'sample-list' },
-          ...SAMPLES.map((s) =>
-            h(
-              'li',
-              {},
-              h(
-                'button',
-                { class: 'sample', type: 'button', onclick: () => open(s.exercise) },
-                h('span', { class: 'sample-level' }, s.level),
-                h('span', { class: 'sample-title' }, s.exercise.title),
-                h('span', { class: 'badge-inline' }, s.exercise.mode === 'toViews' ? es.exercise.modeToViews : es.exercise.modeToPiece),
-              ),
-            ),
-          ),
-        ),
-      )
+    ? h('section', { class: 'open-section' }, h('h2', {}, es.open.samples), samplesList(open))
     : null;
 
   const element = h(

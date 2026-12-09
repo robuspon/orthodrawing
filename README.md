@@ -1,0 +1,161 @@
+# Vistas: alzado, planta y perfil
+
+Herramienta web para practicar las vistas diédricas en el **sistema europeo** (3.º de ESO, Tecnología y Digitalización), con **corrección automática**.
+
+- **De 3D a vistas:** el alumnado ve una pieza en 3D, la gira y dibuja el alzado, la planta y el perfil izquierdo en una hoja con rejilla.
+- **De vistas a 3D:** el alumnado ve las tres vistas y construye una pieza que las tenga.
+- **Práctica libre:** se construye una pieza y se ven sus vistas al momento, sin corrección.
+
+Es un único archivo, `index.html`. Funciona sin conexión, sin servidor, sin cuentas y sin cookies. **Ningún dato sale del navegador.** El nombre del alumno o alumna solo se escribe en el PDF que se descarga.
+
+Está pensada para portátiles con Chrome y ratón o touchpad.
+
+---
+
+## 1. Cómo abrir la herramienta
+
+- **En tu ordenador:** haz doble clic en `index.html`. Se abre en el navegador y funciona sin internet.
+- **En internet:** publica `index.html` en GitHub Pages (ver el apartado 7) y comparte su dirección. Así funcionan también los enlaces a los ejercicios.
+
+## 2. Crear un ejercicio
+
+1. En la pantalla de inicio, pulsa **«Crear ejercicio»**.
+2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»).
+3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
+4. Construye la pieza en el editor 3D:
+   - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no.
+   - **Clic derecho** sobre una pieza: la borra.
+   - **Arrastrar:** girar la vista. **Rueda:** zoom. **Arrastrar con el botón derecho:** desplazar.
+   - **Cuña:** elige hacia dónde sube la rampa con las flechas, o pulsa **R** para girarla.
+   - **Ctrl+Z / Ctrl+Y:** deshacer y rehacer. **«Vaciar»:** empezar de nuevo.
+   - Los botones **Isométrica, Frente, Arriba, Izquierda** colocan la cámara.
+   - La flecha **«ALZADO»** del suelo indica desde dónde se mira el alzado.
+5. A la derecha verás la **vista previa de las vistas** calculadas.
+6. Antes de publicar, la herramienta comprueba que hay título y que la pieza es de una sola parte (todas sus piezas se tocan por una cara).
+7. Pulsa **«Probar como alumno»** para hacer el ejercicio tú mismo. Con «Volver al editor» regresas sin perder nada.
+
+Reglas del editor: no se puede poner nada encima de una cuña, ni una cuña debajo de otra pieza, y solo se coloca junto a caras cuadradas completas (no junto a triángulos ni rampas).
+
+## 3. Compartir un ejercicio
+
+- **«Copiar enlace»:** el ejercicio entero va dentro del enlace, después de `#e=`. No se guarda en ningún servidor. Pega el enlace en el aula virtual o envíalo a tu alumnado.
+- **«Descargar ejercicio»:** guarda un archivo `.json`. Se abre con **«Abrir ejercicio» → «Desde un archivo»**.
+- **«Abrir ejercicio»:** también admite pegar un enlace.
+
+Importante:
+
+- Si abriste la herramienta con doble clic (desde un archivo), el enlace apunta a tu disco y **solo funciona en tu ordenador**. Para compartir enlaces, publica la herramienta en internet (apartado 7) y crea los ejercicios desde allí, o comparte el archivo `.json`.
+- En los ejercicios **de vistas a 3D**, la pieza va **disimulada** en el enlace para que no se lea a simple vista. **No es una protección real:** alguien con conocimientos podría descifrarla.
+- Si un enlace o un archivo está incompleto o dañado, la herramienta lo detecta y muestra un aviso en lugar de abrirlo.
+
+## 4. Cómo se corrige
+
+El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramienta cuenta las correcciones y las anota en el PDF.
+
+### De 3D a vistas
+
+1. La herramienta separa el dibujo en **bloques** (grupos de líneas que se tocan) y averigua cuál es el alzado, cuál la planta y cuál el perfil, comparando cada bloque con las vistas correctas. Da igual dónde esté dibujada cada vista en la hoja.
+2. En cada vista marca:
+   - las líneas que **sobran**, en **rojo, más gruesas y con una ✕**. Se marcan siempre al corregir.
+   - las líneas que **faltan**, en **naranja y discontinuas**. Solo se ven al activar **«Mostrar lo que falta»**.
+3. Comprueba la **colocación** del sistema europeo:
+   - la **planta, debajo del alzado** y alineada con él (mismos bordes izquierdo y derecho);
+   - el **perfil izquierdo, a la derecha del alzado** y a su misma altura;
+   - al menos **un cuadro de separación** entre vistas (la distancia exacta es libre).
+4. Da mensajes concretos para los errores típicos:
+   - vistas puestas **en fila** («La planta va debajo del alzado, no a su derecha»);
+   - **perfil derecho** dibujado en lugar del izquierdo;
+   - **planta girada o volteada**;
+   - vistas desalineadas, encima, a la izquierda o pegadas.
+5. Arriba aparece un resumen: **Alzado, Planta, Perfil izquierdo y Colocación**, cada uno con ✔ (verde) o ✘ (rojo, con borde discontinuo). Las marcas nunca dependen solo del color.
+
+**Aristas ocultas:** en esta versión **no se exigen**. Si el alumno dibuja una línea que coincide con una arista oculta, no cuenta como error (y se le indica). Cualquier otra línea de más sí es un error.
+
+### De vistas a 3D
+
+Al pulsar «Corregir» se calculan las vistas de la pieza que ha construido el alumno y se comparan con las pedidas. **No se compara con la pieza del profesor:** unas mismas vistas pueden corresponder a piezas distintas, y cualquier pieza con esas vistas es correcta. La pieza puede estar en cualquier lugar de la rejilla.
+
+Para cada vista se muestra la vista pedida y, al lado, la vista de la pieza del alumno superpuesta, con lo que sobra y lo que falta marcado igual que en el otro ejercicio.
+
+## 5. Entregar el trabajo en PDF
+
+Después de corregir, el botón **«Descargar PDF»** crea un PDF A4 en el propio navegador. Antes pide el **nombre y el grupo**, que solo se escriben en el PDF y no se guardan en ningún sitio. El PDF incluye:
+
+- el título del ejercicio, la fecha y la hora;
+- una imagen de la pieza en 3D;
+- el dibujo del alumno con las marcas de corrección (o, en el ejercicio de vistas a 3D, las vistas de su pieza comparadas con las pedidas);
+- el resumen del resultado y el número de correcciones.
+
+El archivo se llama `vistas_<titulo>_<nombre>.pdf` (sin espacios ni tildes) y se puede subir al aula virtual.
+
+Si el alumno cambia el dibujo o la pieza después de corregir, tiene que volver a corregir antes de descargar el PDF.
+
+## 6. Ejercicios de ejemplo
+
+En la pantalla de inicio (y en «Abrir ejercicio») hay cinco ejercicios de dificultad creciente:
+
+| Nivel | Ejercicio | Tipo | Cuñas |
+|---|---|---|---|
+| 1 | Escalón | De 3D a vistas | No |
+| 2 | Pieza en L con columna | De vistas a 3D | No |
+| 3 | Rampa | De 3D a vistas | Sí |
+| 4 | Caseta con tejado | De vistas a 3D | Sí |
+| 5 | Soporte con hueco y rampas | De 3D a vistas | Sí |
+
+En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento. Sirve para practicar o para preparar ejemplos en clase.
+
+## 7. Publicar en GitHub Pages
+
+1. Crea una cuenta en [github.com](https://github.com) (si no la tienes) y un repositorio nuevo **público**, por ejemplo `vistas`.
+2. En el repositorio, pulsa **«Add file» → «Upload files»** y sube el archivo `index.html`. Pulsa **«Commit changes»**.
+3. Ve a **Settings → Pages**. En **«Build and deployment»**, elige **«Deploy from a branch»**, la rama **`main`** y la carpeta **`/ (root)`**. Pulsa **Save**.
+4. Tras uno o dos minutos, la herramienta estará en `https://<tu-usuario>.github.io/vistas/`.
+5. Abre esa dirección, crea los ejercicios desde allí y comparte los enlaces.
+
+Para actualizar la herramienta, sube de nuevo `index.html`. Los enlaces a ejercicios ya creados siguen funcionando.
+
+## 8. Limitaciones
+
+- La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
+- Las **aristas ocultas** no se exigen ni se dibujan en las vistas pedidas.
+- Solo hay **cubos y cuñas a 45°** (cuatro orientaciones). La rejilla es como máximo de 6 × 6 × 6.
+- La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
+- Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
+- Los enlaces creados con la herramienta abierta **desde un archivo** solo funcionan en ese ordenador (ver el apartado 3).
+- No se guarda nada entre sesiones: si se recarga la página, se pierde el trabajo en curso (la herramienta avisa antes de salir de un ejercicio empezado).
+
+---
+
+## Para quien mantenga el código
+
+Requisitos: Node.js 20 o posterior.
+
+```bash
+npm install      # instalar dependencias
+npm run dev      # servidor de desarrollo con recarga automática
+npm test         # pruebas (Vitest)
+npm run build    # comprobación de tipos y compilación a dist/index.html (un único archivo)
+```
+
+Estructura:
+
+- `src/core/`: lógica pura sin DOM ni Three.js, con pruebas en `tests/`.
+  - `shapes.ts`: catálogo de formas (sólidos convexos definidos por semiespacios). Para añadir una forma nueva basta con sus planos.
+  - `piece.ts`: modelo de la pieza.
+  - `views.ts`: cálculo de las vistas (aristas visibles por rayos y ocultas por proyección de las aristas 3D).
+  - `segments.ts`: segmentos unitarios en la rejilla 2D.
+  - `drawing.ts`: modelo de la hoja de dibujo.
+  - `editRules.ts`: reglas de colocación del editor.
+  - `grading/`: corrección de los dos tipos de ejercicio y de la colocación.
+  - `share/`: codificación de ejercicios para el enlace y el archivo.
+  - `samples.ts`: ejercicios de ejemplo.
+- `src/ui/`: interfaz.
+  - `editor3d/`: editor 3D con Three.js.
+  - `sheet2d/`: hoja de dibujo en SVG.
+  - `screens/`: pantallas.
+  - `pdf.ts`: informe con jsPDF.
+- `src/i18n/es.ts`: todos los textos de la interfaz.
+
+El código, los comentarios y los mensajes de commit están en inglés. La interfaz, en español de España.
+
+Para exigir aristas ocultas en el futuro, `computeView` ya calcula `hidden` en cada vista, y la corrección ya las distingue de las líneas sobrantes.
