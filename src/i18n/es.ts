@@ -56,6 +56,8 @@ export const es = {
     disconnected: 'Aviso: la pieza tiene partes que no están unidas por una cara.',
     cells: (n: number) => `${n} ${n === 1 ? 'pieza' : 'piezas'}`,
     drawViews: 'Dibujar sus vistas',
+    buildFromViews: 'Reconstruir desde sus vistas',
+    buildFromViewsTitle: 'Practica construyendo una pieza que tenga estas vistas',
     drawViewsTitle: 'Practica dibujando a mano las vistas de esta pieza',
   },
   sheet: {
@@ -70,6 +72,16 @@ export const es = {
     sheet: 'Hoja de dibujo',
     piece: 'Pieza',
     instructions: 'Dibuja las tres vistas en el sistema europeo. Gira la pieza para verla desde todos los lados.',
+  },
+  toPiece: {
+    instructions: 'Construye una pieza que tenga exactamente estas tres vistas. Puede haber varias piezas correctas.',
+    build: 'Construye la pieza',
+    targetViews: 'Vistas que debe tener la pieza',
+    target: 'Vista pedida',
+    yours: 'Vista de tu pieza',
+    empty: 'Construye primero una pieza.',
+    congrats: '¡Enhorabuena! Tu pieza tiene exactamente estas tres vistas.',
+    stale: 'Has cambiado la pieza desde la última corrección. Pulsa «Corregir» otra vez.',
   },
   grade: {
     check: 'Corregir',

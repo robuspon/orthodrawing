@@ -1,6 +1,7 @@
 import { homeScreen } from './screens/home';
 import { practiceScreen } from './screens/practice';
 import { toViewsScreen } from './screens/toViews';
+import { toPieceScreen } from './screens/toPiece';
 import type { Navigator, Screen } from './screens/screen';
 
 export function startApp(root: HTMLElement): void {
@@ -15,6 +16,7 @@ export function startApp(root: HTMLElement): void {
     goHome: () => show(homeScreen),
     goPractice: () => show(practiceScreen),
     goDrawViews: (piece, title) => show((n) => toViewsScreen(n, piece, title)),
+    goBuildFromViews: (piece, title) => show((n) => toPieceScreen(n, piece, title)),
   };
   nav.goHome();
 }

@@ -149,3 +149,22 @@ h1, h2 { margin: 0; }
 .drawing-sheet .mark.extra-cross { stroke: #fff; stroke-width: 2.5; }
 .drawing-sheet .mark.missing { stroke: #ea580c; stroke-width: 4; stroke-dasharray: 9 7; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- views to 3D ---------- */
+.pane-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.target-sheet { flex: none; height: 46vh; min-height: 260px; }
+.to-piece-results .results { padding: 8px 14px; border-top: 1px solid var(--border); }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 8px 14px; border-top: 1px solid var(--border); }
+.compare-title { grid-column: 1 / -1; }
+.compare-row figure { margin: 0; text-align: center; }
+.compare-row figcaption { font-size: .8rem; color: var(--muted); }
+.compare-view { max-width: 100%; height: auto; }
+.compare-view .dots circle { fill: #cbd5e1; }
+.compare-view .seg { stroke-linecap: round; fill: none; }
+.compare-view .target-seg { stroke: #cbd5e1; stroke-width: 8; }
+.compare-view .student-seg { stroke: #0f172a; stroke-width: 3; }
+.compare-view .mark { stroke-linecap: round; fill: none; }
+.compare-view .mark.extra { stroke: #dc2626; stroke-width: 8; opacity: .85; }
+.compare-view .mark.extra-cross { stroke: #fff; stroke-width: 2.2; }
+.compare-view .mark.missing { stroke: #ea580c; stroke-width: 4; stroke-dasharray: 8 6; }
+.pane-header .tool-group { flex-wrap: wrap; }

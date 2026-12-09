@@ -24,7 +24,7 @@ export interface ShapeOption {
 export type ExpectedViews = Record<ViewKind, ShapeOption[]>;
 
 /** Normalizes a view so that its visible edges' bounding box starts at (0,0). */
-function normalizeView(visible: SegSet, hidden: SegSet): ViewShape {
+export function normalizeView(visible: SegSet, hidden: SegSet): ViewShape {
   const b = bbox(visible);
   if (!b) return { visible: new Set(), hidden: new Set(), width: 0, height: 0 };
   return {

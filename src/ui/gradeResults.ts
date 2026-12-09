@@ -102,3 +102,55 @@ export function allExtra(g: ToViewsGrade): SegKey[] {
 export function allMissing(g: ToViewsGrade): SegKey[] {
   return VIEW_KINDS.flatMap((k) => g.views[k].missing);
 }
+
+/**
+ * Small SVG with a target view (faint, wide) and the student's view on top,
+ * with correction marks. Coordinates are those of the normalized target view.
+ */
+export function compareViewSvg(
+  target: Iterable<SegKey>,
+  student: Iterable<SegKey>,
+  extra: Iterable<SegKey>,
+  missing: Iterable<SegKey>,
+  showMissing: boolean,
+  label: string,
+): SVGSVGElement {
+  const all = [...target, ...student];
+  let minX = 0, minY = 0, maxX = 1, maxY = 1;
+  for (const k of all) for (const [x, y] of segEndpoints(k)) {
+    minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
+  }
+  const U = 30;
+  const M = 0.6;
+  const W = maxX - minX + 2 * M;
+  const H = maxY - minY + 2 * M;
+  const tx = (u: number) => (u - minX + M) * U;
+  const ty = (v: number) => (maxY + M - v) * U;
+  const root = svg('svg', {
+    viewBox: `0 0 ${W * U} ${H * U}`,
+    width: Math.round(W * 40),
+    height: Math.round(H * 40),
+    class: 'compare-view',
+    role: 'img',
+    'aria-label': label,
+  });
+  const dots = svg('g', { class: 'dots' });
+  for (let v = minY; v <= maxY; v++) for (let u = minX; u <= maxX; u++) dots.append(svg('circle', { cx: tx(u), cy: ty(v), r: U * 0.05 }));
+  const tgt = svg('g', { class: 'target' });
+  const stu = svg('g', { class: 'student' });
+  const marks = svg('g', { class: 'marks' });
+  const line = (g: SVGGElement, k: SegKey, cls: string) => {
+    const [a, b] = segEndpoints(k);
+    g.append(svg('line', { class: cls, x1: tx(a[0]), y1: ty(a[1]), x2: tx(b[0]), y2: ty(b[1]) }));
+  };
+  for (const k of target) line(tgt, k, 'seg target-seg');
+  for (const k of student) line(stu, k, 'seg student-seg');
+  drawMarks(marks, extra, missing, showMissing, tx, ty, U);
+  root.append(dots, tgt, stu, marks);
+  return root;
+}
+
+/** Plain SVG of a single normalized view (no marks). */
+export function plainViewSvg(segs: Iterable<SegKey>, label: string): SVGSVGElement {
+  return compareViewSvg(segs, segs, [], [], false, label);
+}

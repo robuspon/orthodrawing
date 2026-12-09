@@ -67,7 +67,7 @@ function countIn(a: Iterable<SegKey>, b: ReadonlySet<SegKey>): number {
 }
 
 /** Candidate translations of a shape onto a block, by voting on same-direction pairs. */
-function voteTranslations(shape: SegSet, block: SegKey[]): Node2[] {
+export function voteTranslations(shape: SegSet, block: SegKey[], limit = TRANSLATIONS_PER_BLOCK): Node2[] {
   const byDir = new Map<string, Array<[number, number]>>();
   for (const k of shape) {
     const s = parseSeg(k);
@@ -84,7 +84,7 @@ function voteTranslations(shape: SegSet, block: SegKey[]): Node2[] {
   }
   return [...votes.entries()]
     .sort((a, b) => b[1] - a[1])
-    .slice(0, TRANSLATIONS_PER_BLOCK)
+    .slice(0, limit)
     .map(([k]): Node2 => {
       const [x, y] = k.split(',').map(Number);
       return [x, y];
