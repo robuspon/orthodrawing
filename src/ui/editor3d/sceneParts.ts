@@ -168,10 +168,27 @@ export function updateContainerWalls(container: THREE.Object3D, viewDir: THREE.V
   }
 }
 
+/** How the front arrow looks: in the initial view, away from it (click to go back), or hovered while away. */
+export type FrontArrowState = 'home' | 'away' | 'hover';
+
+const FRONT_ARROW_COLORS: Record<FrontArrowState, number> = {
+  home: 0xc2410c,
+  away: 0x94a3b8,
+  hover: 0x2563eb,
+};
+
+/** Recolours the arrow and its label (the label texture is white, tinted by the material colour). */
+export function setFrontArrowState(group: THREE.Object3D, state: FrontArrowState): void {
+  group.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+    if (mat?.color) mat.color.setHex(FRONT_ARROW_COLORS[state]);
+  });
+}
+
 /** Arrow on the floor, in front of the grid, pointing to where the front view looks (+y), with a label. */
 export function buildFrontArrow(nx: number, label: string): THREE.Group {
   const group = new THREE.Group();
-  const color = 0xc2410c;
+  const color = FRONT_ARROW_COLORS.home;
   const s = new THREE.Shape();
   const w = 0.18; // half shaft width
   const hw = 0.45; // half head width
@@ -191,7 +208,7 @@ export function buildFrontArrow(nx: number, label: string): THREE.Group {
   canvas.width = 512;
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#c2410c';
+  ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 96px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -201,7 +218,7 @@ export function buildFrontArrow(nx: number, label: string): THREE.Group {
   tex.anisotropy = 4;
   const text = new THREE.Mesh(
     new THREE.PlaneGeometry(2.6, 0.65),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
+    new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, side: THREE.DoubleSide, depthWrite: false }),
   );
   text.position.set(nx / 2, -2.15, 0.003);
   group.add(text);

@@ -34,6 +34,7 @@ export const es = {
     camera: 'Cámara',
     camIso: 'Isométrica',
     resetView: 'Vista inicial',
+    arrowResetTitle: 'Pulsa la flecha para volver a la vista inicial',
     resetViewTitle: 'Vuelve a colocar la pieza como al principio, con la flecha «ALZADO» delante',
     camFront: 'Frente',
     camTop: 'Arriba',

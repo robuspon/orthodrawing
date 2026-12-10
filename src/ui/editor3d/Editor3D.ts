@@ -20,6 +20,7 @@ import {
   buildEdgeLines,
   buildFloor,
   buildFrontArrow,
+  setFrontArrowState,
   buildPieceMeshes,
   disposeObject,
   edgeMaterial,
@@ -91,6 +92,13 @@ export class Editor3D {
   private renderQueued = false;
   /** requestAnimationFrame id of a camera animation (intro swing or reset); 0 when none. */
   private animFrame = 0;
+  /** True while the intro swing runs: it does not count as leaving the initial view. */
+  private swinging = false;
+  /** Whether the camera is away from the initial view (then the front arrow is grey and clickable). */
+  private away = false;
+  private arrowHover = false;
+  /** Pointer-down position for clicks on the front arrow. */
+  private arrowDown: { x: number; y: number } | null = null;
   private disposed = false;
   private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
 
@@ -132,7 +140,7 @@ export class Editor3D {
     this.controls.addEventListener('change', () => this.requestRender());
     this.controls.addEventListener('start', () => {
       this.animFrame = 0;
-      this.resetBtn.hidden = false;
+      this.swinging = false;
       this.element.classList.add('orbited');
     });
 
@@ -161,6 +169,10 @@ export class Editor3D {
       window.addEventListener('keydown', this.onKeyDown);
     }
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    canvas.addEventListener('pointerdown', this.onArrowPointerDown);
+    canvas.addEventListener('pointerup', this.onArrowPointerUp);
+    canvas.addEventListener('pointermove', this.onArrowPointerMove);
+    canvas.addEventListener('pointerleave', this.onArrowPointerLeave);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewport);
@@ -209,7 +221,7 @@ export class Editor3D {
       cancelAnimationFrame(this.animFrame);
       this.animFrame = 0;
     }
-    this.resetBtn.hidden = preset === 'iso';
+    this.swinging = false;
     const p = this.history.current;
     const target = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - (preset === 'iso' ? 0.3 : 0));
     const dir = CAMERA_DIRS[preset].clone().normalize();
@@ -223,7 +235,7 @@ export class Editor3D {
 
   /** JPEG data URL of the isometric view (for the PDF). Restores the current camera. */
   captureIso(width = 900, height = 700): string {
-    const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom, away: !this.resetBtn.hidden };
+    const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom };
     const size = this.renderer.getSize(new THREE.Vector2());
     this.preview.visible = false;
     this.renderer.setSize(width, height, false);
@@ -237,7 +249,6 @@ export class Editor3D {
     this.camera.position.copy(saved.pos);
     this.controls.target.copy(saved.target);
     this.camera.zoom = saved.zoom;
-    this.resetBtn.hidden = !saved.away;
     this.resize();
     this.controls.update();
     return url;
@@ -259,6 +270,7 @@ export class Editor3D {
     const step = (now: number) => {
       if (this.disposed || this.animFrame === 0) return;
       const t = Math.min(Math.max((now - t0) / DURATION, 0), 1);
+      this.swinging = t < 1;
       const angle = AMPLITUDE * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t);
       const offset = base.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), angle);
       this.camera.position.copy(target).add(offset);
@@ -266,6 +278,7 @@ export class Editor3D {
       this.requestRender();
       this.animFrame = t < 1 ? requestAnimationFrame(step) : 0;
     };
+    this.swinging = true;
     this.animFrame = requestAnimationFrame(step);
   }
 
@@ -311,6 +324,7 @@ export class Editor3D {
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
     this.controls.dispose();
+    this.renderer.domElement.style.cursor = '';
     disposeObject(this.pieceGroup, isCachedGeometry);
     disposeObject(this.floorGroup);
     disposeObject(this.arrowGroup);
@@ -336,6 +350,8 @@ export class Editor3D {
     this.container = this.opts.container ? buildContainer(p.nx, p.ny, p.nz) : null;
     if (this.container) this.floorGroup.add(this.container);
     this.arrowGroup.add(buildFrontArrow(p.nx, es.editor.frontLabel));
+    this.arrowHover = false;
+    setFrontArrowState(this.arrowGroup, this.away ? 'away' : 'home');
   }
 
   private rebuildPiece(): void {
@@ -384,9 +400,75 @@ export class Editor3D {
   }
 
   private renderNow(): void {
+    this.updateAway();
     if (this.container) updateContainerWalls(this.container, this.camera.getWorldDirection(new THREE.Vector3()));
     this.renderer.render(this.scene, this.camera);
   }
+
+  /** Compares the camera with the initial view and updates the reset button and the front arrow. */
+  private updateAway(): void {
+    const p = this.history.current;
+    const home = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - 0.3);
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const away =
+      !this.swinging &&
+      (dir.angleTo(CAMERA_DIRS.iso.clone().normalize()) > 0.01 ||
+        this.controls.target.distanceTo(home) > 0.01 ||
+        Math.abs(this.camera.zoom - 1) > 0.01);
+    if (away === this.away) return;
+    this.away = away;
+    this.resetBtn.hidden = !away;
+    if (!away) this.setArrowHover(false);
+    setFrontArrowState(this.arrowGroup, away ? (this.arrowHover ? 'hover' : 'away') : 'home');
+  }
+
+  private setArrowHover(on: boolean): void {
+    if (on === this.arrowHover) return;
+    this.arrowHover = on;
+    const canvas = this.renderer.domElement;
+    canvas.title = on ? es.editor.arrowResetTitle : '';
+    canvas.classList.toggle('arrow-hover', on);
+    setFrontArrowState(this.arrowGroup, this.away ? (on ? 'hover' : 'away') : 'home');
+    this.requestRender();
+  }
+
+  /** True when the pointer is over the front arrow (and not over the piece in front of it). */
+  private overArrow(e: PointerEvent): boolean {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const targets: THREE.Object3D[] = [this.pieceGroup, this.arrowGroup];
+    if (this.floorPlane) targets.push(this.floorPlane);
+    const hit = this.raycaster.intersectObjects(targets, true)[0];
+    let o: THREE.Object3D | null = hit?.object ?? null;
+    while (o && o !== this.arrowGroup) o = o.parent;
+    return o === this.arrowGroup;
+  }
+
+  private arrowClickPending(e: PointerEvent): boolean {
+    return this.arrowDown !== null && this.overArrow(e);
+  }
+
+  private readonly onArrowPointerMove = (e: PointerEvent): void => {
+    this.setArrowHover(this.away && e.buttons === 0 && this.overArrow(e));
+  };
+
+  private readonly onArrowPointerLeave = (): void => {
+    this.setArrowHover(false);
+  };
+
+  private readonly onArrowPointerDown = (e: PointerEvent): void => {
+    this.arrowDown = e.button === 0 && this.away && this.overArrow(e) ? { x: e.clientX, y: e.clientY } : null;
+  };
+
+  private readonly onArrowPointerUp = (e: PointerEvent): void => {
+    const d = this.arrowDown;
+    this.arrowDown = null;
+    if (!d || e.button !== 0 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_TOLERANCE_PX) return;
+    if (!this.overArrow(e)) return;
+    this.setArrowHover(false);
+    this.resetView();
+  };
 
   private requestRender(): void {
     if (this.renderQueued || this.disposed) return;
@@ -453,6 +535,13 @@ export class Editor3D {
       }
       return;
     }
+    if (this.away && this.overArrow(e)) {
+      this.hover = { kind: 'none' };
+      this.preview.visible = false;
+      this.renderer.domElement.style.cursor = '';
+      this.requestRender();
+      return;
+    }
     this.hover = this.hoverTarget(this.pick(e));
     this.showHover();
   };
@@ -471,6 +560,8 @@ export class Editor3D {
     this.down = null;
     if (!d || d.button !== e.button) return;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_TOLERANCE_PX) return;
+    // A click on the front arrow returns to the initial view (handled by onArrowPointerUp).
+    if (d.button === 0 && this.arrowClickPending(e)) return;
     if (e.button === 0) this.handleAdd(e);
     else if (e.button === 2) this.handleRemove(e);
   };

@@ -91,6 +91,7 @@ h1, h2 { margin: 0; }
 .reset-view[hidden] { display: none; }
 .editor3d.viewer canvas { cursor: grab; }
 .editor3d.viewer canvas:active { cursor: grabbing; }
+.editor3d canvas.arrow-hover, .editor3d.viewer canvas.arrow-hover { cursor: pointer; }
 .orbit-hint {
   position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
   background: rgba(30, 41, 59, .82); color: #fff; padding: 6px 14px; border-radius: 99px; font-size: .85rem;
