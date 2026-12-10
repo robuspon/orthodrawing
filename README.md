@@ -28,7 +28,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
    - **Arrastrar:** girar la vista. **Rueda:** zoom. **Arrastrar con el botón derecho:** desplazar.
    - **Cuña:** elige hacia dónde sube la rampa con las flechas, o pulsa **R** para girarla.
    - **Ctrl+Z / Ctrl+Y:** deshacer y rehacer. **«Vaciar»:** empezar de nuevo.
-   - Los botones **Isométrica, Frente, Arriba, Izquierda** colocan la cámara.
+   - Los botones **Isométrica, Frente, Arriba, Izquierda** colocan la cámara. Tras girar la vista, **«Vista inicial»** la devuelve a la posición de partida.
    - La flecha **«ALZADO»** del suelo indica desde dónde se mira el alzado.
 5. A la derecha verás la **vista previa de las vistas** calculadas.
 6. Antes de publicar, la herramienta comprueba que hay título y que la pieza es de una sola parte (todas sus piezas se tocan por una cara).
@@ -56,7 +56,7 @@ El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramien
 
 Lo que ve el alumnado:
 
-- La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla.
+- La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla. En cuanto se gira o se acerca, aparece el botón **«Vista inicial»**, que la devuelve girando a la posición de partida, con la flecha «ALZADO» delante. Las vistas que se piden son siempre las de esa posición, aunque el alumno gire la pieza.
 - Una hoja de puntos con dos tipos de línea: **continua** y **discontinua**. Se cambia con los botones o con la tecla **D**. Trazar encima de una línea con el otro tipo la cambia.
 - **Líneas de referencia** (se pueden quitar): cada grupo de líneas dibujado prolonga sus bordes por toda la hoja y sombrea un cuadro de margen alrededor. Así se ve cómo deben alinearse las vistas y cuánto deben separarse, sin decir cuál va en cada sitio.
 

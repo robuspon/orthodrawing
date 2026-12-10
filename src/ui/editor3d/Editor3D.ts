@@ -72,6 +72,8 @@ export class Editor3D {
   private readonly material = pieceMaterial();
   private readonly lineMaterial: LineMaterial = edgeMaterial();
   private readonly resizeObserver: ResizeObserver;
+  /** Shown while the camera is away from the initial view. */
+  private readonly resetBtn: HTMLButtonElement;
 
   private pieceGroup = new THREE.Group();
   private edgeLines: LineSegments2 | null = null;
@@ -87,8 +89,8 @@ export class Editor3D {
   private hover: HoverTarget = { kind: 'none' };
   private down: { x: number; y: number; button: number } | null = null;
   private renderQueued = false;
-  /** requestAnimationFrame id of the intro swing (0 when not running). */
-  private swingFrame = 0;
+  /** requestAnimationFrame id of a camera animation (intro swing or reset); 0 when none. */
+  private animFrame = 0;
   private disposed = false;
   private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
 
@@ -106,7 +108,13 @@ export class Editor3D {
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-label', opts.editable ? es.editor.canvasLabel : es.editor.viewerLabel);
     canvas.setAttribute('role', 'img');
-    this.viewport.append(canvas, this.buildCameraButtons());
+    this.resetBtn = h(
+      'button',
+      { class: 'reset-view', type: 'button', hidden: true, title: es.editor.resetViewTitle, onclick: () => this.resetView() },
+      '⟲ ',
+      es.editor.resetView,
+    );
+    this.viewport.append(canvas, this.buildCameraButtons(), this.resetBtn);
     if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, es.editor.help));
     else {
       this.element.classList.add('viewer');
@@ -123,7 +131,8 @@ export class Editor3D {
     this.controls.zoomToCursor = true;
     this.controls.addEventListener('change', () => this.requestRender());
     this.controls.addEventListener('start', () => {
-      this.swingFrame = 0;
+      this.animFrame = 0;
+      this.resetBtn.hidden = false;
       this.element.classList.add('orbited');
     });
 
@@ -196,10 +205,11 @@ export class Editor3D {
   }
 
   setCameraView(preset: CameraPreset): void {
-    if (this.swingFrame) {
-      cancelAnimationFrame(this.swingFrame);
-      this.swingFrame = 0;
+    if (this.animFrame) {
+      cancelAnimationFrame(this.animFrame);
+      this.animFrame = 0;
     }
+    this.resetBtn.hidden = preset === 'iso';
     const p = this.history.current;
     const target = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - (preset === 'iso' ? 0.3 : 0));
     const dir = CAMERA_DIRS[preset].clone().normalize();
@@ -213,7 +223,7 @@ export class Editor3D {
 
   /** JPEG data URL of the isometric view (for the PDF). Restores the current camera. */
   captureIso(width = 900, height = 700): string {
-    const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom };
+    const saved = { pos: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom, away: !this.resetBtn.hidden };
     const size = this.renderer.getSize(new THREE.Vector2());
     this.preview.visible = false;
     this.renderer.setSize(width, height, false);
@@ -227,6 +237,7 @@ export class Editor3D {
     this.camera.position.copy(saved.pos);
     this.controls.target.copy(saved.target);
     this.camera.zoom = saved.zoom;
+    this.resetBtn.hidden = !saved.away;
     this.resize();
     this.controls.update();
     return url;
@@ -246,21 +257,57 @@ export class Editor3D {
     const base = this.camera.position.clone().sub(target);
     const t0 = performance.now() + DELAY;
     const step = (now: number) => {
-      if (this.disposed || this.swingFrame === 0) return;
+      if (this.disposed || this.animFrame === 0) return;
       const t = Math.min(Math.max((now - t0) / DURATION, 0), 1);
       const angle = AMPLITUDE * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t);
       const offset = base.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), angle);
       this.camera.position.copy(target).add(offset);
       this.controls.update();
       this.requestRender();
-      this.swingFrame = t < 1 ? requestAnimationFrame(step) : 0;
+      this.animFrame = t < 1 ? requestAnimationFrame(step) : 0;
     };
-    this.swingFrame = requestAnimationFrame(step);
+    this.animFrame = requestAnimationFrame(step);
+  }
+
+  /** Animated return to the initial isometric view, so the turn back can be followed. */
+  resetView(): void {
+    if (this.animFrame) cancelAnimationFrame(this.animFrame);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const from = { dir: this.camera.position.clone().sub(this.controls.target).normalize(), target: this.controls.target.clone(), zoom: this.camera.zoom };
+    this.setCameraView('iso');
+    if (reduce) return;
+    const to = { dir: this.camera.position.clone().sub(this.controls.target).normalize(), target: this.controls.target.clone(), zoom: this.camera.zoom };
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    const angles = (d: THREE.Vector3) => ({ az: Math.atan2(d.y, d.x), el: Math.asin(THREE.MathUtils.clamp(d.z, -1, 1)) });
+    const a0 = angles(from.dir);
+    const a1 = angles(to.dir);
+    let dAz = a1.az - a0.az;
+    if (dAz > Math.PI) dAz -= 2 * Math.PI;
+    if (dAz < -Math.PI) dAz += 2 * Math.PI;
+    const DURATION = 700;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      if (this.disposed || this.animFrame === 0) return;
+      const t = Math.min((now - t0) / DURATION, 1);
+      const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+      // Turn around the vertical axis (shortest way) and tilt, like a turntable.
+      const az = a0.az + dAz * e;
+      const el = a0.el + (a1.el - a0.el) * e;
+      const dir = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el));
+      this.controls.target.lerpVectors(from.target, to.target, e);
+      this.camera.position.copy(this.controls.target).addScaledVector(dir, dist);
+      this.camera.zoom = from.zoom + (to.zoom - from.zoom) * e;
+      this.camera.updateProjectionMatrix();
+      this.controls.update();
+      this.requestRender();
+      this.animFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.animFrame = requestAnimationFrame(step);
   }
 
   dispose(): void {
     this.disposed = true;
-    if (this.swingFrame) cancelAnimationFrame(this.swingFrame);
+    if (this.animFrame) cancelAnimationFrame(this.animFrame);
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
     this.controls.dispose();

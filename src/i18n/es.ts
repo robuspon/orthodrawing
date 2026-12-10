@@ -33,6 +33,8 @@ export const es = {
     clearConfirm: '¿Seguro que quieres vaciar la pieza?',
     camera: 'Cámara',
     camIso: 'Isométrica',
+    resetView: 'Vista inicial',
+    resetViewTitle: 'Vuelve a colocar la pieza como al principio, con la flecha «ALZADO» delante',
     camFront: 'Frente',
     camTop: 'Arriba',
     camLeft: 'Izquierda',
