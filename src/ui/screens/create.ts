@@ -15,10 +15,12 @@ interface Draft {
   title: string;
   mode: ExerciseMode;
   piece: Piece;
+  /** "3D to views" only. */
+  gradeHidden: boolean;
 }
 
 /** Draft kept in memory while the app is open (e.g. while trying the exercise). */
-let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE) };
+let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE), gradeHidden: false };
 
 /** Problems that prevent publishing, as user-facing messages. */
 function problems(d: Draft): string[] {
@@ -70,16 +72,32 @@ export function createScreen(nav: Navigator): Screen {
     return h('label', { class: 'mode-option' }, radio, h('span', {}, h('strong', {}, label), h('span', { class: 'mode-desc' }, desc)));
   };
 
+  const hiddenCheck = h('input', { type: 'checkbox', checked: draft.gradeHidden, id: 'grade-hidden' });
+  hiddenCheck.addEventListener('change', () => {
+    draft = { ...draft, gradeHidden: hiddenCheck.checked };
+    update();
+  });
+  const hiddenOption = h(
+    'label',
+    { class: 'mode-option sub-option', for: 'grade-hidden' },
+    hiddenCheck,
+    h('span', {}, h('strong', {}, es.create.gradeHidden), h('span', { class: 'mode-desc' }, es.create.gradeHiddenDesc)),
+  );
+
   const tryBtn = h('button', { class: 'tool', type: 'button', onclick: () => tryIt() }, '▶ ', es.create.tryIt);
   const copyBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => void copyLink() }, '🔗 ', es.create.copyLink);
   const downloadBtn = h('button', { class: 'tool', type: 'button', onclick: () => void download() }, '⬇ ', es.create.download);
 
   function exercise(): Exercise {
-    return { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
+    const ex: Exercise = { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
+    if (draft.mode === 'toViews' && draft.gradeHidden) ex.gradeHidden = true;
+    return ex;
   }
 
   function update(): void {
-    sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece), { showHidden: false }));
+    const showHidden = draft.mode === 'toViews' && draft.gradeHidden;
+    sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece), { showHidden }));
+    hiddenOption.hidden = draft.mode !== 'toViews';
     const errs = problems(draft);
     problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
     for (const b of [tryBtn, copyBtn, downloadBtn]) b.disabled = errs.length > 0;
@@ -138,6 +156,7 @@ export function createScreen(nav: Navigator): Screen {
               { class: 'mode-field' },
               h('legend', { class: 'field-label' }, es.create.mode),
               modeOption('toViews', es.create.modeToViews, es.create.modeToViewsDesc),
+              hiddenOption,
               modeOption('toPiece', es.create.modeToPiece, es.create.modeToPieceDesc),
             ),
           ),

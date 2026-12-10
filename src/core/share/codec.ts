@@ -1,7 +1,8 @@
 /**
  * Compact, server-less exercise encoding.
  *
- *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101..."}
+ *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1}
+ *         (h: grade hidden edges; optional, so older links stay valid)
  *   bytes [format] + deflate-raw(JSON)
  *   text  base64url(bytes)
  *
@@ -36,6 +37,7 @@ interface Wire {
   m: 'v' | 'p';
   s: [number, number, number];
   c: string;
+  h?: 0 | 1;
 }
 
 // ---------- bytes helpers ----------
@@ -93,18 +95,23 @@ export function exerciseFromJson(data: unknown): Exercise {
   const piece: Piece = { nx, ny, nz, cells };
   if (validatePiece(piece).length) throw new ExerciseError('piece');
   if (countFilled(piece) === 0) throw new ExerciseError('empty');
+  if (w.h !== undefined && w.h !== 0 && w.h !== 1) throw new ExerciseError('format', 'bad hidden flag');
   const mode: ExerciseMode = w.m === 'v' ? 'toViews' : 'toPiece';
-  return { title: w.t.trim(), mode, piece };
+  const ex: Exercise = { title: w.t.trim(), mode, piece };
+  if (mode === 'toViews' && w.h === 1) ex.gradeHidden = true;
+  return ex;
 }
 
 export function exerciseToJson(e: Exercise): Wire {
-  return {
+  const w: Wire = {
     v: FORMAT_VERSION,
     t: e.title,
     m: e.mode === 'toViews' ? 'v' : 'p',
     s: [e.piece.nx, e.piece.ny, e.piece.nz],
     c: Array.from(e.piece.cells, (v) => String(v)).join(''),
   };
+  if (e.mode === 'toViews' && e.gradeHidden) w.h = 1;
+  return w;
 }
 
 // ---------- encode / decode ----------

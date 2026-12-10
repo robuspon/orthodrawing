@@ -27,12 +27,55 @@ export function summaryChips(items: SummaryItem[]): HTMLElement {
   );
 }
 
-export function legend(): HTMLElement {
+/** Correction marks on a drawing (sheet coordinates). */
+export interface Marks {
+  extra: SegKey[];
+  /** Missing visible edges (solid). */
+  missing: SegKey[];
+  /** Missing hidden edges (dashed). */
+  missingHidden: SegKey[];
+  /** Lines on an edge but with the wrong type. */
+  wrongStyle: SegKey[];
+}
+
+export function sheetMarks(g: ToViewsGrade): Marks {
+  return {
+    extra: [...VIEW_KINDS.flatMap((k) => g.views[k].extra), ...g.stray],
+    missing: VIEW_KINDS.flatMap((k) => g.views[k].missing),
+    missingHidden: VIEW_KINDS.flatMap((k) => g.views[k].missingHidden),
+    wrongStyle: VIEW_KINDS.flatMap((k) => g.views[k].wrongStyle),
+  };
+}
+
+export const hasMarks = (m: Marks): boolean =>
+  m.extra.length + m.missing.length + m.missingHidden.length + m.wrongStyle.length > 0;
+
+type MarkKind = 'extra' | 'wrong' | 'missing' | 'missingHidden';
+
+/** Small SVG sample of a mark, drawn like on the sheet (shape, not only colour). */
+function swatch(kind: MarkKind): SVGSVGElement {
+  const root = svg('svg', { class: 'legend-swatch', viewBox: '0 0 34 16', width: 34, height: 16, 'aria-hidden': 'true' });
+  const layer = svg('g', {});
+  const one: SegKey[] = ['0,0,h'];
+  const marks: Marks = { extra: [], missing: [], missingHidden: [], wrongStyle: [] };
+  if (kind === 'extra') marks.extra = one;
+  else if (kind === 'wrong') marks.wrongStyle = one;
+  else if (kind === 'missing') marks.missing = one;
+  else marks.missingHidden = one;
+  drawMarks(layer, marks, true, (u) => 5 + u * 24, () => 8, 26);
+  root.append(layer);
+  return root;
+}
+
+export function legend(opts: { missingHidden?: boolean; wrongStyle?: boolean } = {}): HTMLElement {
+  const item = (kind: MarkKind, text: string) => h('span', { class: 'legend-item' }, swatch(kind), text);
   return h(
     'div',
     { class: 'legend' },
-    h('span', { class: 'legend-item' }, h('span', { class: 'legend-swatch extra', 'aria-hidden': 'true' }), es.grade.legendExtra),
-    h('span', { class: 'legend-item' }, h('span', { class: 'legend-swatch missing', 'aria-hidden': 'true' }), es.grade.legendMissing),
+    item('extra', es.grade.legendExtra),
+    opts.wrongStyle && item('wrong', es.grade.legendWrongStyle),
+    item('missing', es.grade.legendMissing),
+    opts.missingHidden && item('missingHidden', es.grade.legendMissingHidden),
   );
 }
 
@@ -49,11 +92,19 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
     }
     if (v.variant === 'right-profile') msgs.push(es.grade.rightProfile);
     else if (v.variant !== 'plain') msgs.push(es.grade.rotatedPlan);
-    else if (!v.correct) msgs.push(es.grade.viewErrors(es.views[kind], v.extra.length, v.missing.length));
-    if (v.missing.length) anyMissing = true;
+    else if (!v.correct) {
+      msgs.push(es.grade.viewErrors(es.views[kind], {
+        extra: v.extra.length,
+        missing: v.missing.length,
+        missingHidden: v.missingHidden.length,
+        wrongStyle: v.wrongStyle.length,
+      }));
+    }
+    if (v.missing.length || v.missingHidden.length) anyMissing = true;
   }
   for (const issue of g.placement.issues) msgs.push(es.grade.placementIssues[issue]);
   if (g.stray.length) msgs.push(es.grade.stray);
+  if (VIEW_KINDS.some((k) => g.views[k].wrongStyle.length)) msgs.push(es.grade.wrongStyleHint);
   if (VIEW_KINDS.some((k) => g.views[k].hiddenDrawn.length)) msgs.push(es.grade.hiddenDrawn);
   if (anyMissing) msgs.push(es.grade.missingHint);
   return msgs;
@@ -66,41 +117,43 @@ export function toViewsSummary(g: ToViewsGrade): SummaryItem[] {
   ];
 }
 
-/** Draws correction marks: extra lines (red, thick, with a cross) and optionally missing ones (orange, dashed). */
+/**
+ * Draws correction marks. Extra lines: red, thick, with a cross. Wrong line
+ * type: red, thick, with a ring. Missing lines (optional): orange band with
+ * the expected line type along its centre (solid or dashed).
+ */
 export function drawMarks(
   layer: SVGGElement,
-  extra: Iterable<SegKey>,
-  missing: Iterable<SegKey>,
+  marks: Marks,
   showMissing: boolean,
   tx: (u: number) => number,
   ty: (v: number) => number,
   unit: number,
 ): void {
   layer.replaceChildren();
-  if (showMissing) {
-    for (const k of missing) {
-      const [a, b] = segEndpoints(k);
-      layer.append(svg('line', { class: 'mark missing', x1: tx(a[0]), y1: ty(a[1]), x2: tx(b[0]), y2: ty(b[1]) }));
-    }
-  }
-  for (const k of extra) {
+  const line = (k: SegKey, cls: string) => {
     const [a, b] = segEndpoints(k);
-    layer.append(svg('line', { class: 'mark extra', x1: tx(a[0]), y1: ty(a[1]), x2: tx(b[0]), y2: ty(b[1]) }));
-    const mx = tx((a[0] + b[0]) / 2);
-    const my = ty((a[1] + b[1]) / 2);
-    const r = unit * 0.13;
-    layer.append(
-      svg('path', { class: 'mark extra-cross', d: `M${mx - r} ${my - r} L${mx + r} ${my + r} M${mx + r} ${my - r} L${mx - r} ${my + r}` }),
-    );
+    layer.append(svg('line', { class: `mark ${cls}`, x1: tx(a[0]), y1: ty(a[1]), x2: tx(b[0]), y2: ty(b[1]) }));
+  };
+  const mid = (k: SegKey): [number, number] => {
+    const [a, b] = segEndpoints(k);
+    return [tx((a[0] + b[0]) / 2), ty((a[1] + b[1]) / 2)];
+  };
+  if (showMissing) {
+    for (const k of marks.missing) { line(k, 'missing-band'); line(k, 'missing'); }
+    for (const k of marks.missingHidden) { line(k, 'missing-band'); line(k, 'missing dashed'); }
   }
-}
-
-export function allExtra(g: ToViewsGrade): SegKey[] {
-  return [...VIEW_KINDS.flatMap((k) => g.views[k].extra), ...g.stray];
-}
-
-export function allMissing(g: ToViewsGrade): SegKey[] {
-  return VIEW_KINDS.flatMap((k) => g.views[k].missing);
+  const r = unit * 0.13;
+  for (const k of marks.extra) {
+    line(k, 'extra');
+    const [mx, my] = mid(k);
+    layer.append(svg('path', { class: 'mark extra-cross', d: `M${mx - r} ${my - r} L${mx + r} ${my + r} M${mx + r} ${my - r} L${mx - r} ${my + r}` }));
+  }
+  for (const k of marks.wrongStyle) {
+    line(k, 'extra');
+    const [mx, my] = mid(k);
+    layer.append(svg('circle', { class: 'mark wrong-ring', cx: mx, cy: my, r: r * 1.05 }));
+  }
 }
 
 /**
@@ -145,7 +198,7 @@ export function compareViewSvg(
   };
   for (const k of target) line(tgt, k, 'seg target-seg');
   for (const k of student) line(stu, k, 'seg student-seg');
-  drawMarks(marks, extra, missing, showMissing, tx, ty, U);
+  drawMarks(marks, { extra: [...extra], missing: [...missing], missingHidden: [], wrongStyle: [] }, showMissing, tx, ty, U);
   root.append(dots, tgt, stu, marks);
   return root;
 }

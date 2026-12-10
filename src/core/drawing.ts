@@ -2,6 +2,8 @@
  * Student drawing on the 2D sheet. The drawing keeps the strokes as drawn
  * (so a right click can delete "the line I drew"); the graded content is the
  * union of their unit segments, with overlaps and duplicates merged.
+ * Each unit segment takes the line type (solid or dashed) of the most recent
+ * stroke covering it, so drawing over a line with the other type changes it.
  */
 import type { Piece } from './piece';
 import { type Node2, type SegKey, type SegSet, decompose, isValidDirection, segEndpoints } from './segments';
@@ -9,6 +11,14 @@ import { type Node2, type SegKey, type SegSet, decompose, isValidDirection, segE
 export interface Stroke {
   readonly a: Node2;
   readonly b: Node2;
+  /** Dashed line (hidden edge). */
+  readonly dashed?: boolean;
+}
+
+/** Drawn unit segments split by line type (disjoint sets). */
+export interface DrawnLines {
+  solid: SegSet;
+  dashed: SegSet;
 }
 
 export interface Drawing {
@@ -45,6 +55,14 @@ export function drawingSegments(d: Drawing): SegSet {
   return out;
 }
 
+export function drawnLines(d: Drawing): DrawnLines {
+  const style = new Map<SegKey, boolean>();
+  for (const s of d.strokes) for (const k of strokeSegments(s)) style.set(k, !!s.dashed);
+  const out: DrawnLines = { solid: new Set(), dashed: new Set() };
+  for (const [k, dashed] of style) (dashed ? out.dashed : out.solid).add(k);
+  return out;
+}
+
 export type StrokeProblem = 'zero-length' | 'invalid-direction' | 'outside';
 
 export function strokeProblem(d: Drawing, a: Node2, b: Node2): StrokeProblem | null {
@@ -58,13 +76,17 @@ export type AddResult =
   | { ok: true; drawing: Drawing; changed: boolean }
   | { ok: false; problem: StrokeProblem };
 
-/** Adds a stroke. A stroke that adds no new unit segment is accepted but changes nothing. */
-export function addStroke(d: Drawing, a: Node2, b: Node2): AddResult {
+/**
+ * Adds a stroke. A stroke that adds no new unit segment and changes no line
+ * type is accepted but changes nothing.
+ */
+export function addStroke(d: Drawing, a: Node2, b: Node2, dashed = false): AddResult {
   const problem = strokeProblem(d, a, b);
   if (problem) return { ok: false, problem };
-  const existing = drawingSegments(d);
-  const stroke: Stroke = { a: [a[0], a[1]], b: [b[0], b[1]] };
-  if (strokeSegments(stroke).every((k) => existing.has(k))) return { ok: true, drawing: d, changed: false };
+  const lines = drawnLines(d);
+  const same = dashed ? lines.dashed : lines.solid;
+  const stroke: Stroke = dashed ? { a: [a[0], a[1]], b: [b[0], b[1]], dashed } : { a: [a[0], a[1]], b: [b[0], b[1]] };
+  if (strokeSegments(stroke).every((k) => same.has(k))) return { ok: true, drawing: d, changed: false };
   return { ok: true, drawing: { ...d, strokes: [...d.strokes, stroke] }, changed: true };
 }
 

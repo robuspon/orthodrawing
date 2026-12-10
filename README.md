@@ -20,7 +20,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
 ## 2. Crear un ejercicio
 
 1. En la pantalla de inicio, pulsa **«Crear ejercicio»**.
-2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»).
+2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»). En «De 3D a vistas» puedes marcar **«Corregir también las aristas ocultas»**: el alumnado tendrá que dibujarlas con línea discontinua, y la vista previa las muestra.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
    - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no.
@@ -54,10 +54,19 @@ El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramien
 
 ### De 3D a vistas
 
+Lo que ve el alumnado:
+
+- La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla.
+- Una hoja de puntos con dos tipos de línea: **continua** y **discontinua**. Se cambia con los botones o con la tecla **D**. Trazar encima de una línea con el otro tipo la cambia.
+- **Líneas de referencia** (se pueden quitar): cada grupo de líneas dibujado prolonga sus bordes por toda la hoja y sombrea un cuadro de margen alrededor. Así se ve cómo deben alinearse las vistas y cuánto deben separarse, sin decir cuál va en cada sitio.
+
+Cómo se corrige:
+
 1. La herramienta separa el dibujo en **bloques** (grupos de líneas que se tocan) y averigua cuál es el alzado, cuál la planta y cuál el perfil, comparando cada bloque con las vistas correctas. Da igual dónde esté dibujada cada vista en la hoja.
 2. En cada vista marca:
    - las líneas que **sobran**, en **rojo, más gruesas y con una ✕**. Se marcan siempre al corregir.
-   - las líneas que **faltan**, en **naranja y discontinuas**. Solo se ven al activar **«Mostrar lo que falta»**.
+   - las líneas con el **tipo equivocado** (continua donde va discontinua, o al revés), en **rojo y con un ○**.
+   - las líneas que **faltan**, con una **franja naranja** y el tipo de línea que falta (continua o discontinua) en el centro. Solo se ven al activar **«Mostrar lo que falta»**.
 3. Comprueba la **colocación** del sistema europeo:
    - la **planta, debajo del alzado** y alineada con él (mismos bordes izquierdo y derecho);
    - el **perfil izquierdo, a la derecha del alzado** y a su misma altura;
@@ -69,7 +78,14 @@ El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramien
    - vistas desalineadas, encima, a la izquierda o pegadas.
 5. Arriba aparece un resumen: **Alzado, Planta, Perfil izquierdo y Colocación**, cada uno con ✔ (verde) o ✘ (rojo, con borde discontinuo). Las marcas nunca dependen solo del color.
 
-**Aristas ocultas:** en esta versión **no se exigen**. Si el alumno dibuja una línea que coincide con una arista oculta, no cuenta como error (y se le indica). Cualquier otra línea de más sí es un error.
+**Aristas ocultas:** depende de la opción elegida al crear el ejercicio.
+
+- **Sin marcar** (por defecto): no se exigen. Una línea sobre una arista oculta, sea continua o discontinua, no cuenta como error (y se le indica al alumno).
+- **Marcada:** se exigen, en línea discontinua. Si faltan, o se dibujan con línea continua, es un error.
+
+En los dos casos, las aristas visibles deben ir en línea continua, y una línea discontinua donde no hay ninguna arista cuenta como línea que sobra.
+
+En la **práctica libre**, «Dibujar sus vistas» corrige las aristas ocultas si está activado «Mostrar aristas ocultas».
 
 ### De vistas a 3D
 
@@ -117,7 +133,7 @@ Para actualizar la herramienta, sube de nuevo `index.html`. Los enlaces a ejerci
 ## 8. Limitaciones
 
 - La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
-- Las **aristas ocultas** no se exigen ni se dibujan en las vistas pedidas.
+- En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles.
 - Solo hay **cubos y cuñas a 45°** (cuatro orientaciones). La rejilla es como máximo de 6 × 6 × 6.
 - La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
 - Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
@@ -158,4 +174,4 @@ Estructura:
 
 El código, los comentarios y los mensajes de commit están en inglés. La interfaz, en español de España.
 
-Para exigir aristas ocultas en el futuro, `computeView` ya calcula `hidden` en cada vista, y la corrección ya las distingue de las líneas sobrantes.
+Las aristas ocultas se calculan en `computeView` (`hidden`). Se corrigen con la opción `gradeHidden` del ejercicio, que en el enlace es el campo opcional `h`: los enlaces antiguos siguen siendo válidos.

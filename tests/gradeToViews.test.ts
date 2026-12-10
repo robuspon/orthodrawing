@@ -134,6 +134,62 @@ describe('grading 3D to views', () => {
     expect(g.allCorrect).toBe(true);
   });
 
+  describe('hidden edges (dashed lines)', () => {
+    // A frame with a hole: from above, the hole's edges are hidden.
+    const frame = pieceFrom([3, 1, 3], [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1], [2, 0, 1], [0, 0, 2], [1, 0, 2], [2, 0, 2]]);
+    const ex = expectedViews(frame);
+    const top = ex.top[0].shape;
+    const solid = () => sheet([[ex.front[0].shape.visible, 1, 3], [top.visible, 1, 1], [ex.left[0].shape.visible, 5, 3]]);
+    const dashedHidden = () => sheet([[top.hidden, 1, 1], [ex.left[0].shape.hidden, 5, 3]]);
+    const hiddenCount = top.hidden.size + ex.left[0].shape.hidden.size;
+
+    it('requires hidden edges, dashed, when they are graded', () => {
+      const without = gradeToViews(ex, { solid: solid(), dashed: new Set() }, { gradeHidden: true });
+      expect(without.views.top.correct).toBe(false);
+      expect(without.views.top.missingHidden.length).toBe(top.hidden.size);
+      expect(without.views.left.missingHidden.length).toBe(hiddenCount - top.hidden.size);
+      expect(without.views.top.missing).toEqual([]);
+
+      const ok = gradeToViews(ex, { solid: solid(), dashed: dashedHidden() }, { gradeHidden: true });
+      expect(ok.allCorrect).toBe(true);
+    });
+
+    it('flags hidden edges drawn solid when they are graded, but not otherwise', () => {
+      const s = solid();
+      for (const k of dashedHidden()) s.add(k);
+      const graded = gradeToViews(ex, { solid: s, dashed: new Set() }, { gradeHidden: true });
+      expect(graded.views.top.wrongStyle.length).toBe(top.hidden.size);
+      expect(graded.views.top.extra).toEqual([]);
+      expect(graded.allCorrect).toBe(false);
+      expect(gradeToViews(ex, { solid: s, dashed: new Set() }).allCorrect).toBe(true);
+    });
+
+    it('accepts dashed hidden edges when they are not graded', () => {
+      const g = gradeToViews(ex, { solid: solid(), dashed: dashedHidden() });
+      expect(g.allCorrect).toBe(true);
+      expect(g.views.top.hiddenDrawn.length + g.views.left.hiddenDrawn.length).toBe(hiddenCount);
+    });
+
+    it('flags a visible edge drawn dashed in both modes', () => {
+      const s = solid();
+      const edge = [...translate(top.visible, 1, 1)][0];
+      s.delete(edge);
+      for (const gradeHidden of [false, true]) {
+        const dashed = new Set([edge, ...(gradeHidden ? dashedHidden() : [])]);
+        const g = gradeToViews(ex, { solid: s, dashed }, { gradeHidden });
+        expect(g.views.top.wrongStyle).toEqual([edge]);
+        expect(g.views.top.missing).toEqual([]);
+        expect(g.allCorrect).toBe(false);
+      }
+    });
+
+    it('counts a dashed line where there is no edge as extra', () => {
+      const dashed = new Set(poly([1, 1], [2, 2]));
+      const g = gradeToViews(ex, { solid: solid(), dashed });
+      expect(g.views.top.extra).toEqual([...dashed]);
+    });
+  });
+
   it('detects a plan that is not aligned with the front view', () => {
     const s = sheet([[plain('front').visible, ...FRONT], [plain('top').visible, 2, 1], [plain('left').visible, ...LEFT]]);
     const g = gradeToViews(expected, s);

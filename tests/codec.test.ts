@@ -28,6 +28,15 @@ describe('exercise codec', () => {
     }
   });
 
+  it('keeps the hidden-edge grading option (views only) and accepts older links without it', async () => {
+    const graded = await decodeExercise(await encodeExercise({ ...ex('toViews'), gradeHidden: true }));
+    expect(graded.gradeHidden).toBe(true);
+    const plain = await decodeExercise(await encodeExercise(ex('toViews')));
+    expect(plain.gradeHidden).toBeUndefined();
+    expect(exerciseToJson({ ...ex('toPiece'), gradeHidden: true }).h).toBeUndefined();
+    expect(() => exerciseFromJson({ ...exerciseToJson(ex('toViews')), h: 7 })).toThrow(ExerciseError);
+  });
+
   it('keeps links short', async () => {
     const big = pieceFrom([6, 6, 6], Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6), 0] as [number, number, number]));
     const code = await encodeExercise({ title: 'Grande', mode: 'toPiece', piece: big });

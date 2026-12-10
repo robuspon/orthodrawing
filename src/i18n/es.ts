@@ -44,6 +44,8 @@ export const es = {
     wedgeUnderObject: 'No se puede poner una cuña debajo de otra pieza',
     partialFace: 'Solo se puede colocar junto a una cara cuadrada completa',
     canvasLabel: 'Editor 3D de la pieza',
+    viewerLabel: 'Pieza en 3D. Arrastra para girarla.',
+    orbitHint: 'Arrastra para girar la pieza · Rueda: acercar o alejar',
   },
   practice: {
     title: 'Práctica libre',
@@ -68,7 +70,14 @@ export const es = {
     label: 'Hoja de dibujo con rejilla de puntos',
     clearAll: 'Borrar todo',
     clearConfirm: '¿Seguro que quieres borrar todo el dibujo?',
-    help: 'Clic: empezar o seguir la línea · Clic en el mismo punto, clic derecho o Esc: terminar · Clic derecho sobre una línea: borrarla',
+    help: 'Clic: empezar o seguir la línea · Clic en el mismo punto, clic derecho o Esc: terminar · Clic derecho sobre una línea: borrarla · D: continua/discontinua',
+    lineType: 'Tipo de línea',
+    solid: 'Continua',
+    solidTitle: 'Línea continua: aristas visibles (tecla D para cambiar)',
+    dashed: 'Discontinua',
+    dashedTitle: 'Línea discontinua: aristas ocultas (tecla D para cambiar)',
+    guides: 'Líneas de referencia',
+    guidesTitle: 'Prolonga los bordes de lo que dibujas y sombrea la separación mínima entre vistas',
     invalidDirection: 'Solo se pueden trazar líneas horizontales, verticales o a 45°',
   },
   toViews: {
@@ -76,6 +85,8 @@ export const es = {
     sheet: 'Hoja de dibujo',
     piece: 'Pieza',
     instructions: 'Dibuja las tres vistas en el sistema europeo. Gira la pieza para verla desde todos los lados.',
+    instructionsHidden:
+      'Dibuja las tres vistas en el sistema europeo, con las aristas ocultas en línea discontinua. Gira la pieza para verla desde todos los lados.',
   },
   create: {
     title: 'Crear ejercicio',
@@ -87,6 +98,8 @@ export const es = {
     modeToPiece: 'De vistas a 3D',
     modeToPieceDesc: 'El alumno ve las tres vistas y construye la pieza.',
     preview: 'Vista previa de las vistas',
+    gradeHidden: 'Corregir también las aristas ocultas',
+    gradeHiddenDesc: 'El alumnado tendrá que dibujarlas con línea discontinua. Si no se marca, son opcionales y no cuentan.',
     tryIt: 'Probar como alumno',
     copyLink: 'Copiar enlace',
     download: 'Descargar ejercicio',
@@ -138,15 +151,21 @@ export const es = {
     wrong: 'Revisar',
     legendExtra: 'Sobra',
     legendMissing: 'Falta',
+    legendMissingHidden: 'Falta (oculta)',
+    legendWrongStyle: 'Tipo de línea equivocado',
     stale: 'Has cambiado el dibujo desde la última corrección. Pulsa «Corregir» otra vez.',
     congrats: '¡Enhorabuena! Las tres vistas son correctas y están bien colocadas.',
     notFound: (view: string) => `No encuentro ${view} en la hoja.`,
-    viewErrors: (view: string, extra: number, missing: number) => {
+    viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
-      if (extra) parts.push(`${extra === 1 ? 'sobra 1 línea' : `sobran ${extra} líneas`}`);
-      if (missing) parts.push(`${missing === 1 ? 'falta 1 línea' : `faltan ${missing} líneas`}`);
-      return `${view}: ${parts.join(' y ')}.`;
+      if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 línea' : `sobran ${n.extra} líneas`);
+      if (n.missing) parts.push(n.missing === 1 ? 'falta 1 línea' : `faltan ${n.missing} líneas`);
+      if (n.missingHidden) parts.push(n.missingHidden === 1 ? 'falta 1 arista oculta' : `faltan ${n.missingHidden} aristas ocultas`);
+      if (n.wrongStyle) parts.push(n.wrongStyle === 1 ? '1 línea tiene el tipo equivocado' : `${n.wrongStyle} líneas tienen el tipo equivocado`);
+      const last = parts.pop();
+      return `${view}: ${parts.length ? `${parts.join(', ')} y ${last}` : last}.`;
     },
+    wrongStyleHint: 'Las aristas visibles se dibujan con línea continua y las ocultas, con línea discontinua.',
     rightProfile:
       'Has dibujado el perfil derecho (la pieza vista desde la derecha). Se pide el perfil izquierdo: la pieza vista desde su izquierda.',
     rotatedPlan:
@@ -187,6 +206,9 @@ export const es = {
     compare: 'Vistas pedidas y vistas de la pieza construida',
     legendExtra: 'Sobra',
     legendMissing: 'Falta',
+    legendMissingHidden: 'Falta (oculta)',
+    legendWrongStyle: 'Tipo equivocado',
+    hiddenGraded: 'Se corrigen las aristas ocultas',
     error: 'No se ha podido crear el PDF.',
   },
   views: {

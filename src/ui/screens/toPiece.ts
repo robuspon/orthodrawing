@@ -94,7 +94,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     else {
       for (const k of VIEW_KINDS) {
         const v = g.views[k];
-        if (!v.correct) msgs.push(es.grade.viewErrors(es.views[k], v.extra.length, v.missing.length));
+        if (!v.correct) msgs.push(es.grade.viewErrors(es.views[k], { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
       }
       if (VIEW_KINDS.some((k) => g.views[k].missing.length)) msgs.push(es.grade.missingHint);
     }

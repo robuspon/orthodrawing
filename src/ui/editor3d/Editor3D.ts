@@ -87,6 +87,8 @@ export class Editor3D {
   private hover: HoverTarget = { kind: 'none' };
   private down: { x: number; y: number; button: number } | null = null;
   private renderQueued = false;
+  /** requestAnimationFrame id of the intro swing (0 when not running). */
+  private swingFrame = 0;
   private disposed = false;
   private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
 
@@ -102,10 +104,16 @@ export class Editor3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0xf8fafc);
     const canvas = this.renderer.domElement;
-    canvas.setAttribute('aria-label', es.editor.canvasLabel);
+    canvas.setAttribute('aria-label', opts.editable ? es.editor.canvasLabel : es.editor.viewerLabel);
     canvas.setAttribute('role', 'img');
     this.viewport.append(canvas, this.buildCameraButtons());
     if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, es.editor.help));
+    else {
+      this.element.classList.add('viewer');
+      this.viewport.append(
+        h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', es.editor.orbitHint),
+      );
+    }
     this.toast = new Toast(this.viewport);
 
     this.camera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200);
@@ -114,6 +122,10 @@ export class Editor3D {
     this.controls.enableDamping = false;
     this.controls.zoomToCursor = true;
     this.controls.addEventListener('change', () => this.requestRender());
+    this.controls.addEventListener('start', () => {
+      this.swingFrame = 0;
+      this.element.classList.add('orbited');
+    });
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8892a0, 1.6);
     hemi.position.set(0, 0, 1);
@@ -145,6 +157,7 @@ export class Editor3D {
     this.resizeObserver.observe(this.viewport);
     this.setCameraView('iso');
     this.updateToolbar();
+    if (!opts.editable) this.swing();
   }
 
   // ---------- public API ----------
@@ -183,6 +196,10 @@ export class Editor3D {
   }
 
   setCameraView(preset: CameraPreset): void {
+    if (this.swingFrame) {
+      cancelAnimationFrame(this.swingFrame);
+      this.swingFrame = 0;
+    }
     const p = this.history.current;
     const target = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - (preset === 'iso' ? 0.3 : 0));
     const dir = CAMERA_DIRS[preset].clone().normalize();
@@ -215,8 +232,35 @@ export class Editor3D {
     return url;
   }
 
+  /**
+   * Short back-and-forth turn around the vertical axis when a piece is shown
+   * read-only, so it is obvious that it can be rotated. Stops as soon as the
+   * user drags; skipped with "reduce motion".
+   */
+  private swing(): void {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const DELAY = 500;
+    const DURATION = 2200;
+    const AMPLITUDE = THREE.MathUtils.degToRad(35);
+    const target = this.controls.target.clone();
+    const base = this.camera.position.clone().sub(target);
+    const t0 = performance.now() + DELAY;
+    const step = (now: number) => {
+      if (this.disposed || this.swingFrame === 0) return;
+      const t = Math.min(Math.max((now - t0) / DURATION, 0), 1);
+      const angle = AMPLITUDE * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t);
+      const offset = base.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), angle);
+      this.camera.position.copy(target).add(offset);
+      this.controls.update();
+      this.requestRender();
+      this.swingFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    };
+    this.swingFrame = requestAnimationFrame(step);
+  }
+
   dispose(): void {
     this.disposed = true;
+    if (this.swingFrame) cancelAnimationFrame(this.swingFrame);
     this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
     this.controls.dispose();

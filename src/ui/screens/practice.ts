@@ -29,7 +29,11 @@ export function practiceScreen(nav: Navigator): Screen {
   });
 
   const tryAs = (mode: ExerciseMode) =>
-    nav.goExercise({ title: es.practice.title, mode, piece }, { label: es.practice.backToPractice, go: () => nav.goPractice() });
+    // With "show hidden edges" on, the drawing exercise also grades them.
+    nav.goExercise(
+      { title: es.practice.title, mode, piece, ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}) },
+      { label: es.practice.backToPractice, go: () => nav.goPractice() },
+    );
   const drawButton = h('button', { class: 'tool', type: 'button', title: es.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', es.practice.drawViews);
   const buildButton = h('button', { class: 'tool', type: 'button', title: es.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', es.practice.buildFromViews);
 

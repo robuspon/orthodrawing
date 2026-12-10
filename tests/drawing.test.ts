@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addStroke, clearDrawing, createDrawing, drawingSegments, nearestSegment, removeStrokeAt, sheetSizeFor, snapToNode, type Drawing,
+  addStroke, clearDrawing, createDrawing, drawingSegments, drawnLines, nearestSegment, removeStrokeAt, sheetSizeFor, snapToNode, type Drawing,
 } from '../src/core/drawing';
 import { sorted } from './helpers';
 
@@ -55,6 +55,23 @@ describe('drawing sheet', () => {
     expect(sorted(drawingSegments(d))).toEqual(['0,0,h', '1,0,h', '2,0,h', '2,0,v', '2,1,v', '3,0,h']);
     expect(removeStrokeAt(d, '9,9,h')).toBeNull();
     expect(drawingSegments(clearDrawing(d)).size).toBe(0);
+  });
+
+  it('keeps solid and dashed lines apart; the latest stroke sets the type', () => {
+    let d = draw(createDrawing(6, 6), [0, 0], [3, 0]);
+    let r = addStroke(d, [1, 0], [2, 0], true);
+    expect(r.ok && r.changed).toBe(true);
+    if (!r.ok) return;
+    d = r.drawing;
+    expect(sorted(drawnLines(d).solid)).toEqual(['0,0,h', '2,0,h']);
+    expect(sorted(drawnLines(d).dashed)).toEqual(['1,0,h']);
+    // Same line, same type again: nothing changes.
+    r = addStroke(d, [1, 0], [2, 0], true);
+    expect(r.ok && r.changed).toBe(false);
+    // Deleting the dashed stroke brings back the solid line below it.
+    d = removeStrokeAt(d, '1,0,h')!;
+    expect(sorted(drawnLines(d).solid)).toEqual(['0,0,h', '1,0,h', '2,0,h']);
+    expect(drawnLines(d).dashed.size).toBe(0);
   });
 
   it('finds the segment under the pointer', () => {

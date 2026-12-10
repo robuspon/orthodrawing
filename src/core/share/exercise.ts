@@ -7,6 +7,8 @@ export interface Exercise {
   title: string;
   mode: ExerciseMode;
   piece: Piece;
+  /** "3D to views" only: hidden edges must be drawn as dashed lines and are graded. */
+  gradeHidden?: boolean;
 }
 
 export const MAX_TITLE_LENGTH = 80;

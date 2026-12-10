@@ -12,7 +12,12 @@
  *    the European layout.
  * 4. Extra segments are attributed to the nearest view in their block, or
  *    reported as stray lines. Segments on hidden edges are never extra.
+ *
+ * Line types: visible edges must be solid. When hidden edges are graded they
+ * must be drawn too, dashed; otherwise they are optional and any line type on
+ * them is accepted. A line of the wrong type on an edge counts as one error.
  */
+import type { DrawnLines } from '../drawing';
 import { type BBox, type Node2, type SegKey, type SegSet, parseSeg, segEndpoints, translate } from '../segments';
 import { VIEW_KINDS, type ViewKind } from '../views';
 import { type Block, findBlocks } from './blocks';
@@ -30,10 +35,19 @@ export interface ViewGrade {
   offset: Node2 | null;
   /** Drawn segments that should not be there (sheet coordinates). */
   extra: SegKey[];
-  /** Segments of the expected view that were not drawn (sheet coordinates). */
+  /** Visible edges of the expected view that were not drawn (sheet coordinates). */
   missing: SegKey[];
-  /** Drawn segments on hidden edges (not penalized). */
+  /** Hidden edges that were not drawn (only when hidden edges are graded). */
+  missingHidden: SegKey[];
+  /** Drawn on an edge, but with the wrong line type (solid ↔ dashed). */
+  wrongStyle: SegKey[];
+  /** Drawn segments on hidden edges when those are not graded (not penalized). */
   hiddenDrawn: SegKey[];
+}
+
+export interface GradeOptions {
+  /** Hidden edges must be drawn, dashed. */
+  gradeHidden?: boolean;
 }
 
 export interface ToViewsGrade {
@@ -41,6 +55,7 @@ export interface ToViewsGrade {
   /** Extra lines that do not belong to any view. */
   stray: SegKey[];
   placement: PlacementResult;
+  gradeHidden: boolean;
   allCorrect: boolean;
 }
 
@@ -148,23 +163,37 @@ interface Evaluation {
   placement: PlacementResult;
 }
 
-function evaluate(combo: Array<Option | null>, expected: ExpectedViews, drawn: SegSet): Evaluation | null {
+interface Lines extends DrawnLines {
+  all: SegSet;
+  gradeHidden: boolean;
+}
+
+function evaluate(combo: Array<Option | null>, expected: ExpectedViews, lines: Lines): Evaluation | null {
+  const { all: drawn, solid, dashed, gradeHidden } = lines;
   const chosen = combo.filter((o): o is Option => o !== null);
   for (let i = 0; i < chosen.length; i++)
     for (let j = i + 1; j < chosen.length; j++) if (windowsOverlap(chosen[i].window, chosen[j].window)) return null;
   const covered = new Set<SegKey>();
   const hidden = new Set<SegKey>();
   let missing = 0;
+  let wrong = 0;
   combo.forEach((o, i) => {
     if (!o) {
-      missing += expected[VIEW_KINDS[i]][0].shape.visible.size;
+      const plain = expected[VIEW_KINDS[i]][0].shape;
+      missing += plain.visible.size + (gradeHidden ? plain.hidden.size : 0);
       return;
     }
     for (const k of o.placed) {
       covered.add(k);
       if (!drawn.has(k)) missing++;
+      else if (dashed.has(k)) wrong++;
     }
-    for (const k of o.placedHidden) hidden.add(k);
+    for (const k of o.placedHidden) {
+      hidden.add(k);
+      if (!gradeHidden) continue;
+      if (!drawn.has(k)) missing++;
+      else if (solid.has(k)) wrong++;
+    }
   });
   let extra = 0;
   for (const k of drawn) if (!covered.has(k) && !hidden.has(k)) extra++;
@@ -173,7 +202,7 @@ function evaluate(combo: Array<Option | null>, expected: ExpectedViews, drawn: S
   const placement = checkPlacement(windows);
   return {
     combo,
-    errors: extra + missing,
+    errors: extra + missing + wrong,
     issues: placement.issues.length,
     variants: chosen.filter((o) => o.opt.variant !== 'plain').length,
     placement,
@@ -187,7 +216,16 @@ function better(a: Evaluation, b: Evaluation | null): boolean {
   return a.variants < b.variants;
 }
 
-export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGrade {
+function isSegSet(d: SegSet | DrawnLines): d is SegSet {
+  return d instanceof Set;
+}
+
+/** `drawn`: plain set (all solid) or segments split by line type. */
+export function gradeToViews(expected: ExpectedViews, drawnInput: SegSet | DrawnLines, opts: GradeOptions = {}): ToViewsGrade {
+  const split: DrawnLines = isSegSet(drawnInput) ? { solid: drawnInput, dashed: new Set() } : drawnInput;
+  const gradeHidden = !!opts.gradeHidden;
+  const drawn: SegSet = new Set([...split.solid, ...split.dashed]);
+  const lines: Lines = { ...split, all: drawn, gradeHidden };
   const blocks = findBlocks(drawn);
   const blockOf = new Map<SegKey, number>();
   blocks.forEach((b, i) => b.segs.forEach((k) => blockOf.set(k, i)));
@@ -197,7 +235,7 @@ export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGra
   for (const f of options[0])
     for (const t of options[1])
       for (const l of options[2]) {
-        const e = evaluate([f, t, l], expected, drawn);
+        const e = evaluate([f, t, l], expected, lines);
         if (e && better(e, best)) best = e;
       }
   // The all-null combination is always valid, so best is set.
@@ -224,7 +262,10 @@ export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGra
   VIEW_KINDS.forEach((kind, i) => {
     const o = combo[i];
     if (!o) {
-      views[kind] = { kind, found: false, variant: 'plain', correct: false, window: null, offset: null, extra: [], missing: [], hiddenDrawn: [] };
+      views[kind] = {
+        kind, found: false, variant: 'plain', correct: false, window: null, offset: null,
+        extra: [], missing: [], missingHidden: [], wrongStyle: [], hiddenDrawn: [],
+      };
       return;
     }
     const plain = expected[kind][0].shape;
@@ -233,16 +274,25 @@ export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGra
     const own = new Set<SegKey>([...[...o.placed].filter((k) => drawn.has(k)), ...attributed.get(kind)!]);
     const extra = [...own].filter((k) => !plainPlaced.has(k) && !plainHidden.has(k));
     const missing = [...plainPlaced].filter((k) => !drawn.has(k));
-    const hiddenDrawn = [...plainHidden].filter((k) => drawn.has(k) && !plainPlaced.has(k));
+    const onHidden = [...plainHidden].filter((k) => !plainPlaced.has(k));
+    const missingHidden = gradeHidden ? onHidden.filter((k) => !drawn.has(k)) : [];
+    const wrongStyle = [
+      ...[...plainPlaced].filter((k) => split.dashed.has(k)),
+      ...(gradeHidden ? onHidden.filter((k) => split.solid.has(k)) : []),
+    ];
+    const hiddenDrawn = gradeHidden ? [] : onHidden.filter((k) => drawn.has(k));
     views[kind] = {
       kind,
       found: true,
       variant: o.opt.variant,
-      correct: o.opt.variant === 'plain' && extra.length === 0 && missing.length === 0,
+      correct:
+        o.opt.variant === 'plain' && extra.length === 0 && missing.length === 0 && missingHidden.length === 0 && wrongStyle.length === 0,
       window: o.window,
       offset: o.offset,
       extra: extra.sort(),
       missing: missing.sort(),
+      missingHidden: missingHidden.sort(),
+      wrongStyle: wrongStyle.sort(),
       hiddenDrawn: hiddenDrawn.sort(),
     };
   });
@@ -251,6 +301,7 @@ export function gradeToViews(expected: ExpectedViews, drawn: SegSet): ToViewsGra
     views,
     stray: stray.sort(),
     placement,
+    gradeHidden,
     allCorrect: VIEW_KINDS.every((k) => views[k].correct) && placement.ok && stray.length === 0,
   };
 }

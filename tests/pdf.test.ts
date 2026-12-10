@@ -27,7 +27,12 @@ describe('PDF export', () => {
   });
 
   it('generates both kinds of report', () => {
-    const a = buildToViewsPdf(common, { width: 12, height: 12, drawn: ['1,1,h', '1,1,v'], extra: ['1,1,v'], missing: ['2,1,v'] });
+    const a = buildToViewsPdf(common, {
+      width: 12, height: 12,
+      drawn: { solid: ['1,1,h', '1,1,v'], dashed: ['3,1,h'] },
+      marks: { extra: ['1,1,v'], missing: ['2,1,v'], missingHidden: ['4,1,h'], wrongStyle: ['3,1,h'] },
+      gradeHidden: true,
+    });
     expect(a.getNumberOfPages()).toBe(1);
     expect(a.output('arraybuffer').byteLength).toBeGreaterThan(1000);
     const b = buildToPiecePdf({ ...common, mode: 'toPiece' }, ['Alzado', 'Planta', 'Perfil izquierdo'].map((label) => ({

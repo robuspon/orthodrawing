@@ -2,13 +2,19 @@
  * Interactive drawing sheet (SVG). Chained drawing: a left click starts a
  * segment, the next left click closes it and starts the next one from there.
  * Right click / Esc cancels the segment in progress; right click on a line
- * deletes it.
+ * deletes it. Lines are solid or dashed (toolbar or key D).
+ *
+ * Reference guides: every group of drawn lines projects its bounding box
+ * across the sheet (thin lines) and gets a shaded one-unit margin. They show
+ * how views line up and how far apart they must be, without saying which
+ * view goes where.
  */
 import {
   type Drawing,
   addStroke,
   clearDrawing,
   drawingSegments,
+  drawnLines,
   nearestSegment,
   removeStrokeAt,
   snapToNode,
@@ -16,6 +22,8 @@ import {
   strokeProblem,
   strokeSegments,
 } from '../../core/drawing';
+import { findBlocks } from '../../core/grading/blocks';
+import { MIN_GAP } from '../../core/grading/placement';
 import { History } from '../../core/history';
 import type { Node2, SegKey } from '../../core/segments';
 import { es } from '../../i18n/es';
@@ -41,6 +49,11 @@ export class Sheet2D {
   /** Area between the toolbar and the sheet (results, messages). */
   readonly banner: HTMLDivElement;
   private readonly root: SVGSVGElement;
+  private readonly guidesLayer: SVGGElement;
+  private readonly solidBtn: HTMLButtonElement;
+  private readonly dashedBtn: HTMLButtonElement;
+  private readonly guidesToggle: HTMLInputElement;
+  private dashed = false;
   private readonly strokesLayer: SVGGElement;
   private readonly overlayLayer: SVGGElement;
   private readonly hoverLayer: SVGGElement;
@@ -63,6 +76,7 @@ export class Sheet2D {
       role: 'application',
       'aria-label': es.sheet.label,
     });
+    this.guidesLayer = svg('g', { class: 'guides', 'aria-hidden': 'true' });
     const dots = svg('g', { class: 'dots' });
     for (let v = 0; v <= H; v++)
       for (let u = 0; u <= W; u++) dots.append(svg('circle', { cx: this.tx(u), cy: this.ty(v), r: S * 0.055 }));
@@ -70,11 +84,20 @@ export class Sheet2D {
     this.overlayLayer = svg('g', { class: 'overlay' });
     this.hoverLayer = svg('g', { class: 'hover' });
     this.previewLayer = svg('g', { class: 'preview' });
-    this.root.append(dots, this.hoverLayer, this.strokesLayer, this.overlayLayer, this.previewLayer);
+    this.root.append(this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.overlayLayer, this.previewLayer);
 
     this.undoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.undo} (Ctrl+Z)`, 'aria-label': es.common.undo, onclick: () => this.undo() }, '↶');
     this.redoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.redo} (Ctrl+Y)`, 'aria-label': es.common.redo, onclick: () => this.redo() }, '↷');
     const clearBtn = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clearAll() }, es.sheet.clearAll);
+    const lineIcon = (dashed: boolean) => {
+      const icon = svg('svg', { class: 'line-icon', viewBox: '0 0 24 8', width: 24, height: 8, 'aria-hidden': 'true' });
+      icon.append(svg('line', { x1: 2, y1: 4, x2: 22, y2: 4, ...(dashed ? { 'stroke-dasharray': '5 4' } : {}) }));
+      return icon;
+    };
+    this.solidBtn = h('button', { class: 'tool seg-btn', type: 'button', title: es.sheet.solidTitle, onclick: () => this.setDashed(false) }, lineIcon(false), es.sheet.solid);
+    this.dashedBtn = h('button', { class: 'tool seg-btn', type: 'button', title: es.sheet.dashedTitle, onclick: () => this.setDashed(true) }, lineIcon(true), es.sheet.dashed);
+    this.guidesToggle = h('input', { type: 'checkbox', checked: true });
+    this.guidesToggle.addEventListener('change', () => this.drawGuides());
     const host = h('div', { class: 'drawing-host' }, this.root);
     this.toast = new Toast(host);
     this.toolbarEnd = h('div', { class: 'tool-group push' });
@@ -82,10 +105,21 @@ export class Sheet2D {
     this.element = h(
       'div',
       { class: 'sheet2d' },
-      h('div', { class: 'toolbar' }, h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn), this.toolbarEnd),
+      h(
+        'div',
+        { class: 'toolbar' },
+        h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn),
+        h('div', { class: 'tool-group segmented', role: 'group', 'aria-label': es.sheet.lineType }, this.solidBtn, this.dashedBtn),
+        this.toolbarEnd,
+      ),
       this.banner,
       host,
-      h('div', { class: 'sheet-help' }, es.sheet.help),
+      h(
+        'div',
+        { class: 'sheet-help' },
+        h('span', {}, es.sheet.help),
+        h('label', { class: 'check guides-check', title: es.sheet.guidesTitle }, this.guidesToggle, ' ', es.sheet.guides),
+      ),
     );
 
     this.root.addEventListener('pointermove', this.onPointerMove);
@@ -93,6 +127,7 @@ export class Sheet2D {
     this.root.addEventListener('pointerleave', this.onPointerLeave);
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', this.onKeyDown);
+    this.setDashed(false);
     this.redraw();
   }
 
@@ -135,6 +170,13 @@ export class Sheet2D {
 
   // ---------- internals ----------
 
+  setDashed(dashed: boolean): void {
+    this.dashed = dashed;
+    this.solidBtn.setAttribute('aria-pressed', String(!dashed));
+    this.dashedBtn.setAttribute('aria-pressed', String(dashed));
+    this.drawPreview();
+  }
+
   private clearAll(): void {
     if (this.locked || this.history.current.strokes.length === 0) return;
     if (!window.confirm(es.sheet.clearConfirm)) return;
@@ -155,11 +197,36 @@ export class Sheet2D {
 
   private redraw(): void {
     this.strokesLayer.replaceChildren();
-    appendSegments(this.strokesLayer, drawingSegments(this.history.current), 0, 0, this.tx, this.ty, 'seg drawn');
+    const lines = drawnLines(this.history.current);
+    appendSegments(this.strokesLayer, lines.solid, 0, 0, this.tx, this.ty, 'seg drawn');
+    appendSegments(this.strokesLayer, lines.dashed, 0, 0, this.tx, this.ty, 'seg drawn dashed');
+    this.drawGuides();
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;
     this.drawHover();
     this.drawPreview();
+  }
+
+  private drawGuides(): void {
+    this.guidesLayer.replaceChildren();
+    if (!this.guidesToggle.checked) return;
+    const { width: W, height: H } = this.history.current;
+    const blocks = findBlocks(drawingSegments(this.history.current));
+    const xs = new Set<number>();
+    const ys = new Set<number>();
+    for (const { box } of blocks) {
+      const x0 = Math.max(box.minX - MIN_GAP, 0);
+      const x1 = Math.min(box.maxX + MIN_GAP, W);
+      const y0 = Math.max(box.minY - MIN_GAP, 0);
+      const y1 = Math.min(box.maxY + MIN_GAP, H);
+      this.guidesLayer.append(
+        svg('rect', { class: 'guide-gap', x: this.tx(x0), y: this.ty(y1), width: (x1 - x0) * S, height: (y1 - y0) * S }),
+      );
+      xs.add(box.minX).add(box.maxX);
+      ys.add(box.minY).add(box.maxY);
+    }
+    for (const x of xs) this.guidesLayer.append(svg('line', { class: 'guide', x1: this.tx(x), y1: this.ty(0), x2: this.tx(x), y2: this.ty(H) }));
+    for (const y of ys) this.guidesLayer.append(svg('line', { class: 'guide', x1: this.tx(0), y1: this.ty(y), x2: this.tx(W), y2: this.ty(y) }));
   }
 
   private toUnits(e: PointerEvent): [number, number] {
@@ -199,7 +266,7 @@ export class Sheet2D {
       if (problem !== 'zero-length') {
         const ok = problem === null;
         this.previewLayer.append(
-          svg('line', { class: ok ? 'rubber ok' : 'rubber bad', x1: this.tx(this.start[0]), y1: this.ty(this.start[1]), x2: this.tx(c[0]), y2: this.ty(c[1]) }),
+          svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}`, x1: this.tx(this.start[0]), y1: this.ty(this.start[1]), x2: this.tx(c[0]), y2: this.ty(c[1]) }),
         );
         if (!ok) {
           // Cross at the cursor: invalid direction is not shown by colour alone.
@@ -245,7 +312,7 @@ export class Sheet2D {
       this.drawPreview();
       return;
     }
-    const r = addStroke(this.history.current, this.start, node);
+    const r = addStroke(this.history.current, this.start, node, this.dashed);
     if (!r.ok) {
       // Clicking the start node again ends the chain.
       if (r.problem === 'zero-length') this.cancel();
@@ -276,6 +343,7 @@ export class Sheet2D {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (e.key === 'Escape') this.cancel();
+    else if (!mod && !e.altKey && key === 'd') this.setDashed(!this.dashed);
     else if (mod && key === 'z' && !e.shiftKey) {
       e.preventDefault();
       this.undo();

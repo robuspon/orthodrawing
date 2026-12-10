@@ -1,5 +1,5 @@
 /** Exercise "from 3D to views": the student draws the three views of a given piece. */
-import { createDrawing, drawingSegments, sheetSizeFor } from '../../core/drawing';
+import { createDrawing, drawnLines, sheetSizeFor } from '../../core/drawing';
 import { cropToContent } from '../../core/piece';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
@@ -7,7 +7,7 @@ import type { Exercise } from '../../core/share/exercise';
 import { es } from '../../i18n/es';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
-import { allExtra, allMissing, drawMarks, legend, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
+import { drawMarks, hasMarks, legend, sheetMarks, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
 import { SHEET_UNIT, Sheet2D } from '../sheet2d/Sheet2D';
 import { exportPdf } from '../pdfExport';
 import { exerciseHeader, guardLeaving } from './exerciseHeader';
@@ -16,6 +16,7 @@ import type { BackTarget, Screen } from './screen';
 export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const piece = ex.piece;
   const expected = expectedViews(piece);
+  const gradeHidden = !!ex.gradeHidden;
   const { width, height } = sheetSizeFor(piece);
   let grade: ToViewsGrade | null = null;
   let corrections = 0;
@@ -38,7 +39,9 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
   const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', es.grade.check);
   const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: es.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', es.pdf.download);
-  sheet.toolbarEnd.append(counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn, pdfBtn);
+  // The counter and "show missing" live in the results panel: they only matter after grading.
+  const missingLabel = h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing);
+  sheet.toolbarEnd.append(checkBtn, pdfBtn);
 
   async function pdf(): Promise<void> {
     if (!grade || stale) return;
@@ -51,13 +54,13 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
       capture: () => viewer.captureIso(900, 700),
       content: {
         kind: 'sheet',
-        sheet: { width, height, drawn: drawingSegments(sheet.getDrawing()), extra: allExtra(g), missing: allMissing(g) },
+        sheet: { width, height, drawn: drawnLines(sheet.getDrawing()), marks: sheetMarks(g), gradeHidden },
       },
     });
   }
 
   function check(): void {
-    grade = gradeToViews(expected, drawingSegments(sheet.getDrawing()));
+    grade = gradeToViews(expected, drawnLines(sheet.getDrawing()), { gradeHidden });
     corrections++;
     stale = false;
     missingToggle.disabled = false;
@@ -72,16 +75,18 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
     const g = grade;
     if (stale) {
       sheet.overlay.replaceChildren();
-      sheet.banner.replaceChildren(h('p', { class: 'stale' }, es.grade.stale));
+      sheet.banner.replaceChildren(h('div', { class: 'results-head' }, h('p', { class: 'stale' }, es.grade.stale), counter));
       return;
     }
-    drawMarks(sheet.overlay, allExtra(g), allMissing(g), missingToggle.checked, sheet.tx, sheet.ty, SHEET_UNIT);
+    const marks = sheetMarks(g);
+    drawMarks(sheet.overlay, marks, missingToggle.checked, sheet.tx, sheet.ty, SHEET_UNIT);
     const msgs = toViewsMessages(g);
     sheet.banner.replaceChildren(
       h(
         'div',
         { class: `results ${g.allCorrect ? 'results-ok' : ''}`, role: 'status' },
-        h('div', { class: 'results-head' }, summaryChips(toViewsSummary(g)), (allExtra(g).length > 0 || allMissing(g).length > 0) && legend()),
+        h('div', { class: 'results-head' }, summaryChips(toViewsSummary(g)), h('div', { class: 'results-tools' }, counter, !g.allCorrect && missingLabel)),
+        hasMarks(marks) && legend({ missingHidden: gradeHidden, wrongStyle: marks.wrongStyle.length > 0 }),
         h('ul', { class: 'messages' }, ...msgs.map((m) => h('li', {}, m))),
       ),
     );
@@ -90,7 +95,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const element = h(
     'div',
     { class: 'screen to-views' },
-    exerciseHeader(ex, back, es.toViews.instructions, isDirty),
+    exerciseHeader(ex, back, gradeHidden ? es.toViews.instructionsHidden : es.toViews.instructions, isDirty),
     h(
       'div',
       { class: 'split split-sheet' },

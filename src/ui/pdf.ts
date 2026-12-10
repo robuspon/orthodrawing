@@ -1,6 +1,6 @@
 /**
  * A4 PDF report generated in the browser (jsPDF). Drawings are vector lines,
- * the piece is a PNG capture of the Three.js canvas. Nothing leaves the
+ * the piece is a JPEG capture of the Three.js canvas. Nothing leaves the
  * browser: the file is saved locally.
  */
 import { jsPDF } from 'jspdf';
@@ -8,7 +8,7 @@ import { slug } from '../core/share/codec';
 import type { ExerciseMode } from '../core/share/exercise';
 import { type SegKey, segEndpoints } from '../core/segments';
 import { es } from '../i18n/es';
-import type { SummaryItem } from './gradeResults';
+import type { Marks, SummaryItem } from './gradeResults';
 
 export interface PdfCommon {
   exerciseTitle: string;
@@ -23,12 +23,18 @@ export interface PdfCommon {
   messages: string[];
 }
 
+export interface PdfLines {
+  solid: Iterable<SegKey>;
+  dashed: Iterable<SegKey>;
+}
+
 export interface PdfSheet {
   width: number;
   height: number;
-  drawn: Iterable<SegKey>;
-  extra: Iterable<SegKey>;
-  missing: Iterable<SegKey>;
+  drawn: PdfLines;
+  marks: Marks;
+  /** Hidden edges are graded (shown in the title and the legend). */
+  gradeHidden: boolean;
 }
 
 export interface PdfCompareRow {
@@ -45,6 +51,7 @@ const PAGE_H = 297;
 const M = 15;
 const RED: [number, number, number] = [220, 38, 38];
 const ORANGE: [number, number, number] = [234, 88, 12];
+const ORANGE_BAND: [number, number, number] = [253, 214, 180];
 const GREEN: [number, number, number] = [22, 101, 52];
 const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [100, 116, 139];
@@ -107,7 +114,17 @@ function drawDots(doc: jsPDF, f: Frame, wUnits: number): void {
     for (let u = 0; u <= wUnits; u++) doc.circle(px(f, u + f.minX), py(f, v + f.minY), Math.max(0.18, f.unit * 0.035), 'F');
 }
 
-function drawMarked(doc: jsPDF, f: Frame, drawn: Iterable<SegKey>, extra: Iterable<SegKey>, missing: Iterable<SegKey>, target?: Iterable<SegKey>): void {
+/** Dashed unit segments, each with its own symmetric dash pattern (like on screen). */
+function drawDashed(doc: jsPDF, f: Frame, segs: Iterable<SegKey>): void {
+  const d = f.unit * 0.25;
+  doc.setLineDashPattern([d, d], d / 2);
+  drawSegs(doc, f, segs);
+  doc.setLineDashPattern([], 0);
+}
+
+const NO_MARKS: Marks = { extra: [], missing: [], missingHidden: [], wrongStyle: [] };
+
+function drawMarked(doc: jsPDF, f: Frame, drawn: PdfLines, marks: Marks, target?: Iterable<SegKey>): void {
   doc.setLineCap('round');
   if (target) {
     doc.setDrawColor(203, 213, 225);
@@ -116,43 +133,53 @@ function drawMarked(doc: jsPDF, f: Frame, drawn: Iterable<SegKey>, extra: Iterab
   }
   doc.setDrawColor(...INK);
   doc.setLineWidth(Math.max(0.45, f.unit * 0.07));
-  drawSegs(doc, f, drawn);
+  drawSegs(doc, f, drawn.solid);
+  drawDashed(doc, f, drawn.dashed);
+  // Missing: light orange band with the expected line type along its centre.
+  doc.setDrawColor(...ORANGE_BAND);
+  doc.setLineWidth(Math.max(1.2, f.unit * 0.24));
+  drawSegs(doc, f, [...marks.missing, ...marks.missingHidden]);
   doc.setDrawColor(...ORANGE);
-  doc.setLineWidth(Math.max(0.5, f.unit * 0.08));
-  doc.setLineDashPattern([1.6, 1.2], 0);
-  drawSegs(doc, f, missing);
-  doc.setLineDashPattern([], 0);
+  doc.setLineWidth(Math.max(0.4, f.unit * 0.06));
+  drawSegs(doc, f, marks.missing);
+  drawDashed(doc, f, marks.missingHidden);
   doc.setDrawColor(...RED);
   doc.setLineWidth(Math.max(1, f.unit * 0.18));
-  const extraList = [...extra];
-  drawSegs(doc, f, extraList);
-  // White cross on each extra segment, so it does not rely on colour.
+  drawSegs(doc, f, [...marks.extra, ...marks.wrongStyle]);
+  // White cross (extra) or ring (wrong line type) on each segment: not colour alone.
   doc.setDrawColor(255, 255, 255);
   doc.setLineWidth(Math.max(0.25, f.unit * 0.04));
   const r = Math.max(0.5, f.unit * 0.1);
-  for (const k of extraList) {
+  const mid = (k: SegKey): [number, number] => {
     const [a, b] = segEndpoints(k);
-    const mx = px(f, (a[0] + b[0]) / 2);
-    const my = py(f, (a[1] + b[1]) / 2);
+    return [px(f, (a[0] + b[0]) / 2), py(f, (a[1] + b[1]) / 2)];
+  };
+  for (const k of marks.extra) {
+    const [mx, my] = mid(k);
     doc.line(mx - r, my - r, mx + r, my + r);
     doc.line(mx + r, my - r, mx - r, my + r);
   }
+  for (const k of marks.wrongStyle) {
+    const [mx, my] = mid(k);
+    doc.circle(mx, my, r, 'S');
+  }
 }
 
-function legend(doc: jsPDF, x: number, y: number): void {
+function legend(doc: jsPDF, x: number, y: number, opts: { wrongStyle?: boolean; missingHidden?: boolean } = {}): void {
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  doc.setLineCap('round');
-  doc.setDrawColor(...RED);
-  doc.setLineWidth(1.2);
-  doc.line(x, y - 1, x + 8, y - 1);
-  doc.text(pdfText(es.pdf.legendExtra), x + 10, y);
-  doc.setDrawColor(...ORANGE);
-  doc.setLineWidth(0.5);
-  doc.setLineDashPattern([1.6, 1.2], 0);
-  doc.line(x + 52, y - 1, x + 60, y - 1);
-  doc.setLineDashPattern([], 0);
-  doc.text(pdfText(es.pdf.legendMissing), x + 62, y);
+  const items: Array<[keyof Marks, string]> = [['extra', es.pdf.legendExtra]];
+  if (opts.wrongStyle) items.push(['wrongStyle', es.pdf.legendWrongStyle]);
+  items.push(['missing', es.pdf.legendMissing]);
+  if (opts.missingHidden) items.push(['missingHidden', es.pdf.legendMissingHidden]);
+  const f: Frame = { x, y: y - 1, unit: 6, hUnits: 0, minX: 0, minY: 0 };
+  let cx = x;
+  for (const [kind, text] of items) {
+    const marks: Marks = { ...NO_MARKS, [kind]: ['0,0,h'] };
+    drawMarked(doc, { ...f, x: cx, y: y - 1 }, { solid: [], dashed: [] }, marks);
+    doc.text(pdfText(text), cx + 8, y);
+    cx += 12 + doc.getTextWidth(pdfText(text));
+  }
 }
 
 /** Header, piece image and summary. Returns the y where the drawing area starts. */
@@ -240,14 +267,14 @@ function fit(x: number, y: number, boxW: number, boxH: number, w: number, h: num
 export function buildToViewsPdf(c: PdfCommon, sheet: PdfSheet): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   let y = header(doc, c);
-  sectionTitle(doc, es.pdf.drawing, y);
+  sectionTitle(doc, sheet.gradeHidden ? `${es.pdf.drawing} · ${es.pdf.hiddenGraded}` : es.pdf.drawing, y);
   y += 4;
   const bottom = PAGE_H - M - 8;
   const pos = fit(M, y, PAGE_W - 2 * M, bottom - y, sheet.width, sheet.height);
   const f: Frame = { x: pos.x, y: pos.y, unit: pos.unit, hUnits: sheet.height, minX: 0, minY: 0 };
   drawDots(doc, f, sheet.width);
-  drawMarked(doc, f, sheet.drawn, sheet.extra, sheet.missing);
-  legend(doc, M, PAGE_H - M);
+  drawMarked(doc, f, sheet.drawn, sheet.marks);
+  legend(doc, M, PAGE_H - M, { wrongStyle: sheet.marks.wrongStyle.length > 0, missingHidden: sheet.gradeHidden });
   return doc;
 }
 
@@ -293,7 +320,7 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
       const pos = fit(M + col * (colW + 10), boxY, colW, boxH, w, h, 10);
       const f: Frame = { x: pos.x, y: pos.y, unit: pos.unit, hUnits: h, minX: b.minX, minY: b.minY };
       drawDots(doc, f, w);
-      drawMarked(doc, f, segsFg, extra, missing, segsBg);
+      drawMarked(doc, f, { solid: segsFg, dashed: [] }, { ...NO_MARKS, extra: [...extra], missing: [...missing] }, segsBg);
     }
     y += rowH;
   }
