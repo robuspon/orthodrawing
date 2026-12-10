@@ -79,6 +79,22 @@ export function countFilled(p: Piece): number {
   return n;
 }
 
+/** Copy of the piece trimmed to the bounding box of its filled cells (unchanged copy if empty). */
+export function cropToContent(p: Piece): Piece {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-1, -1, -1];
+  forEachFilled(p, (...c) => {
+    for (let i = 0; i < 3; i++) {
+      min[i] = Math.min(min[i], c[i]);
+      max[i] = Math.max(max[i], c[i]);
+    }
+  });
+  if (max[0] < 0) return clonePiece(p);
+  const out = createPiece(max[0] - min[0] + 1, max[1] - min[1] + 1, max[2] - min[2] + 1);
+  forEachFilled(p, (x, y, z, s) => setCell(out, x - min[0], y - min[1], z - min[2], s));
+  return out;
+}
+
 const NEIGHBOURS: ReadonlyArray<readonly [AxisDir, AxisDir, number, number, number]> = [
   ['x+', 'x-', 1, 0, 0],
   ['x-', 'x+', -1, 0, 0],

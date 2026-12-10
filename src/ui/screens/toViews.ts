@@ -1,5 +1,6 @@
 /** Exercise "from 3D to views": the student draws the three views of a given piece. */
 import { createDrawing, drawingSegments, sheetSizeFor } from '../../core/drawing';
+import { cropToContent } from '../../core/piece';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
 import type { Exercise } from '../../core/share/exercise';
@@ -27,7 +28,8 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
       renderResults();
     },
   });
-  const viewer = new Editor3D(piece, { editable: false });
+  // Trimmed to its bounding box so the container shows the real size of the piece.
+  const viewer = new Editor3D(cropToContent(piece), { editable: false, container: true });
   const isDirty = () => sheet.getDrawing().strokes.length > 0;
   const unguard = guardLeaving(isDirty);
 

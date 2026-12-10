@@ -16,6 +16,7 @@ import { h, isTyping } from '../dom';
 import { Toast } from '../toast';
 import {
   type CellUserData,
+  buildContainer,
   buildEdgeLines,
   buildFloor,
   buildFrontArrow,
@@ -25,12 +26,15 @@ import {
   isCachedGeometry,
   pieceMaterial,
   shapeGeometry,
+  updateContainerWalls,
 } from './sceneParts';
 
 export type CameraPreset = 'iso' | 'front' | 'top' | 'left';
 
 export interface Editor3DOptions {
   editable: boolean;
+  /** Draw a light grey box (with unit grids) around the grid so its size can be counted. */
+  container?: boolean;
   onChange?: (piece: Piece) => void;
 }
 
@@ -73,6 +77,7 @@ export class Editor3D {
   private edgeLines: LineSegments2 | null = null;
   private floorGroup = new THREE.Group();
   private floorPlane: THREE.Mesh | null = null;
+  private container: THREE.Group | null = null;
   private arrowGroup = new THREE.Group();
   private preview: THREE.Mesh;
   private previewMaterial: THREE.MeshBasicMaterial;
@@ -199,7 +204,7 @@ export class Editor3D {
     this.setCameraView('iso');
     this.camera.zoom = 1.25;
     this.updateFrustum(width / height);
-    this.renderer.render(this.scene, this.camera);
+    this.renderNow();
     const url = this.renderer.domElement.toDataURL('image/jpeg', 0.9);
     this.renderer.setSize(size.x, size.y, false);
     this.camera.position.copy(saved.pos);
@@ -237,6 +242,8 @@ export class Editor3D {
     const floor = buildFloor(p.nx, p.ny);
     this.floorPlane = floor.plane;
     this.floorGroup.add(floor.group);
+    this.container = this.opts.container ? buildContainer(p.nx, p.ny, p.nz) : null;
+    if (this.container) this.floorGroup.add(this.container);
     this.arrowGroup.add(buildFrontArrow(p.nx, es.editor.frontLabel));
   }
 
@@ -285,12 +292,17 @@ export class Editor3D {
     this.requestRender();
   }
 
+  private renderNow(): void {
+    if (this.container) updateContainerWalls(this.container, this.camera.getWorldDirection(new THREE.Vector3()));
+    this.renderer.render(this.scene, this.camera);
+  }
+
   private requestRender(): void {
     if (this.renderQueued || this.disposed) return;
     this.renderQueued = true;
     requestAnimationFrame(() => {
       this.renderQueued = false;
-      if (!this.disposed) this.renderer.render(this.scene, this.camera);
+      if (!this.disposed) this.renderNow();
     });
   }
 
