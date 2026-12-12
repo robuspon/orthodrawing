@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # macOS
 .DS_Store
+
+# Tracked on purpose (overrides a global ignore): CI installs from it
+!package-lock.json
