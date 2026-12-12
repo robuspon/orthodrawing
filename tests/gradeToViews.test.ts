@@ -18,7 +18,7 @@ const piece: Piece = pieceFrom([3, 2, 2], [
   [0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 1, 0], [0, 1, 1], [2, 0, 1, Shape.WedgeXPos],
 ]);
 const expected = expectedViews(piece);
-const plain = (k: 'front' | 'top' | 'left') => expected[k][0].shape;
+const plain = (k: 'front' | 'top' | 'profile') => expected[k][0].shape;
 
 /** Sheet with the views placed at the given offsets (lower-left corner of each view). */
 function sheet(parts: Array<[Set<SegKey> | SegKey[], number, number]>): Set<SegKey> {
@@ -32,13 +32,13 @@ const FRONT: [number, number] = [1, 4];
 const TOP: [number, number] = [1, 1];
 const LEFT: [number, number] = [5, 4];
 const perfect = () =>
-  sheet([[plain('front').visible, ...FRONT], [plain('top').visible, ...TOP], [plain('left').visible, ...LEFT]]);
+  sheet([[plain('front').visible, ...FRONT], [plain('top').visible, ...TOP], [plain('profile').visible, ...LEFT]]);
 
 describe('expected views', () => {
   it('normalizes views and offers typical-mistake variants', () => {
     expect(plain('front').width).toBe(3);
     expect(plain('top').height).toBe(2);
-    expect(expected.left.map((o) => o.variant)).toEqual(['plain', 'right-profile']);
+    expect(expected.profile.map((o) => o.variant)).toEqual(['plain', 'other-profile']);
     expect(expected.top.length).toBeGreaterThan(1);
   });
 });
@@ -57,13 +57,13 @@ describe('grading 3D to views', () => {
     const g = gradeToViews(expected, perfect());
     expect(g.views.front.correct).toBe(true);
     expect(g.views.top.correct).toBe(true);
-    expect(g.views.left.correct).toBe(true);
+    expect(g.views.profile.correct).toBe(true);
     expect(g.placement).toEqual({ ok: true, issues: [] });
     expect(g.allCorrect).toBe(true);
   });
 
   it('accepts any separation of at least one unit', () => {
-    const s = sheet([[plain('front').visible, 2, 8], [plain('top').visible, 2, 1], [plain('left').visible, 9, 8]]);
+    const s = sheet([[plain('front').visible, 2, 8], [plain('top').visible, 2, 1], [plain('profile').visible, 9, 8]]);
     expect(gradeToViews(expected, s).allCorrect).toBe(true);
   });
 
@@ -74,7 +74,7 @@ describe('grading 3D to views', () => {
     expect(g.views.front.correct).toBe(false);
     expect(g.views.front.extra).toEqual(['1,4,p']);
     expect(g.views.front.missing).toEqual([]);
-    expect(g.views.top.correct && g.views.left.correct && g.placement.ok).toBe(true);
+    expect(g.views.top.correct && g.views.profile.correct && g.placement.ok).toBe(true);
     expect(g.allCorrect).toBe(false);
   });
 
@@ -90,9 +90,9 @@ describe('grading 3D to views', () => {
   });
 
   it('detects the three views in a row', () => {
-    const s = sheet([[plain('front').visible, 1, 1], [plain('top').visible, 5, 1], [plain('left').visible, 9, 1]]);
+    const s = sheet([[plain('front').visible, 1, 1], [plain('top').visible, 5, 1], [plain('profile').visible, 9, 1]]);
     const g = gradeToViews(expected, s);
-    expect(g.views.front.correct && g.views.top.correct && g.views.left.correct).toBe(true);
+    expect(g.views.front.correct && g.views.top.correct && g.views.profile.correct).toBe(true);
     expect(g.placement.ok).toBe(false);
     expect(g.placement.issues).toContain('in-row');
     expect(g.allCorrect).toBe(false);
@@ -102,15 +102,15 @@ describe('grading 3D to views', () => {
     const right = computeView(piece, 'right');
     const s = sheet([[plain('front').visible, ...FRONT], [plain('top').visible, ...TOP], [right.visible, ...LEFT]]);
     const g = gradeToViews(expected, s);
-    expect(g.views.left.found).toBe(true);
-    expect(g.views.left.variant).toBe('right-profile');
-    expect(g.views.left.correct).toBe(false);
+    expect(g.views.profile.found).toBe(true);
+    expect(g.views.profile.variant).toBe('other-profile');
+    expect(g.views.profile.correct).toBe(false);
     expect(g.views.front.correct && g.views.top.correct).toBe(true);
   });
 
   it('detects a flipped plan', () => {
     const flip = expected.top.find((o) => o.variant === 'plan-flip-v')!;
-    const s = sheet([[plain('front').visible, ...FRONT], [flip.shape.visible, ...TOP], [plain('left').visible, ...LEFT]]);
+    const s = sheet([[plain('front').visible, ...FRONT], [flip.shape.visible, ...TOP], [plain('profile').visible, ...LEFT]]);
     const g = gradeToViews(expected, s);
     expect(g.views.top.variant).toBe('plan-flip-v');
     expect(g.views.top.correct).toBe(false);
@@ -126,7 +126,7 @@ describe('grading 3D to views', () => {
       [ex.front[0].shape.visible, 1, 3],
       [top.visible, 1, 1],
       [top.hidden, 1, 1],
-      [ex.left[0].shape.visible, 5, 3],
+      [ex.profile[0].shape.visible, 5, 3],
     ]);
     const g = gradeToViews(ex, s);
     expect(g.views.top.correct).toBe(true);
@@ -139,15 +139,15 @@ describe('grading 3D to views', () => {
     const frame = pieceFrom([3, 1, 3], [[0, 0, 0], [1, 0, 0], [2, 0, 0], [0, 0, 1], [2, 0, 1], [0, 0, 2], [1, 0, 2], [2, 0, 2]]);
     const ex = expectedViews(frame);
     const top = ex.top[0].shape;
-    const solid = () => sheet([[ex.front[0].shape.visible, 1, 3], [top.visible, 1, 1], [ex.left[0].shape.visible, 5, 3]]);
-    const dashedHidden = () => sheet([[top.hidden, 1, 1], [ex.left[0].shape.hidden, 5, 3]]);
-    const hiddenCount = top.hidden.size + ex.left[0].shape.hidden.size;
+    const solid = () => sheet([[ex.front[0].shape.visible, 1, 3], [top.visible, 1, 1], [ex.profile[0].shape.visible, 5, 3]]);
+    const dashedHidden = () => sheet([[top.hidden, 1, 1], [ex.profile[0].shape.hidden, 5, 3]]);
+    const hiddenCount = top.hidden.size + ex.profile[0].shape.hidden.size;
 
     it('requires hidden edges, dashed, when they are graded', () => {
       const without = gradeToViews(ex, { solid: solid(), dashed: new Set() }, { gradeHidden: true });
       expect(without.views.top.correct).toBe(false);
       expect(without.views.top.missingHidden.length).toBe(top.hidden.size);
-      expect(without.views.left.missingHidden.length).toBe(hiddenCount - top.hidden.size);
+      expect(without.views.profile.missingHidden.length).toBe(hiddenCount - top.hidden.size);
       expect(without.views.top.missing).toEqual([]);
 
       const ok = gradeToViews(ex, { solid: solid(), dashed: dashedHidden() }, { gradeHidden: true });
@@ -167,7 +167,7 @@ describe('grading 3D to views', () => {
     it('accepts dashed hidden edges when they are not graded', () => {
       const g = gradeToViews(ex, { solid: solid(), dashed: dashedHidden() });
       expect(g.allCorrect).toBe(true);
-      expect(g.views.top.hiddenDrawn.length + g.views.left.hiddenDrawn.length).toBe(hiddenCount);
+      expect(g.views.top.hiddenDrawn.length + g.views.profile.hiddenDrawn.length).toBe(hiddenCount);
     });
 
     it('flags a visible edge drawn dashed in both modes', () => {
@@ -191,14 +191,14 @@ describe('grading 3D to views', () => {
   });
 
   it('detects a plan that is not aligned with the front view', () => {
-    const s = sheet([[plain('front').visible, ...FRONT], [plain('top').visible, 2, 1], [plain('left').visible, ...LEFT]]);
+    const s = sheet([[plain('front').visible, ...FRONT], [plain('top').visible, 2, 1], [plain('profile').visible, ...LEFT]]);
     const g = gradeToViews(expected, s);
     expect(g.views.top.correct).toBe(true);
     expect(g.placement.issues).toEqual(['top-misaligned']);
   });
 
   it('detects a plan above the front view and a profile on the left', () => {
-    const s = sheet([[plain('front').visible, 4, 1], [plain('top').visible, 4, 4], [plain('left').visible, 1, 1]]);
+    const s = sheet([[plain('front').visible, 4, 1], [plain('top').visible, 4, 4], [plain('profile').visible, 1, 1]]);
     const g = gradeToViews(expected, s);
     expect(g.placement.issues).toEqual(expect.arrayContaining(['top-above', 'left-left']));
   });
@@ -208,7 +208,7 @@ describe('grading 3D to views', () => {
     for (const k of poly([12, 12], [13, 12])) s.add(k);
     const g = gradeToViews(expected, s);
     expect(g.stray).toEqual(['12,12,h']);
-    expect(g.views.front.correct && g.views.top.correct && g.views.left.correct).toBe(true);
+    expect(g.views.front.correct && g.views.top.correct && g.views.profile.correct).toBe(true);
     expect(g.allCorrect).toBe(false);
   });
 
@@ -226,9 +226,9 @@ describe('grading 3D to views', () => {
   });
 
   it('finds views that touch each other (no gap) and reports it', () => {
-    const s = sheet([[plain('front').visible, 1, 3], [plain('top').visible, 1, 1], [plain('left').visible, 4, 3]]);
+    const s = sheet([[plain('front').visible, 1, 3], [plain('top').visible, 1, 1], [plain('profile').visible, 4, 3]]);
     const g = gradeToViews(expected, s);
-    expect(g.views.front.correct && g.views.top.correct && g.views.left.correct).toBe(true);
+    expect(g.views.front.correct && g.views.top.correct && g.views.profile.correct).toBe(true);
     expect(g.placement.issues).toEqual(['too-close']);
   });
 });
@@ -236,12 +236,12 @@ describe('grading 3D to views', () => {
 describe('placement rules', () => {
   const box = (minX: number, minY: number, maxX: number, maxY: number) => ({ minX, minY, maxX, maxY });
   it('accepts the European layout', () => {
-    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(0, 0, 3, 2), left: box(5, 4, 7, 6) }).ok).toBe(true);
+    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(0, 0, 3, 2), profile: box(5, 4, 7, 6) }).ok).toBe(true);
   });
   it('flags a misaligned profile', () => {
-    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(0, 0, 3, 2), left: box(5, 5, 7, 7) }).issues).toEqual(['left-misaligned']);
+    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(0, 0, 3, 2), profile: box(5, 5, 7, 7) }).issues).toEqual(['left-misaligned']);
   });
   it('flags a plan to the right of the front view that is not part of a row', () => {
-    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(5, 4, 8, 6), left: box(0, 0, 2, 2) }).issues).toEqual(['top-right', 'left-below']);
+    expect(checkPlacement({ front: box(0, 4, 3, 6), top: box(5, 4, 8, 6), profile: box(0, 0, 2, 2) }).issues).toEqual(['top-right', 'left-below']);
   });
 });

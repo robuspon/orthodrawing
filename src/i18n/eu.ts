@@ -171,6 +171,7 @@ export const eu: Messages = {
     wrongStyleHint: 'Ertz ikusgaiak lerro jarraituarekin marrazten dira, eta ezkutuak, lerro etenarekin.',
     rightProfile:
       'Eskuineko profila marraztu duzu (pieza eskuinetik ikusita). Ezkerreko profila eskatzen da: pieza bere ezkerretik ikusita.',
+    leftProfile: 'Ezkerreko profila marraztu duzu (pieza ezkerretik ikusita). Eskuineko profila eskatzen da: pieza bere eskuinetik ikusita.',
     rotatedPlan:
       'Oinplanoa biratuta edo iraulita dago. Marraztu pieza goitik begiratuko bazenu bezala, aurrealdea («ALTXAERA» gezia) behera begira duela.',
     stray: 'Badaude inongo bistatakoak ez diren lerroak (gorriz markatuta).',
@@ -187,6 +188,11 @@ export const eu: Messages = {
       'left-below': 'Ezkerreko profila altxaeraren eskuinean doa, ez azpian.',
       'left-above': 'Ezkerreko profila altxaeraren eskuinean doa, ez gainean.',
       'left-misaligned': 'Ezkerreko profilak altxaeraren altuera berean egon behar du: oinarriek lerro horizontal berean egon behar dute.',
+      'in-row-right': 'Bistak ilaran jarri dituzu. Europako sisteman, oinplanoa altxaeraren azpian doa, eta eskuineko profila, haren ezkerrean.',
+      'right-right': 'Eskuineko profila altxaeraren ezkerrean doa, ez haren eskuinean (Europako sistema).',
+      'right-below': 'Eskuineko profila altxaeraren ezkerrean doa, ez azpian.',
+      'right-above': 'Eskuineko profila altxaeraren ezkerrean doa, ez gainean.',
+      'right-misaligned': 'Eskuineko profilak altxaeraren altuera berean egon behar du: oinarriek lerro horizontal berean egon behar dute.',
       'too-close': 'Utzi gutxienez karratu bateko tartea bisten artean.',
     },
   },
@@ -229,14 +235,20 @@ export const eu: Messages = {
       support: 'Euskarria hutsunearekin eta arrapalekin',
     },
   },
+  profileSide: {
+    label: 'Profila',
+    exercise: 'Eskatzen den profila',
+  },
   views: {
     front: 'Altxaera',
     top: 'Oinplanoa',
     left: 'Ezkerreko profila',
+    right: 'Eskuineko profila',
   },
   viewsArticle: {
     front: 'altxaera',
     top: 'oinplanoa',
     left: 'ezkerreko profila',
+    right: 'eskuineko profila',
   },
 };

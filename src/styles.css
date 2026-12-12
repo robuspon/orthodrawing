@@ -51,7 +51,7 @@ h1, h2 { margin: 0; }
 .pane-header h2 { font-size: 1rem; }
 .size-fields { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; flex-wrap: wrap; }
 .size-field { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.size-field select { padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.size-field select, .select-input { padding: 3px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
 .check { display: flex; align-items: center; gap: 4px; cursor: pointer; color: var(--muted); }
 .status { margin: 0; padding: 8px 14px; color: var(--muted); border-top: 1px solid var(--border); }
 .warning { color: var(--warning); font-weight: 600; }
@@ -210,6 +210,8 @@ h1, h2 { margin: 0; }
 .mode-desc { color: var(--muted); font-size: .85rem; }
 .mode-option.sub-option { margin: -2px 0 0 26px; border-style: dashed; }
 .mode-option.sub-option[hidden] { display: none; }
+.inline-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.mode-option.side-option { flex: 1; align-items: center; }
 .section-title { font-size: .95rem; padding: 6px 14px 0; }
 .pane-views .sheet-host { min-height: 240px; }
 .problems { margin: 0; padding: 4px 14px; list-style: none; color: var(--warning); font-weight: 600; }

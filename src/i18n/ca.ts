@@ -171,6 +171,7 @@ export const ca: Messages = {
     wrongStyleHint: 'Les arestes visibles es dibuixen amb línia contínua i les ocultes, amb línia discontínua.',
     rightProfile:
       'Has dibuixat el perfil dret (la peça vista des de la dreta). Es demana el perfil esquerre: la peça vista des de la seva esquerra.',
+    leftProfile: 'Has dibuixat el perfil esquerre (la peça vista des de l’esquerra). Es demana el perfil dret: la peça vista des de la seva dreta.',
     rotatedPlan:
       'La planta està girada o capgirada. Dibuixa-la com si miressis la peça des de dalt, amb el davant (la fletxa «ALÇAT») cap avall.',
     stray: 'Hi ha línies que no pertanyen a cap vista (marcades en vermell).',
@@ -187,6 +188,11 @@ export const ca: Messages = {
       'left-below': 'El perfil esquerre va a la dreta de l’alçat, no a sota.',
       'left-above': 'El perfil esquerre va a la dreta de l’alçat, no a sobre.',
       'left-misaligned': 'El perfil esquerre ha d’estar a la mateixa alçada que l’alçat: les bases han de quedar a la mateixa línia horitzontal.',
+      'in-row-right': 'Has posat les vistes en filera. En el sistema europeu, la planta va a sota de l’alçat i el perfil dret, a la seva esquerra.',
+      'right-right': 'El perfil dret va a l’esquerra de l’alçat, no a la seva dreta (sistema europeu).',
+      'right-below': 'El perfil dret va a l’esquerra de l’alçat, no a sota.',
+      'right-above': 'El perfil dret va a l’esquerra de l’alçat, no a sobre.',
+      'right-misaligned': 'El perfil dret ha d’estar a la mateixa alçada que l’alçat: les bases han de quedar a la mateixa línia horitzontal.',
       'too-close': 'Deixa almenys un quadre de separació entre les vistes.',
     },
   },
@@ -229,14 +235,20 @@ export const ca: Messages = {
       support: 'Suport amb buit i rampes',
     },
   },
+  profileSide: {
+    label: 'Perfil',
+    exercise: 'Perfil que es demana',
+  },
   views: {
     front: 'Alçat',
     top: 'Planta',
     left: 'Perfil esquerre',
+    right: 'Perfil dret',
   },
   viewsArticle: {
     front: 'l’alçat',
     top: 'la planta',
     left: 'el perfil esquerre',
+    right: 'el perfil dret',
   },
 };

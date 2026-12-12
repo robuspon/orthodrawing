@@ -171,6 +171,7 @@ export const pt: Messages = {
     wrongStyleHint: 'As arestas visíveis desenham-se com linha contínua e as invisíveis com linha tracejada.',
     rightProfile:
       'Desenhaste o alçado lateral direito (a peça vista da direita). Pede-se o alçado lateral esquerdo: a peça vista do seu lado esquerdo.',
+    leftProfile: 'Desenhaste o alçado lateral esquerdo (a peça vista da esquerda). Pede-se o alçado lateral direito: a peça vista do seu lado direito.',
     rotatedPlan:
       'A planta está rodada ou invertida. Desenha-a como se olhasses para a peça de cima, com a frente (a seta «ALÇADO») para baixo.',
     stray: 'Há linhas que não pertencem a nenhuma vista (marcadas a vermelho).',
@@ -187,6 +188,11 @@ export const pt: Messages = {
       'left-below': 'O alçado lateral esquerdo fica à direita do alçado principal, não por baixo.',
       'left-above': 'O alçado lateral esquerdo fica à direita do alçado principal, não por cima.',
       'left-misaligned': 'O alçado lateral esquerdo tem de estar à mesma altura que o alçado principal: as bases têm de ficar na mesma linha horizontal.',
+      'in-row-right': 'Puseste as vistas em fila. No sistema europeu, a planta fica por baixo do alçado principal e o alçado lateral direito, à sua esquerda.',
+      'right-right': 'O alçado lateral direito fica à esquerda do alçado principal, não à sua direita (sistema europeu).',
+      'right-below': 'O alçado lateral direito fica à esquerda do alçado principal, não por baixo.',
+      'right-above': 'O alçado lateral direito fica à esquerda do alçado principal, não por cima.',
+      'right-misaligned': 'O alçado lateral direito tem de estar à mesma altura que o alçado principal: as bases têm de ficar na mesma linha horizontal.',
       'too-close': 'Deixa pelo menos um quadrado de separação entre as vistas.',
     },
   },
@@ -229,14 +235,20 @@ export const pt: Messages = {
       support: 'Suporte com vão e rampas',
     },
   },
+  profileSide: {
+    label: 'Alçado lateral',
+    exercise: 'Alçado lateral pedido',
+  },
   views: {
     front: 'Alçado principal',
     top: 'Planta',
     left: 'Alçado lateral esquerdo',
+    right: 'Alçado lateral direito',
   },
   viewsArticle: {
     front: 'o alçado principal',
     top: 'a planta',
     left: 'o alçado lateral esquerdo',
+    right: 'o alçado lateral direito',
   },
 };

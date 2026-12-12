@@ -19,7 +19,7 @@
  */
 import type { DrawnLines } from '../drawing';
 import { type BBox, type Node2, type SegKey, type SegSet, parseSeg, segEndpoints, translate } from '../segments';
-import { VIEW_KINDS, type ViewKind } from '../views';
+import { DEFAULT_PROFILE, type ProfileSide, VIEW_KINDS, type ViewKind } from '../views';
 import { type Block, findBlocks } from './blocks';
 import type { ExpectedViews, ShapeOption, Variant } from './expected';
 import { type PlacementResult, checkPlacement } from './placement';
@@ -48,6 +48,8 @@ export interface ViewGrade {
 export interface GradeOptions {
   /** Hidden edges must be drawn, dashed. */
   gradeHidden?: boolean;
+  /** Profile asked for (left by default); placement depends on it. */
+  profileSide?: ProfileSide;
 }
 
 export interface ToViewsGrade {
@@ -56,6 +58,7 @@ export interface ToViewsGrade {
   stray: SegKey[];
   placement: PlacementResult;
   gradeHidden: boolean;
+  profileSide: ProfileSide;
   allCorrect: boolean;
 }
 
@@ -166,6 +169,7 @@ interface Evaluation {
 interface Lines extends DrawnLines {
   all: SegSet;
   gradeHidden: boolean;
+  side: ProfileSide;
 }
 
 function evaluate(combo: Array<Option | null>, expected: ExpectedViews, lines: Lines): Evaluation | null {
@@ -199,7 +203,7 @@ function evaluate(combo: Array<Option | null>, expected: ExpectedViews, lines: L
   for (const k of drawn) if (!covered.has(k) && !hidden.has(k)) extra++;
   const windows: Partial<Record<ViewKind, BBox>> = {};
   combo.forEach((o, i) => { if (o) windows[VIEW_KINDS[i]] = o.window; });
-  const placement = checkPlacement(windows);
+  const placement = checkPlacement(windows, lines.side);
   return {
     combo,
     errors: extra + missing + wrong,
@@ -225,7 +229,7 @@ export function gradeToViews(expected: ExpectedViews, drawnInput: SegSet | Drawn
   const split: DrawnLines = isSegSet(drawnInput) ? { solid: drawnInput, dashed: new Set() } : drawnInput;
   const gradeHidden = !!opts.gradeHidden;
   const drawn: SegSet = new Set([...split.solid, ...split.dashed]);
-  const lines: Lines = { ...split, all: drawn, gradeHidden };
+  const lines: Lines = { ...split, all: drawn, gradeHidden, side: opts.profileSide ?? DEFAULT_PROFILE };
   const blocks = findBlocks(drawn);
   const blockOf = new Map<SegKey, number>();
   blocks.forEach((b, i) => b.segs.forEach((k) => blockOf.set(k, i)));
@@ -302,6 +306,7 @@ export function gradeToViews(expected: ExpectedViews, drawnInput: SegSet | Drawn
     stray: stray.sort(),
     placement,
     gradeHidden,
+    profileSide: lines.side,
     allCorrect: VIEW_KINDS.every((k) => views[k].correct) && placement.ok && stray.length === 0,
   };
 }

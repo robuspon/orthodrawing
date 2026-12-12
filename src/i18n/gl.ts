@@ -171,6 +171,7 @@ export const gl: Messages = {
     wrongStyleHint: 'As arestas visibles debúxanse con liña continua e as ocultas, con liña descontinua.',
     rightProfile:
       'Debuxaches o perfil dereito (a peza vista desde a dereita). Pídese o perfil esquerdo: a peza vista desde a súa esquerda.',
+    leftProfile: 'Debuxaches o perfil esquerdo (a peza vista desde a esquerda). Pídese o perfil dereito: a peza vista desde a súa dereita.',
     rotatedPlan:
       'A planta está xirada ou volteada. Debúxaa como se mirases a peza desde arriba, coa fronte (a frecha «ALZADO») cara abaixo.',
     stray: 'Hai liñas que non pertencen a ningunha vista (marcadas en vermello).',
@@ -187,6 +188,11 @@ export const gl: Messages = {
       'left-below': 'O perfil esquerdo vai á dereita do alzado, non debaixo.',
       'left-above': 'O perfil esquerdo vai á dereita do alzado, non enriba.',
       'left-misaligned': 'O perfil esquerdo ten que estar á mesma altura que o alzado: as súas bases deben quedar na mesma liña horizontal.',
+      'in-row-right': 'Puxeches as vistas en fila. No sistema europeo, a planta vai debaixo do alzado e o perfil dereito, á súa esquerda.',
+      'right-right': 'O perfil dereito vai á esquerda do alzado, non á súa dereita (sistema europeo).',
+      'right-below': 'O perfil dereito vai á esquerda do alzado, non debaixo.',
+      'right-above': 'O perfil dereito vai á esquerda do alzado, non enriba.',
+      'right-misaligned': 'O perfil dereito ten que estar á mesma altura que o alzado: as súas bases deben quedar na mesma liña horizontal.',
       'too-close': 'Deixa polo menos un cadro de separación entre as vistas.',
     },
   },
@@ -229,14 +235,20 @@ export const gl: Messages = {
       support: 'Soporte con oco e ramplas',
     },
   },
+  profileSide: {
+    label: 'Perfil',
+    exercise: 'Perfil que se pide',
+  },
   views: {
     front: 'Alzado',
     top: 'Planta',
     left: 'Perfil esquerdo',
+    right: 'Perfil dereito',
   },
   viewsArticle: {
     front: 'o alzado',
     top: 'a planta',
     left: 'o perfil esquerdo',
+    right: 'o perfil dereito',
   },
 };

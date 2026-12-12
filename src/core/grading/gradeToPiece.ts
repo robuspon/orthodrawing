@@ -1,13 +1,13 @@
 /**
  * Grading of the "views to 3D" exercise. The student's piece is never
  * compared with the teacher's: only its views are. Any piece whose front,
- * top and left views (visible edges) equal the target ones is correct.
+ * top and profile views (visible edges) equal the target ones is correct.
  * Views are compared up to translation, so the piece may sit anywhere in
  * the grid.
  */
 import { countFilled, type Piece } from '../piece';
 import { type Node2, type SegKey, type SegSet, bbox, translate } from '../segments';
-import { VIEW_KINDS, type ViewKind, computeViews } from '../views';
+import { DEFAULT_PROFILE, type ProfileSide, VIEW_KINDS, type ViewKind, computeViews } from '../views';
 import { type ViewShape, normalizeView } from './expected';
 import { voteTranslations } from './gradeToViews';
 
@@ -30,12 +30,12 @@ export interface ToPieceGrade {
 
 export type TargetViews = Record<ViewKind, ViewShape>;
 
-export function targetViews(p: Piece): TargetViews {
-  const v = computeViews(p);
+export function targetViews(p: Piece, side: ProfileSide = DEFAULT_PROFILE): TargetViews {
+  const v = computeViews(p, side);
   return {
     front: normalizeView(v.front.visible, v.front.hidden),
     top: normalizeView(v.top.visible, v.top.hidden),
-    left: normalizeView(v.left.visible, v.left.hidden),
+    profile: normalizeView(v.profile.visible, v.profile.hidden),
   };
 }
 
@@ -70,8 +70,9 @@ export function compareView(kind: ViewKind, target: SegSet, student: SegSet): Vi
   return { kind, correct: extra.length === 0 && missing.length === 0, student: moved, extra, missing };
 }
 
-export function gradeToPiece(target: TargetViews, student: Piece): ToPieceGrade {
-  const studentViews = computeViews(student);
+/** `side` must be the one the target views were computed with. */
+export function gradeToPiece(target: TargetViews, student: Piece, side: ProfileSide = DEFAULT_PROFILE): ToPieceGrade {
+  const studentViews = computeViews(student, side);
   const views = {} as Record<ViewKind, ViewComparison>;
   for (const kind of VIEW_KINDS) {
     const s = normalizeView(studentViews[kind].visible, studentViews[kind].hidden);

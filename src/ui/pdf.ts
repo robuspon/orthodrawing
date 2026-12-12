@@ -6,6 +6,7 @@
 import { jsPDF } from 'jspdf';
 import { slug } from '../core/share/codec';
 import type { ExerciseMode } from '../core/share/exercise';
+import type { ProfileSide } from '../core/views';
 import { type SegKey, segEndpoints } from '../core/segments';
 import { lang, t } from '../i18n';
 import type { Marks, SummaryItem } from './gradeResults';
@@ -13,6 +14,7 @@ import type { Marks, SummaryItem } from './gradeResults';
 export interface PdfCommon {
   exerciseTitle: string;
   mode: ExerciseMode;
+  profileSide: ProfileSide;
   studentName: string;
   group: string;
   date: Date;
@@ -292,7 +294,9 @@ function header(doc: jsPDF, c: PdfCommon): number {
   let y = M + 8 + titleLines.length * 6.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  const mode = c.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece;
+  const modeName = c.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece;
+  // Drawing exercises also say which profile was asked for.
+  const mode = c.mode === 'toViews' ? `${modeName} · ${t.views[c.profileSide]}` : modeName;
   const rows: Array<[string, string]> = [
     [t.pdf.student, c.studentName || '-'],
     [t.pdf.group, c.group || '-'],

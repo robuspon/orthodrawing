@@ -1,7 +1,7 @@
 /** Free practice: build a piece and see its computed views (no grading). */
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import type { ExerciseMode } from '../../core/share/exercise';
-import { computeViews } from '../../core/views';
+import { DEFAULT_PROFILE, type ProfileSide, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
@@ -11,16 +11,19 @@ import type { Navigator, Screen } from './screen';
 
 /** Kept while the app is open, so coming back from a practice exercise restores the piece. */
 let savedPiece: Piece | null = null;
+let savedSide: ProfileSide = DEFAULT_PROFILE;
 
 export function practiceScreen(nav: Navigator): Screen {
   let piece = savedPiece ?? createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE);
   let showHidden = false;
+  let side = savedSide;
 
   const sheetHost = h('div', { class: 'sheet-host' });
   const status = h('p', { class: 'status', role: 'status' });
 
   const editor = new Editor3D(piece, {
     editable: true,
+    profileSide: side,
     onChange: (p) => {
       piece = p;
       savedPiece = p;
@@ -31,14 +34,20 @@ export function practiceScreen(nav: Navigator): Screen {
   const tryAs = (mode: ExerciseMode) =>
     // With "show hidden edges" on, the drawing exercise also grades them.
     nav.goExercise(
-      () => ({ title: t.practice.title, mode, piece, ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}) }),
+      () => ({
+        title: t.practice.title,
+        mode,
+        piece,
+        ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}),
+        ...(side !== DEFAULT_PROFILE ? { profileSide: side } : {}),
+      }),
       { label: () => t.practice.backToPractice, go: () => nav.goPractice() },
     );
   const drawButton = h('button', { class: 'tool', type: 'button', title: t.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', t.practice.drawViews);
   const buildButton = h('button', { class: 'tool', type: 'button', title: t.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', t.practice.buildFromViews);
 
   function updateViews(): void {
-    sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece), { showHidden }));
+    sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece, side), { showHidden }));
     const n = countFilled(piece);
     drawButton.disabled = n === 0;
     buildButton.disabled = n === 0;
@@ -51,6 +60,18 @@ export function practiceScreen(nav: Navigator): Screen {
   const hiddenToggle = h('input', { type: 'checkbox' });
   hiddenToggle.addEventListener('change', () => {
     showHidden = hiddenToggle.checked;
+    updateViews();
+  });
+
+  const sideSelect = h(
+    'select',
+    { class: 'select-input' },
+    ...(['left', 'right'] as const).map((s) => h('option', { value: s, selected: s === side }, t.views[s])),
+  );
+  sideSelect.addEventListener('change', () => {
+    side = sideSelect.value as ProfileSide;
+    savedSide = side;
+    editor.setProfileSide(side);
     updateViews();
   });
 
@@ -75,6 +96,7 @@ export function practiceScreen(nav: Navigator): Screen {
           'div',
           { class: 'pane-header' },
           h('h2', {}, t.practice.views),
+          h('label', { class: 'check' }, t.profileSide.label, ' ', sideSelect),
           h('label', { class: 'check' }, hiddenToggle, ' ', t.practice.showHidden),
         ),
         sheetHost,

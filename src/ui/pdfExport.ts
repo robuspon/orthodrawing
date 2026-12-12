@@ -1,5 +1,6 @@
 /** Glue between exercise screens and the PDF builder: asks for the name, captures the piece, saves the file. */
 import type { Exercise } from '../core/share/exercise';
+import { DEFAULT_PROFILE } from '../core/views';
 import { t } from '../i18n';
 import type { SummaryItem } from './gradeResults';
 import { type PdfCompareRow, type PdfSheet, buildToPiecePdf, buildToViewsPdf, pdfFileName } from './pdf';
@@ -21,6 +22,7 @@ export async function exportPdf(r: PdfRequest): Promise<void> {
     const common = {
       exerciseTitle: r.exercise.title,
       mode: r.exercise.mode,
+      profileSide: r.exercise.profileSide ?? DEFAULT_PROFILE,
       studentName: who.name,
       group: who.group,
       date: new Date(),

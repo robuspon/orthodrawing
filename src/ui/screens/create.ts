@@ -2,7 +2,7 @@
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
 import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH } from '../../core/share/exercise';
-import { computeViews } from '../../core/views';
+import { DEFAULT_PROFILE, type ProfileSide, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
@@ -17,10 +17,11 @@ interface Draft {
   piece: Piece;
   /** "3D to views" only. */
   gradeHidden: boolean;
+  profileSide: ProfileSide;
 }
 
 /** Draft kept in memory while the app is open (e.g. while trying the exercise). */
-let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE), gradeHidden: false };
+let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE), gradeHidden: false, profileSide: DEFAULT_PROFILE };
 
 /** Problems that prevent publishing, as user-facing messages. */
 function problems(d: Draft): string[] {
@@ -44,6 +45,7 @@ export function createScreen(nav: Navigator): Screen {
 
   const editor = new Editor3D(draft.piece, {
     editable: true,
+    profileSide: draft.profileSide,
     onChange: (p) => {
       draft = { ...draft, piece: p };
       update();
@@ -84,6 +86,16 @@ export function createScreen(nav: Navigator): Screen {
     h('span', {}, h('strong', {}, t.create.gradeHidden), h('span', { class: 'mode-desc' }, t.create.gradeHiddenDesc)),
   );
 
+  const sideOption = (side: ProfileSide) => {
+    const radio = h('input', { type: 'radio', name: 'profile-side', value: side, checked: draft.profileSide === side });
+    radio.addEventListener('change', () => {
+      draft = { ...draft, profileSide: side };
+      editor.setProfileSide(side);
+      update();
+    });
+    return h('label', { class: 'mode-option side-option' }, radio, h('strong', {}, t.views[side]));
+  };
+
   const tryBtn = h('button', { class: 'tool', type: 'button', onclick: () => tryIt() }, '▶ ', t.create.tryIt);
   const copyBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => void copyLink() }, '🔗 ', t.create.copyLink);
   const downloadBtn = h('button', { class: 'tool', type: 'button', onclick: () => void download() }, '⬇ ', t.create.download);
@@ -91,12 +103,13 @@ export function createScreen(nav: Navigator): Screen {
   function exercise(): Exercise {
     const ex: Exercise = { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
     if (draft.mode === 'toViews' && draft.gradeHidden) ex.gradeHidden = true;
+    if (draft.profileSide !== DEFAULT_PROFILE) ex.profileSide = draft.profileSide;
     return ex;
   }
 
   function update(): void {
     const showHidden = draft.mode === 'toViews' && draft.gradeHidden;
-    sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece), { showHidden }));
+    sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece, draft.profileSide), { showHidden }));
     hiddenOption.hidden = draft.mode !== 'toViews';
     const errs = problems(draft);
     problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
@@ -158,6 +171,12 @@ export function createScreen(nav: Navigator): Screen {
               modeOption('toViews', t.create.modeToViews, t.create.modeToViewsDesc),
               hiddenOption,
               modeOption('toPiece', t.create.modeToPiece, t.create.modeToPieceDesc),
+            ),
+            h(
+              'fieldset',
+              { class: 'mode-field profile-field' },
+              h('legend', { class: 'field-label' }, t.profileSide.exercise),
+              h('div', { class: 'inline-options' }, sideOption('left'), sideOption('right')),
             ),
           ),
           h('h2', { class: 'section-title' }, t.create.preview),

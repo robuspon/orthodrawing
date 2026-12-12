@@ -10,10 +10,10 @@ function views(size: [number, number, number], cells: Array<[number, number, num
   return {
     front: sorted(v.front.visible),
     top: sorted(v.top.visible),
-    left: sorted(v.left.visible),
+    left: sorted(v.profile.visible),
     hiddenFront: sorted(v.front.hidden),
     hiddenTop: sorted(v.top.hidden),
-    hiddenLeft: sorted(v.left.hidden),
+    hiddenLeft: sorted(v.profile.hidden),
   };
 }
 
@@ -178,8 +178,8 @@ describe('views: invariants', () => {
     ]);
     const edges = featureEdges(p);
     const v = computeViews(p);
-    for (const k of ['front', 'top', 'left'] as const) {
-      const proj = projectedEdges(p, k, edges);
+    for (const k of ['front', 'top', 'profile'] as const) {
+      const proj = projectedEdges(p, v[k].projection, edges);
       for (const s of v[k].visible) expect(proj.has(s), `${k} ${s}`).toBe(true);
     }
   });

@@ -1,8 +1,9 @@
 /**
  * Compact, server-less exercise encoding.
  *
- *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1}
- *         (h: grade hidden edges; optional, so older links stay valid)
+ *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1,"r"?:1}
+ *         (h: grade hidden edges; r: right profile instead of the left one;
+ *         both optional, so older links stay valid)
  *   bytes [format] + deflate-raw(JSON)
  *   text  base64url(bytes)
  *
@@ -38,6 +39,7 @@ interface Wire {
   s: [number, number, number];
   c: string;
   h?: 0 | 1;
+  r?: 0 | 1;
 }
 
 // ---------- bytes helpers ----------
@@ -96,9 +98,11 @@ export function exerciseFromJson(data: unknown): Exercise {
   if (validatePiece(piece).length) throw new ExerciseError('piece');
   if (countFilled(piece) === 0) throw new ExerciseError('empty');
   if (w.h !== undefined && w.h !== 0 && w.h !== 1) throw new ExerciseError('format', 'bad hidden flag');
+  if (w.r !== undefined && w.r !== 0 && w.r !== 1) throw new ExerciseError('format', 'bad profile flag');
   const mode: ExerciseMode = w.m === 'v' ? 'toViews' : 'toPiece';
   const ex: Exercise = { title: w.t.trim(), mode, piece };
   if (mode === 'toViews' && w.h === 1) ex.gradeHidden = true;
+  if (w.r === 1) ex.profileSide = 'right';
   return ex;
 }
 
@@ -111,6 +115,7 @@ export function exerciseToJson(e: Exercise): Wire {
     c: Array.from(e.piece.cells, (v) => String(v)).join(''),
   };
   if (e.mode === 'toViews' && e.gradeHidden) w.h = 1;
+  if (e.profileSide === 'right') w.r = 1;
   return w;
 }
 

@@ -1,12 +1,13 @@
 /**
  * SVG rendering of the three views in the European (first-angle) layout:
- * front view top-left, top view below it, left profile to its right.
+ * top view below the front view; the left profile to the right of the front
+ * view, or the right profile to its left.
  */
 import type { Piece } from '../core/piece';
 import { type SegKey, segEndpoints } from '../core/segments';
-import type { ViewKind, Views } from '../core/views';
-import { t } from '../i18n';
+import { DEFAULT_PROFILE, type ProfileSide, VIEW_KINDS, type ViewKind, type Views } from '../core/views';
 import { svg } from './dom';
+import { viewName } from './viewNames';
 
 /** Separation (units) between views in the layout. */
 export const VIEW_GAP = 1;
@@ -18,12 +19,14 @@ export interface ViewOrigins {
   height: number;
 }
 
-export function europeanLayout(p: Pick<Piece, 'nx' | 'ny' | 'nz'>, gap = VIEW_GAP): ViewOrigins {
+export function europeanLayout(p: Pick<Piece, 'nx' | 'ny' | 'nz'>, side: ProfileSide = DEFAULT_PROFILE, gap = VIEW_GAP): ViewOrigins {
+  // Left profile: front and top views on the left. Right profile: they move right to leave room for it.
+  const x = side === 'left' ? 0 : p.ny + gap;
   return {
     origins: {
-      top: [0, 0],
-      front: [0, p.ny + gap],
-      left: [p.nx + gap, p.ny + gap],
+      top: [x, 0],
+      front: [x, p.ny + gap],
+      profile: [side === 'left' ? p.nx + gap : 0, p.ny + gap],
     },
     width: p.nx + gap + p.ny,
     height: p.ny + gap + p.nz,
@@ -41,7 +44,8 @@ const MARGIN = 1.2;
 /** Builds an SVG with the three views, labels and a light dot grid. */
 export function renderViewsSheet(piece: Piece, views: Views, opts: SheetOptions): SVGSVGElement {
   const S = opts.unit ?? 40;
-  const lay = europeanLayout(piece);
+  const side = views.profile.projection as ProfileSide;
+  const lay = europeanLayout(piece, side);
   const W = lay.width + 2 * MARGIN;
   const H = lay.height + 2 * MARGIN;
   const root = svg('svg', { viewBox: `0 0 ${W * S} ${H * S}`, class: 'views-sheet', role: 'img' });
@@ -53,10 +57,8 @@ export function renderViewsSheet(piece: Piece, views: Views, opts: SheetOptions)
     for (let u = -1; u <= lay.width + 1; u++) dots.append(svg('circle', { cx: tx(u), cy: ty(v), r: S * 0.04 }));
   root.append(dots);
 
-  const labelFor: Record<ViewKind, string> = { front: t.views.front, top: t.views.top, left: t.views.left };
-  const order: ViewKind[] = ['front', 'top', 'left'];
   const titles: string[] = [];
-  for (const kind of order) {
+  for (const kind of VIEW_KINDS) {
     const view = views[kind];
     const [ox, oy] = lay.origins[kind];
     const g = svg('g', { class: `view view-${kind}` });
@@ -65,10 +67,10 @@ export function renderViewsSheet(piece: Piece, views: Views, opts: SheetOptions)
     appendSegments(g, view.visible, ox, oy, tx, ty, 'seg visible');
     const labelY = kind === 'top' ? ty(oy) + S * 0.7 : ty(oy + view.height) - S * 0.3;
     const label = svg('text', { class: 'view-label', x: tx(ox + view.width / 2), y: labelY, 'text-anchor': 'middle', 'font-size': S * 0.42 });
-    label.textContent = labelFor[kind];
+    label.textContent = viewName(kind, side);
     g.append(label);
     root.append(g);
-    titles.push(labelFor[kind]);
+    titles.push(viewName(kind, side));
   }
   root.setAttribute('aria-label', titles.join(', '));
   return root;

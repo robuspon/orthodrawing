@@ -2,7 +2,7 @@
 
 Herramienta web para practicar las vistas diédricas en el **sistema europeo** (3.º de ESO, Tecnología y Digitalización), con **corrección automática**.
 
-- **De 3D a vistas:** el alumnado ve una pieza en 3D, la gira y dibuja el alzado, la planta y el perfil izquierdo en una hoja con rejilla.
+- **De 3D a vistas:** el alumnado ve una pieza en 3D, la gira y dibuja el alzado, la planta y el perfil (izquierdo o derecho, según el ejercicio) en una hoja con rejilla.
 - **De vistas a 3D:** el alumnado ve las tres vistas y construye una pieza que las tenga.
 - **Práctica libre:** se construye una pieza y se ven sus vistas al momento, sin corrección.
 
@@ -23,6 +23,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
 
 1. En la pantalla de inicio, pulsa **«Crear ejercicio»**.
 2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»). En «De 3D a vistas» puedes marcar **«Corregir también las aristas ocultas»**: el alumnado tendrá que dibujarlas con línea discontinua, y la vista previa las muestra.
+   Elige también el **perfil que se pide**: el **izquierdo** (opción por defecto, se coloca a la derecha del alzado) o el **derecho** (se coloca a la izquierda del alzado). Vale para los dos tipos de ejercicio. La vista 3D inicial mira la pieza desde delante y desde el lado del perfil elegido, y en «De 3D a vistas» el alumnado ve una etiqueta con el perfil que tiene que dibujar. Los enlaces y archivos creados antes de existir esta opción se abren con el perfil izquierdo.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
    - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no. Para poner una pieza en el aire (por ejemplo, el dintel de un arco), hay que señalar la cara de la pieza de al lado; si se pulsa en el vacío, un aviso lo recuerda.
@@ -71,14 +72,14 @@ Cómo se corrige:
    - las líneas que **faltan**, con una **franja naranja** y el tipo de línea que falta (continua o discontinua) en el centro. Solo se ven al activar **«Mostrar lo que falta»**.
 3. Comprueba la **colocación** del sistema europeo:
    - la **planta, debajo del alzado** y alineada con él (mismos bordes izquierdo y derecho);
-   - el **perfil izquierdo, a la derecha del alzado** y a su misma altura;
+   - el **perfil izquierdo, a la derecha del alzado**, o el **perfil derecho, a su izquierda**, y a su misma altura;
    - al menos **un cuadro de separación** entre vistas (la distancia exacta es libre).
 4. Da mensajes concretos para los errores típicos:
    - vistas puestas **en fila** («La planta va debajo del alzado, no a su derecha»);
-   - **perfil derecho** dibujado en lugar del izquierdo;
+   - el **otro perfil** dibujado en lugar del que se pide (el derecho en vez del izquierdo, o al revés);
    - **planta girada o volteada**;
    - vistas desalineadas, encima, a la izquierda o pegadas.
-5. Arriba aparece un resumen: **Alzado, Planta, Perfil izquierdo y Colocación**, cada uno con ✔ (verde) o ✘ (rojo, con borde discontinuo). Las marcas nunca dependen solo del color.
+5. Arriba aparece un resumen: **Alzado, Planta, Perfil (izquierdo o derecho) y Colocación**, cada uno con ✔ (verde) o ✘ (rojo, con borde discontinuo). Las marcas nunca dependen solo del color.
 
 **Aristas ocultas:** depende de la opción elegida al crear el ejercicio.
 
@@ -120,7 +121,7 @@ En la pantalla de inicio (y en «Abrir ejercicio») hay cinco ejercicios de difi
 | 4 | Caseta con tejado | De vistas a 3D | Sí |
 | 5 | Soporte con hueco y rampas | De 3D a vistas | Sí |
 
-En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento. Sirve para practicar o para preparar ejemplos en clase.
+En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento, con el perfil elegido en el selector **«Perfil»** (izquierdo o derecho). Sirve para practicar o para preparar ejemplos en clase.
 
 ## 7. Publicar en GitHub Pages
 

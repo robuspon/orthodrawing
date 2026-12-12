@@ -19,7 +19,7 @@ describe('cropToContent', () => {
     const p = pieceFrom([4, 4, 4], [[1, 1, 0], [2, 1, 0], [2, 2, 0], [2, 2, 1, Shape.WedgeXPos]]);
     const a = computeViews(p);
     const b = computeViews(cropToContent(p));
-    for (const k of ['front', 'top', 'left'] as const) {
+    for (const k of ['front', 'top', 'profile'] as const) {
       expect([...normalize(b[k].visible)].sort()).toEqual([...normalize(a[k].visible)].sort());
     }
   });

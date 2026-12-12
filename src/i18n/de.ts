@@ -171,6 +171,7 @@ export const de: Messages = {
     wrongStyleHint: 'Sichtbare Kanten werden als Volllinie gezeichnet, verdeckte als Strichlinie.',
     rightProfile:
       'Du hast die Seitenansicht von rechts gezeichnet (das Werkstück von rechts gesehen). Gefordert ist die Seitenansicht von links: das Werkstück von seiner linken Seite gesehen.',
+    leftProfile: 'Du hast die Seitenansicht von links gezeichnet (das Werkstück von links gesehen). Gefordert ist die Seitenansicht von rechts: das Werkstück von seiner rechten Seite gesehen.',
     rotatedPlan:
       'Die Draufsicht ist gedreht oder gespiegelt. Zeichne sie so, als würdest du von oben auf das Werkstück schauen, mit der Vorderseite (Pfeil „VORNE“) nach unten.',
     stray: 'Einige Linien gehören zu keiner Ansicht (rot markiert).',
@@ -187,6 +188,11 @@ export const de: Messages = {
       'left-below': 'Die Seitenansicht von links gehört rechts neben die Vorderansicht, nicht darunter.',
       'left-above': 'Die Seitenansicht von links gehört rechts neben die Vorderansicht, nicht darüber.',
       'left-misaligned': 'Die Seitenansicht von links muss auf gleicher Höhe wie die Vorderansicht stehen: Ihre Unterkanten müssen auf derselben waagerechten Linie liegen.',
+      'in-row-right': 'Du hast die Ansichten in eine Reihe gesetzt. Nach der europäischen Methode steht die Draufsicht unter der Vorderansicht und die Seitenansicht von rechts links daneben.',
+      'right-right': 'Die Seitenansicht von rechts gehört links neben die Vorderansicht, nicht rechts daneben (europäische Methode).',
+      'right-below': 'Die Seitenansicht von rechts gehört links neben die Vorderansicht, nicht darunter.',
+      'right-above': 'Die Seitenansicht von rechts gehört links neben die Vorderansicht, nicht darüber.',
+      'right-misaligned': 'Die Seitenansicht von rechts muss auf gleicher Höhe wie die Vorderansicht stehen: Ihre Unterkanten müssen auf derselben waagerechten Linie liegen.',
       'too-close': 'Lass mindestens ein Kästchen Abstand zwischen den Ansichten.',
     },
   },
@@ -229,14 +235,20 @@ export const de: Messages = {
       support: 'Halterung mit Aussparung und Rampen',
     },
   },
+  profileSide: {
+    label: 'Seitenansicht',
+    exercise: 'Geforderte Seitenansicht',
+  },
   views: {
     front: 'Vorderansicht',
     top: 'Draufsicht',
     left: 'Seitenansicht von links',
+    right: 'Seitenansicht von rechts',
   },
   viewsArticle: {
     front: 'die Vorderansicht',
     top: 'die Draufsicht',
     left: 'die Seitenansicht von links',
+    right: 'die Seitenansicht von rechts',
   },
 };

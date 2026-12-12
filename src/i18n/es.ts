@@ -169,6 +169,7 @@ export const es = {
     wrongStyleHint: 'Las aristas visibles se dibujan con línea continua y las ocultas, con línea discontinua.',
     rightProfile:
       'Has dibujado el perfil derecho (la pieza vista desde la derecha). Se pide el perfil izquierdo: la pieza vista desde su izquierda.',
+    leftProfile: 'Has dibujado el perfil izquierdo (la pieza vista desde la izquierda). Se pide el perfil derecho: la pieza vista desde su derecha.',
     rotatedPlan:
       'La planta está girada o volteada. Dibújala como si miraras la pieza desde arriba, con el frente (la flecha «ALZADO») hacia abajo.',
     stray: 'Hay líneas que no pertenecen a ninguna vista (marcadas en rojo).',
@@ -185,6 +186,11 @@ export const es = {
       'left-below': 'El perfil izquierdo va a la derecha del alzado, no debajo.',
       'left-above': 'El perfil izquierdo va a la derecha del alzado, no encima.',
       'left-misaligned': 'El perfil izquierdo tiene que estar a la misma altura que el alzado: sus bases deben quedar en la misma línea horizontal.',
+      'in-row-right': 'Has puesto las vistas en fila. En el sistema europeo, la planta va debajo del alzado y el perfil derecho, a su izquierda.',
+      'right-right': 'El perfil derecho va a la izquierda del alzado, no a su derecha (sistema europeo).',
+      'right-below': 'El perfil derecho va a la izquierda del alzado, no debajo.',
+      'right-above': 'El perfil derecho va a la izquierda del alzado, no encima.',
+      'right-misaligned': 'El perfil derecho tiene que estar a la misma altura que el alzado: sus bases deben quedar en la misma línea horizontal.',
       'too-close': 'Deja al menos un cuadro de separación entre las vistas.',
     },
   },
@@ -228,16 +234,23 @@ export const es = {
       support: 'Soporte con hueco y rampas',
     },
   },
+  /** Choice of the profile an exercise asks for. */
+  profileSide: {
+    label: 'Perfil',
+    exercise: 'Perfil que se pide',
+  },
   views: {
     front: 'Alzado',
     top: 'Planta',
     left: 'Perfil izquierdo',
+    right: 'Perfil derecho',
   },
   /** View names with article, for sentences ("No encuentro el alzado"). */
   viewsArticle: {
     front: 'el alzado',
     top: 'la planta',
     left: 'el perfil izquierdo',
+    right: 'el perfil derecho',
   },
 };
 

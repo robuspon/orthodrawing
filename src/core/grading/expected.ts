@@ -1,11 +1,11 @@
 /**
  * Expected views, normalized to start at (0,0), plus "typical mistake"
- * variants used only for diagnosis (right profile instead of left, rotated
- * or flipped plan).
+ * variants used only for diagnosis (the other profile than the one asked
+ * for, rotated or flipped plan).
  */
 import type { Piece } from '../piece';
 import { type NodeMap, type SegSet, bbox, mapSegments, setsEqual, translate } from '../segments';
-import { type AnyViewKind, type ViewKind, computeView, featureEdges } from '../views';
+import { DEFAULT_PROFILE, type ProfileSide, type Projection, type ViewKind, computeView, featureEdges, otherSide } from '../views';
 
 export interface ViewShape {
   visible: SegSet;
@@ -14,7 +14,7 @@ export interface ViewShape {
   height: number;
 }
 
-export type Variant = 'plain' | 'right-profile' | 'plan-rot90' | 'plan-rot180' | 'plan-rot270' | 'plan-flip-v' | 'plan-flip-h';
+export type Variant = 'plain' | 'other-profile' | 'plan-rot90' | 'plan-rot180' | 'plan-rot270' | 'plan-flip-v' | 'plan-flip-h';
 
 export interface ShapeOption {
   variant: Variant;
@@ -63,18 +63,17 @@ function dedupe(options: ShapeOption[]): ShapeOption[] {
   return out;
 }
 
-export function expectedViews(p: Piece): ExpectedViews {
+export function expectedViews(p: Piece, side: ProfileSide = DEFAULT_PROFILE): ExpectedViews {
   const edges = featureEdges(p);
-  const shape = (kind: AnyViewKind) => {
+  const shape = (kind: Projection) => {
     const v = computeView(p, kind, edges);
     return normalizeView(v.visible, v.hidden);
   };
   const front = shape('front');
   const top = shape('top');
-  const left = shape('left');
   return {
     front: [{ variant: 'plain', shape: front }],
     top: dedupe([{ variant: 'plain', shape: top }, ...planVariants(top)]),
-    left: dedupe([{ variant: 'plain', shape: left }, { variant: 'right-profile', shape: shape('right') }]),
+    profile: dedupe([{ variant: 'plain', shape: shape(side) }, { variant: 'other-profile', shape: shape(otherSide(side)) }]),
   };
 }

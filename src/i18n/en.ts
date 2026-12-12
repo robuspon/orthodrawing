@@ -171,6 +171,7 @@ export const en: Messages = {
     wrongStyleHint: 'Visible edges are drawn with solid lines and hidden ones with dashed lines.',
     rightProfile:
       'You have drawn the right side view (the piece seen from the right). The left side view is required: the piece seen from its left.',
+    leftProfile: 'You have drawn the left side view (the piece seen from the left). The right side view is required: the piece seen from its right.',
     rotatedPlan:
       'The top view is rotated or flipped. Draw it as if you were looking at the piece from above, with the front (the «FRONT» arrow) facing down.',
     stray: 'Some lines do not belong to any view (marked in red).',
@@ -187,6 +188,11 @@ export const en: Messages = {
       'left-below': 'The left side view goes to the right of the front view, not below it.',
       'left-above': 'The left side view goes to the right of the front view, not above it.',
       'left-misaligned': 'The left side view must be level with the front view: their bases must be on the same horizontal line.',
+      'in-row-right': 'You have placed the views in a row. In first-angle projection, the top view goes below the front view and the right side view goes to its left.',
+      'right-right': 'The right side view goes to the left of the front view, not to its right (first-angle projection).',
+      'right-below': 'The right side view goes to the left of the front view, not below it.',
+      'right-above': 'The right side view goes to the left of the front view, not above it.',
+      'right-misaligned': 'The right side view must be level with the front view: their bases must be on the same horizontal line.',
       'too-close': 'Leave at least one square between the views.',
     },
   },
@@ -229,14 +235,20 @@ export const en: Messages = {
       support: 'Support with a gap and ramps',
     },
   },
+  profileSide: {
+    label: 'Side view',
+    exercise: 'Side view required',
+  },
   views: {
     front: 'Front view',
     top: 'Top view',
     left: 'Left side view',
+    right: 'Right side view',
   },
   viewsArticle: {
     front: 'the front view',
     top: 'the top view',
     left: 'the left side view',
+    right: 'the right side view',
   },
 };

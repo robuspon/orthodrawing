@@ -2,11 +2,12 @@
 import { type ToPieceGrade, gradeToPiece, targetViews } from '../../core/grading/gradeToPiece';
 import { countFilled, createPiece, isConnected } from '../../core/piece';
 import type { Exercise } from '../../core/share/exercise';
-import { VIEW_KINDS, computeViews } from '../../core/views';
+import { DEFAULT_PROFILE, VIEW_KINDS, type ViewKind, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { compareViewSvg, legend, plainViewSvg, summaryChips } from '../gradeResults';
+import { viewName } from '../viewNames';
 import { renderViewsSheet } from '../viewSheet';
 import { exportPdf } from '../pdfExport';
 import { exerciseHeader, guardLeaving } from './exerciseHeader';
@@ -20,13 +21,16 @@ export interface ToPieceState {
 
 export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPieceState) => void): Screen {
   const target = ex.piece;
-  const targets = targetViews(target);
+  const side = ex.profileSide ?? DEFAULT_PROFILE;
+  const name = (k: ViewKind) => viewName(k, side);
+  const targets = targetViews(target, side);
   let grade: ToPieceGrade | null = null;
   let corrections = 0;
   let stale = false;
 
   const editor = new Editor3D(createPiece(target.nx, target.ny, target.nz), {
     editable: true,
+    profileSide: side,
     onChange: () => {
       if (grade) {
         stale = true;
@@ -52,13 +56,13 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     await exportPdf({
       exercise: ex,
       corrections,
-      summary: VIEW_KINDS.map((k) => ({ label: t.views[k], ok: !g.empty && g.views[k].correct })),
+      summary: VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct })),
       messages: lastMessages,
       capture: () => editor.captureIso(900, 700),
       content: {
         kind: 'compare',
         rows: VIEW_KINDS.map((k) => ({
-          label: t.views[k],
+          label: name(k),
           ok: !g.empty && g.views[k].correct,
           target: targets[k].visible,
           student: g.views[k].student,
@@ -70,7 +74,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   }
 
   function check(): void {
-    grade = gradeToPiece(targets, editor.getPiece());
+    grade = gradeToPiece(targets, editor.getPiece(), side);
     corrections++;
     stale = false;
     missingToggle.disabled = false;
@@ -94,7 +98,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     else {
       for (const k of VIEW_KINDS) {
         const v = g.views[k];
-        if (!v.correct) msgs.push(t.grade.viewErrors(t.views[k], { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
+        if (!v.correct) msgs.push(t.grade.viewErrors(name(k), { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
       }
       if (VIEW_KINDS.some((k) => g.views[k].missing.length)) msgs.push(t.grade.missingHint);
     }
@@ -109,12 +113,12 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
           return h(
             'div',
             { class: 'compare-row' },
-            h('div', { class: 'compare-title' }, summaryChips([{ label: t.views[k], ok: v.correct }])),
-            h('figure', {}, plainViewSvg(targets[k].visible, `${t.views[k]}: ${t.toPiece.target}`), h('figcaption', {}, t.toPiece.target)),
+            h('div', { class: 'compare-title' }, summaryChips([{ label: name(k), ok: v.correct }])),
+            h('figure', {}, plainViewSvg(targets[k].visible, `${name(k)}: ${t.toPiece.target}`), h('figcaption', {}, t.toPiece.target)),
             h(
               'figure',
               {},
-              compareViewSvg(targets[k].visible, v.student, v.extra, v.missing, missingToggle.checked, `${t.views[k]}: ${t.toPiece.yours}`),
+              compareViewSvg(targets[k].visible, v.student, v.extra, v.missing, missingToggle.checked, `${name(k)}: ${t.toPiece.yours}`),
               h('figcaption', {}, t.toPiece.yours),
             ),
           );
@@ -123,7 +127,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
       h(
         'div',
         { class: `results ${g.allCorrect ? 'results-ok' : ''}`, role: 'status' },
-        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: t.views[k], ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend()),
+        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend()),
         h('ul', { class: 'messages' }, ...msgs.map((m) => h('li', {}, m))),
       ),
       ...rows,
@@ -150,7 +154,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
         h(
           'div',
           { class: 'pane-scroll' },
-          h('div', { class: 'sheet-host target-sheet' }, renderViewsSheet(target, computeViews(target), { showHidden: false })),
+          h('div', { class: 'sheet-host target-sheet' }, renderViewsSheet(target, computeViews(target, side), { showHidden: false })),
           results,
         ),
       ),

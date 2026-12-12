@@ -1,4 +1,5 @@
 import type { Exercise } from '../../core/share/exercise';
+import { DEFAULT_PROFILE } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import type { BackTarget } from './screen';
@@ -31,6 +32,8 @@ export function exerciseHeader(ex: Exercise, back: BackTarget, instructions: str
     ),
     h('h1', {}, ex.title),
     h('span', { class: 'badge-inline' }, ex.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece),
+    // Which profile is asked for: the student has to know it before drawing.
+    ex.mode === 'toViews' && h('span', { class: 'badge-inline' }, t.views[ex.profileSide ?? DEFAULT_PROFILE]),
     h('p', { class: 'topbar-note' }, instructions),
   );
 }

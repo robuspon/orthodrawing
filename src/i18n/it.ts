@@ -171,6 +171,7 @@ export const it: Messages = {
     wrongStyleHint: 'Gli spigoli in vista si disegnano con linea continua, quelli nascosti con linea tratteggiata.',
     rightProfile:
       'Hai disegnato la vista laterale destra (il pezzo visto da destra). Si chiede la vista laterale sinistra: il pezzo visto dalla sua sinistra.',
+    leftProfile: 'Hai disegnato la vista laterale sinistra (il pezzo visto da sinistra). Si chiede la vista laterale destra: il pezzo visto dalla sua destra.',
     rotatedPlan:
       'La pianta è ruotata o capovolta. Disegnala come se guardassi il pezzo dall’alto, con il davanti (la freccia «FRONTE») verso il basso.',
     stray: 'Ci sono linee che non appartengono a nessuna vista (segnate in rosso).',
@@ -187,6 +188,11 @@ export const it: Messages = {
       'left-below': 'La vista laterale sinistra va a destra della vista frontale, non sotto.',
       'left-above': 'La vista laterale sinistra va a destra della vista frontale, non sopra.',
       'left-misaligned': 'La vista laterale sinistra deve stare alla stessa altezza della vista frontale: le basi devono trovarsi sulla stessa linea orizzontale.',
+      'in-row-right': 'Hai messo le viste in fila. Nel metodo europeo, la pianta va sotto la vista frontale e la vista laterale destra alla sua sinistra.',
+      'right-right': 'La vista laterale destra va a sinistra della vista frontale, non alla sua destra (metodo europeo).',
+      'right-below': 'La vista laterale destra va a sinistra della vista frontale, non sotto.',
+      'right-above': 'La vista laterale destra va a sinistra della vista frontale, non sopra.',
+      'right-misaligned': 'La vista laterale destra deve stare alla stessa altezza della vista frontale: le basi devono trovarsi sulla stessa linea orizzontale.',
       'too-close': 'Lascia almeno un quadretto di distanza tra le viste.',
     },
   },
@@ -229,14 +235,20 @@ export const it: Messages = {
       support: 'Supporto con vano e rampe',
     },
   },
+  profileSide: {
+    label: 'Vista laterale',
+    exercise: 'Vista laterale richiesta',
+  },
   views: {
     front: 'Vista frontale',
     top: 'Pianta',
     left: 'Vista laterale sinistra',
+    right: 'Vista laterale destra',
   },
   viewsArticle: {
     front: 'la vista frontale',
     top: 'la pianta',
     left: 'la vista laterale sinistra',
+    right: 'la vista laterale destra',
   },
 };

@@ -11,6 +11,7 @@ import { adjacentCell, faceAcceptsPlacement, placeShape, placementProblem, remov
 import { History } from '../../core/history';
 import { type Cell, type Piece, clonePiece, countFilled, createPiece } from '../../core/piece';
 import { type AxisDir, type SolidShapeId, Shape, WEDGES, rotateWedge } from '../../core/shapes';
+import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
 import { t } from '../../i18n';
 import { h, isTyping } from '../dom';
 import { Toast } from '../toast';
@@ -34,11 +35,23 @@ export interface Editor3DOptions {
   editable: boolean;
   /** Draw a light grey box (with unit grids) around the grid so its size can be counted. */
   container?: boolean;
+  /** Profile the exercise asks for: the initial view shows the front and that side. */
+  profileSide?: ProfileSide;
   onChange?: (piece: Piece) => void;
 }
 
-/** Direction from the target to the camera in the initial (isometric) view: front-left, from above. */
-const HOME_DIR = new THREE.Vector3(-1, -1.15, 0.95).normalize();
+/**
+ * Direction from the target to the camera in the initial (isometric) view:
+ * from the front and above, on the side of the profile asked for (front-left
+ * for the left profile, front-right for the right one).
+ */
+function homeDirFor(side: ProfileSide): THREE.Vector3 {
+  return new THREE.Vector3(side === 'left' ? -1 : 1, -1.15, 0.95).normalize();
+}
+
+/** Key and fill light positions for the left profile; mirrored in x for the right one. */
+const KEY_LIGHT = new THREE.Vector3(-3, -5, 6);
+const FILL_LIGHT = new THREE.Vector3(5, 2, 3);
 
 const CLICK_TOLERANCE_PX = 5;
 
@@ -96,6 +109,10 @@ export class Editor3D {
   private capturing = false;
   /** Whether the camera is away from the initial view (then the front arrow is grey and clickable). */
   private away = false;
+  private side: ProfileSide;
+  private homeDir: THREE.Vector3;
+  private readonly keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+  private readonly fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
   private arrowHover = false;
   /** Pointer-down position for clicks on the front arrow. */
   private arrowDown: { x: number; y: number } | null = null;
@@ -104,6 +121,8 @@ export class Editor3D {
 
   constructor(piece: Piece, private readonly opts: Editor3DOptions) {
     this.history = new History(clonePiece(piece));
+    this.side = opts.profileSide ?? DEFAULT_PROFILE;
+    this.homeDir = homeDirFor(this.side);
 
     this.viewport = h('div', { class: 'viewport' });
     this.element = h('div', { class: 'editor3d' });
@@ -146,11 +165,8 @@ export class Editor3D {
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8892a0, 1.6);
     hemi.position.set(0, 0, 1);
-    const key = new THREE.DirectionalLight(0xffffff, 1.4);
-    key.position.set(-3, -5, 6);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.5);
-    fill.position.set(5, 2, 3);
-    this.scene.add(hemi, key, fill, this.floorGroup, this.arrowGroup, this.pieceGroup);
+    this.placeLights();
+    this.scene.add(hemi, this.keyLight, this.fillLight, this.floorGroup, this.arrowGroup, this.pieceGroup);
 
     this.previewMaterial = new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.4, depthWrite: false });
     this.preview = new THREE.Mesh(shapeGeometry(Shape.Cube), this.previewMaterial);
@@ -226,7 +242,7 @@ export class Editor3D {
     const p = this.history.current;
     const target = homeTarget(p);
     this.controls.target.copy(target);
-    this.camera.position.copy(target).addScaledVector(HOME_DIR, 50);
+    this.camera.position.copy(target).addScaledVector(this.homeDir, 50);
     this.camera.zoom = 1;
     this.updateFrustum();
     this.controls.update();
@@ -282,6 +298,26 @@ export class Editor3D {
     };
     this.swinging = true;
     this.animFrame = requestAnimationFrame(step);
+  }
+
+  /**
+   * Changes the profile the initial view looks at. If the camera is in the
+   * initial view, it turns to the new one; otherwise it stays where it is.
+   */
+  setProfileSide(side: ProfileSide): void {
+    if (side === this.side) return;
+    this.side = side;
+    this.homeDir = homeDirFor(side);
+    this.placeLights();
+    if (this.away) this.requestRender();
+    else this.resetView();
+  }
+
+  /** The key light comes from the side of the initial view, so the profile face is well lit. */
+  private placeLights(): void {
+    const mirror = this.side === 'left' ? 1 : -1;
+    this.keyLight.position.set(KEY_LIGHT.x * mirror, KEY_LIGHT.y, KEY_LIGHT.z);
+    this.fillLight.position.set(FILL_LIGHT.x * mirror, FILL_LIGHT.y, FILL_LIGHT.z);
   }
 
   /** Animated return to the initial isometric view, so the turn back can be followed. */
@@ -414,7 +450,7 @@ export class Editor3D {
     const away =
       !this.swinging &&
       !this.capturing &&
-      (dir.angleTo(HOME_DIR) > 0.01 ||
+      (dir.angleTo(this.homeDir) > 0.01 ||
         this.controls.target.distanceTo(homeTarget(p)) > 0.01 ||
         Math.abs(this.camera.zoom - 1) > 0.01);
     if (away === this.away) return;

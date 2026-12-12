@@ -171,6 +171,7 @@ export const fr: Messages = {
     wrongStyleHint: 'Les arêtes visibles se dessinent en trait continu et les arêtes cachées en trait interrompu.',
     rightProfile:
       'Tu as dessiné la vue de droite (la pièce vue depuis la droite). On demande la vue de gauche : la pièce vue depuis sa gauche.',
+    leftProfile: 'Tu as dessiné la vue de gauche (la pièce vue depuis la gauche). On demande la vue de droite : la pièce vue depuis sa droite.',
     rotatedPlan:
       'La vue de dessus est tournée ou retournée. Dessine-la comme si tu regardais la pièce d’en haut, avec l’avant (la flèche « FACE ») vers le bas.',
     stray: 'Certaines lignes n’appartiennent à aucune vue (marquées en rouge).',
@@ -187,6 +188,11 @@ export const fr: Messages = {
       'left-below': 'La vue de gauche va à droite de la vue de face, pas en dessous.',
       'left-above': 'La vue de gauche va à droite de la vue de face, pas au-dessus.',
       'left-misaligned': 'La vue de gauche doit être à la même hauteur que la vue de face : leurs bases doivent être sur la même ligne horizontale.',
+      'in-row-right': 'Tu as placé les vues en ligne. En projection européenne, la vue de dessus va sous la vue de face, et la vue de droite à sa gauche.',
+      'right-right': 'La vue de droite va à gauche de la vue de face, pas à sa droite (projection européenne).',
+      'right-below': 'La vue de droite va à gauche de la vue de face, pas en dessous.',
+      'right-above': 'La vue de droite va à gauche de la vue de face, pas au-dessus.',
+      'right-misaligned': 'La vue de droite doit être à la même hauteur que la vue de face : leurs bases doivent être sur la même ligne horizontale.',
       'too-close': 'Laisse au moins un carreau d’écart entre les vues.',
     },
   },
@@ -229,14 +235,20 @@ export const fr: Messages = {
       support: 'Support avec creux et rampes',
     },
   },
+  profileSide: {
+    label: 'Vue de côté',
+    exercise: 'Vue de côté demandée',
+  },
   views: {
     front: 'Vue de face',
     top: 'Vue de dessus',
     left: 'Vue de gauche',
+    right: 'Vue de droite',
   },
   viewsArticle: {
     front: 'la vue de face',
     top: 'la vue de dessus',
     left: 'la vue de gauche',
+    right: 'la vue de droite',
   },
 };

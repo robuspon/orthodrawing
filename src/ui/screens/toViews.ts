@@ -4,6 +4,7 @@ import { cropToContent } from '../../core/piece';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
 import type { Exercise } from '../../core/share/exercise';
+import { DEFAULT_PROFILE } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
@@ -15,7 +16,8 @@ import type { BackTarget, Screen } from './screen';
 
 export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const piece = ex.piece;
-  const expected = expectedViews(piece);
+  const side = ex.profileSide ?? DEFAULT_PROFILE;
+  const expected = expectedViews(piece, side);
   const gradeHidden = !!ex.gradeHidden;
   const { width, height } = sheetSizeFor(piece);
   let grade: ToViewsGrade | null = null;
@@ -30,7 +32,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
     },
   });
   // Trimmed to its bounding box so the container shows the real size of the piece.
-  const viewer = new Editor3D(cropToContent(piece), { editable: false, container: true });
+  const viewer = new Editor3D(cropToContent(piece), { editable: false, container: true, profileSide: side });
   const isDirty = () => sheet.getDrawing().strokes.length > 0;
   const unguard = guardLeaving(isDirty);
 
@@ -60,7 +62,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   }
 
   function check(): void {
-    grade = gradeToViews(expected, drawnLines(sheet.getDrawing()), { gradeHidden });
+    grade = gradeToViews(expected, drawnLines(sheet.getDrawing()), { gradeHidden, profileSide: side });
     corrections++;
     stale = false;
     missingToggle.disabled = false;

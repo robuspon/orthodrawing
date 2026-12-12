@@ -4,6 +4,7 @@ import { type SegKey, segEndpoints } from '../core/segments';
 import { VIEW_KINDS } from '../core/views';
 import { t } from '../i18n';
 import { h, svg } from './dom';
+import { viewName, viewNameArticle } from './viewNames';
 
 export interface SummaryItem {
   label: string;
@@ -84,16 +85,17 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
   if (g.allCorrect) return [t.grade.congrats];
   const msgs: string[] = [];
   let anyMissing = false;
+  const side = g.profileSide;
   for (const kind of VIEW_KINDS) {
     const v = g.views[kind];
     if (!v.found) {
-      msgs.push(t.grade.notFound(t.viewsArticle[kind]));
+      msgs.push(t.grade.notFound(viewNameArticle(kind, side)));
       continue;
     }
-    if (v.variant === 'right-profile') msgs.push(t.grade.rightProfile);
+    if (v.variant === 'other-profile') msgs.push(side === 'left' ? t.grade.rightProfile : t.grade.leftProfile);
     else if (v.variant !== 'plain') msgs.push(t.grade.rotatedPlan);
     else if (!v.correct) {
-      msgs.push(t.grade.viewErrors(t.views[kind], {
+      msgs.push(t.grade.viewErrors(viewName(kind, side), {
         extra: v.extra.length,
         missing: v.missing.length,
         missingHidden: v.missingHidden.length,
@@ -112,7 +114,7 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
 
 export function toViewsSummary(g: ToViewsGrade): SummaryItem[] {
   return [
-    ...VIEW_KINDS.map((k) => ({ label: t.views[k], ok: g.views[k].correct })),
+    ...VIEW_KINDS.map((k) => ({ label: viewName(k, g.profileSide), ok: g.views[k].correct })),
     { label: t.grade.placement, ok: g.placement.ok },
   ];
 }

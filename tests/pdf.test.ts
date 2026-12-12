@@ -8,6 +8,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 const common: PdfCommon = {
   exerciseTitle: 'Pieza con rampa — nivel 2',
   mode: 'toViews',
+  profileSide: 'left',
   studentName: 'Lucía Núñez',
   group: '3.º B',
   date: new Date(2026, 11, 9, 10, 30),
