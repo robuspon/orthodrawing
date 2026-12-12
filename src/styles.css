@@ -79,9 +79,6 @@ h1, h2 { margin: 0; }
 .icon { width: 20px; height: 20px; }
 .viewport { position: relative; flex: 1; min-height: 300px; }
 .viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
-.camera-buttons { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; }
-.cam { padding: 4px 10px; background: rgba(255, 255, 255, .92); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: .85rem; }
-.cam:hover { border-color: var(--accent); }
 .editor-help { position: absolute; left: 10px; bottom: 8px; right: 10px; font-size: .8rem; color: var(--muted); pointer-events: none; }
 .reset-view {
   position: absolute; top: 10px; left: 10px; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 650;
@@ -205,7 +202,7 @@ h1, h2 { margin: 0; }
 .form { padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .field-label { font-weight: 650; font-size: .9rem; }
 .text-input { width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
-.text-input:focus, .tool:focus-visible, .cam:focus-visible, select:focus-visible, .link-button:focus-visible, .home-card:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
+.text-input:focus, .tool:focus-visible, select:focus-visible, .link-button:focus-visible, .home-card:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
 .mode-field { border: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .mode-option { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
 .mode-option:has(input:checked) { border-color: var(--accent); background: #f5f8ff; }

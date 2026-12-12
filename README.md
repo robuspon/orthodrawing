@@ -28,7 +28,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
    - **Arrastrar:** girar la vista. **Rueda:** zoom. **Arrastrar con el botón derecho:** desplazar.
    - **Cuña:** elige hacia dónde sube la rampa con las flechas, o pulsa **R** para girarla.
    - **Ctrl+Z / Ctrl+Y:** deshacer y rehacer. **«Vaciar»:** empezar de nuevo.
-   - Los botones **Isométrica, Frente, Arriba, Izquierda** colocan la cámara. Tras girar la vista, **«Vista inicial»** la devuelve a la posición de partida.
+   - No hay botones de vista de frente, arriba o izquierda: en «De 3D a vistas» darían la solución. Tras girar la vista, **«Vista inicial»** la devuelve a la posición de partida.
    - La flecha **«ALZADO»** del suelo indica desde dónde se mira el alzado. Va pegada a la pieza, así que siempre señala el alzado verdadero. Cuando la vista se aleja de la posición inicial, la flecha se pone **gris**; al pasar el ratón se vuelve azul y, al pulsarla, la pieza vuelve a la vista inicial, igual que con el botón.
 5. A la derecha verás la **vista previa de las vistas** calculadas.
 6. Antes de publicar, la herramienta comprueba que hay título y que la pieza es de una sola parte (todas sus piezas se tocan por una cara).

@@ -30,8 +30,6 @@ import {
   updateContainerWalls,
 } from './sceneParts';
 
-export type CameraPreset = 'iso' | 'front' | 'top' | 'left';
-
 export interface Editor3DOptions {
   editable: boolean;
   /** Draw a light grey box (with unit grids) around the grid so its size can be counted. */
@@ -39,12 +37,8 @@ export interface Editor3DOptions {
   onChange?: (piece: Piece) => void;
 }
 
-const CAMERA_DIRS: Record<CameraPreset, THREE.Vector3> = {
-  iso: new THREE.Vector3(-1, -1.15, 0.95),
-  front: new THREE.Vector3(0, -1, 0),
-  top: new THREE.Vector3(0, -0.0001, 1),
-  left: new THREE.Vector3(-1, 0, 0),
-};
+/** Direction from the target to the camera in the initial (isometric) view: front-left, from above. */
+const HOME_DIR = new THREE.Vector3(-1, -1.15, 0.95).normalize();
 
 const CLICK_TOLERANCE_PX = 5;
 
@@ -122,7 +116,7 @@ export class Editor3D {
       '⟲ ',
       es.editor.resetView,
     );
-    this.viewport.append(canvas, this.buildCameraButtons(), this.resetBtn);
+    this.viewport.append(canvas, this.resetBtn);
     if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, es.editor.help));
     else {
       this.element.classList.add('viewer');
@@ -176,7 +170,7 @@ export class Editor3D {
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(this.viewport);
-    this.setCameraView('iso');
+    this.setHomeView();
     this.updateToolbar();
     if (!opts.editable) this.swing();
   }
@@ -195,7 +189,7 @@ export class Editor3D {
     else this.history.push(clonePiece(piece));
     if (sizeChanged) {
       this.rebuildGrid();
-      this.setCameraView('iso');
+      this.setHomeView();
     }
     this.afterChange();
   }
@@ -216,17 +210,17 @@ export class Editor3D {
     this.afterChange();
   }
 
-  setCameraView(preset: CameraPreset): void {
+  /** Puts the camera in the initial isometric view, with the front arrow in front. */
+  private setHomeView(): void {
     if (this.animFrame) {
       cancelAnimationFrame(this.animFrame);
       this.animFrame = 0;
     }
     this.swinging = false;
     const p = this.history.current;
-    const target = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - (preset === 'iso' ? 0.3 : 0));
-    const dir = CAMERA_DIRS[preset].clone().normalize();
+    const target = homeTarget(p);
     this.controls.target.copy(target);
-    this.camera.position.copy(target).addScaledVector(dir, 50);
+    this.camera.position.copy(target).addScaledVector(HOME_DIR, 50);
     this.camera.zoom = 1;
     this.updateFrustum();
     this.controls.update();
@@ -240,7 +234,7 @@ export class Editor3D {
     this.preview.visible = false;
     this.renderer.setSize(width, height, false);
     this.lineMaterial.resolution.set(width, height);
-    this.setCameraView('iso');
+    this.setHomeView();
     this.camera.zoom = 1.25;
     this.updateFrustum(width / height);
     this.renderNow();
@@ -287,7 +281,7 @@ export class Editor3D {
     if (this.animFrame) cancelAnimationFrame(this.animFrame);
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const from = { dir: this.camera.position.clone().sub(this.controls.target).normalize(), target: this.controls.target.clone(), zoom: this.camera.zoom };
-    this.setCameraView('iso');
+    this.setHomeView();
     if (reduce) return;
     const to = { dir: this.camera.position.clone().sub(this.controls.target).normalize(), target: this.controls.target.clone(), zoom: this.camera.zoom };
     const dist = this.camera.position.distanceTo(this.controls.target);
@@ -408,12 +402,11 @@ export class Editor3D {
   /** Compares the camera with the initial view and updates the reset button and the front arrow. */
   private updateAway(): void {
     const p = this.history.current;
-    const home = new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - 0.3);
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     const away =
       !this.swinging &&
-      (dir.angleTo(CAMERA_DIRS.iso.clone().normalize()) > 0.01 ||
-        this.controls.target.distanceTo(home) > 0.01 ||
+      (dir.angleTo(HOME_DIR) > 0.01 ||
+        this.controls.target.distanceTo(homeTarget(p)) > 0.01 ||
         Math.abs(this.camera.zoom - 1) > 0.01);
     if (away === this.away) return;
     this.away = away;
@@ -669,19 +662,11 @@ export class Editor3D {
     r.redo!.disabled = !this.history.canRedo;
   }
 
-  private buildCameraButtons(): HTMLElement {
-    const presets: Array<[CameraPreset, string]> = [
-      ['iso', es.editor.camIso],
-      ['front', es.editor.camFront],
-      ['top', es.editor.camTop],
-      ['left', es.editor.camLeft],
-    ];
-    return h(
-      'div',
-      { class: 'camera-buttons', role: 'group', 'aria-label': es.editor.camera },
-      ...presets.map(([p, label]) => h('button', { class: 'cam', type: 'button', onclick: () => this.setCameraView(p) }, label)),
-    );
-  }
+}
+
+/** Point the camera looks at in the initial view: the grid centre, a little low so the arrow fits. */
+function homeTarget(p: Piece): THREE.Vector3 {
+  return new THREE.Vector3(p.nx / 2, p.ny / 2, p.nz / 2 - 0.3);
 }
 
 function axisDirOf(n: THREE.Vector3 | undefined): AxisDir | null {
