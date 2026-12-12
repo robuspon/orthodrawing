@@ -23,7 +23,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
 2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»). En «De 3D a vistas» puedes marcar **«Corregir también las aristas ocultas»**: el alumnado tendrá que dibujarlas con línea discontinua, y la vista previa las muestra.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
-   - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no.
+   - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no. Para poner una pieza en el aire (por ejemplo, el dintel de un arco), hay que señalar la cara de la pieza de al lado; si se pulsa en el vacío, un aviso lo recuerda.
    - **Clic derecho** sobre una pieza: la borra.
    - **Arrastrar:** girar la vista. **Rueda:** zoom. **Arrastrar con el botón derecho:** desplazar.
    - **Cuña:** elige hacia dónde sube la rampa con las flechas, o pulsa **R** para girarla.

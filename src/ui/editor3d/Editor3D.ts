@@ -561,7 +561,8 @@ export class Editor3D {
 
   private handleAdd(e: PointerEvent): void {
     const t = this.hoverTarget(this.pick(e));
-    if (t.kind === 'none') return;
+    // A click on empty space next to the piece usually means trying to place in the air.
+    if (t.kind === 'none') return void (countFilled(this.history.current) > 0 && this.toast.show(es.editor.airHint));
     if (t.kind === 'blocked') return this.toast.show(t.message);
     if (t.problem) return this.toast.show(PROBLEM_TEXT[t.problem]);
     const next = placeShape(this.history.current, t.cell, this.selectedShape());
