@@ -214,6 +214,11 @@ export const it: Messages = {
     hiddenGraded: 'Si correggono gli spigoli nascosti',
     error: 'Non è stato possibile creare il PDF.',
   },
+  files: {
+    pdfPrefix: 'viste',
+    exercise: 'esercizio',
+    student: 'studente',
+  },
   samples: {
     level: (n: number) => `Livello ${n}`,
     titles: {

@@ -104,7 +104,7 @@ Después de corregir, el botón **«Descargar PDF»** crea un PDF A4 en el propi
 - el dibujo del alumno con las marcas de corrección (o, en el ejercicio de vistas a 3D, las vistas de su pieza comparadas con las pedidas);
 - el resumen del resultado y el número de correcciones.
 
-El archivo se llama `vistas_<titulo>_<nombre>.pdf` (sin espacios ni tildes) y se puede subir al aula virtual.
+El archivo se llama `vistas_<titulo>_<nombre>.pdf`, sin espacios ni signos, y se puede subir al aula virtual. El prefijo va en el idioma de la interfaz (`views_…` en inglés, `виды_…` en ruso). En el alfabeto latino se quitan las tildes (`lucia_nunez`); los demás alfabetos se conservan (`виды_ступенька_иван_петров.pdf`, `三视图_台阶_李明.pdf`), porque Windows, macOS, Linux, ChromeOS, los móviles y las aulas virtuales habituales admiten esos nombres. Si falta el título o el nombre, se usa la palabra «ejercicio» o «alumno» en el idioma activo.
 
 Si el alumno cambia el dibujo o la pieza después de corregir, tiene que volver a corregir antes de descargar el PDF.
 

@@ -223,6 +223,11 @@ export const ru: Messages = {
     hiddenGraded: 'Невидимые рёбра проверяются',
     error: 'Не удалось создать PDF.',
   },
+  files: {
+    pdfPrefix: 'виды',
+    exercise: 'задание',
+    student: 'ученик',
+  },
   samples: {
     level: (n: number) => `Уровень ${n}`,
     titles: {

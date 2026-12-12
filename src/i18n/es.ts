@@ -212,6 +212,12 @@ export const es = {
     hiddenGraded: 'Se corrigen las aristas ocultas',
     error: 'No se ha podido crear el PDF.',
   },
+  /** Words for downloaded file names (letters, digits and _ only). */
+  files: {
+    pdfPrefix: 'vistas',
+    exercise: 'ejercicio',
+    student: 'alumno',
+  },
   samples: {
     level: (n: number) => `Nivel ${n}`,
     titles: {

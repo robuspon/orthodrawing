@@ -184,14 +184,17 @@ export async function exerciseFromFile(text: string): Promise<Exercise> {
   return decodeExercise(f.code);
 }
 
-/** Safe file name part: lowercase ASCII letters, digits and underscores. */
+/** Safe file name part: lowercase letters (any script, Latin without accents), digits and underscores. */
 export function slug(text: string, fallback = 'ejercicio'): string {
   const s = text
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    // Drop accents from Latin letters only (Cyrillic й, ё must keep theirs).
+    .replace(/([a-zA-Z])[\u0300-\u036f]+/g, '$1')
+    .normalize('NFC')
+    .replace(/[ºª]/g, '') // ordinal indicators (3.º) count as letters
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 40);
-  return s || fallback;
+    // Letters and digits of any script stay: file systems and browsers accept them.
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, '_')
+    .replace(/^_+|_+$/g, '');
+  return Array.from(s).slice(0, 40).join('').replace(/_+$/, '') || fallback;
 }

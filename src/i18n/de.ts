@@ -214,6 +214,11 @@ export const de: Messages = {
     hiddenGraded: 'Verdeckte Kanten werden bewertet',
     error: 'Das PDF konnte nicht erstellt werden.',
   },
+  files: {
+    pdfPrefix: 'ansichten',
+    exercise: 'aufgabe',
+    student: 'schueler',
+  },
   samples: {
     level: (n: number) => `Stufe ${n}`,
     titles: {

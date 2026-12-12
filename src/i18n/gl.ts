@@ -214,6 +214,11 @@ export const gl: Messages = {
     hiddenGraded: 'Corríxense as arestas ocultas',
     error: 'Non se puido crear o PDF.',
   },
+  files: {
+    pdfPrefix: 'vistas',
+    exercise: 'exercicio',
+    student: 'alumno',
+  },
   samples: {
     level: (n: number) => `Nivel ${n}`,
     titles: {

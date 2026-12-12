@@ -209,6 +209,11 @@ export const ar: Messages = {
     hiddenGraded: 'تُصحَّح الحواف المخفية',
     error: 'تعذّر إنشاء ملف PDF.',
   },
+  files: {
+    pdfPrefix: 'مساقط',
+    exercise: 'تمرين',
+    student: 'طالب',
+  },
   samples: {
     level: (n: number) => `المستوى ${n}`,
     titles: {

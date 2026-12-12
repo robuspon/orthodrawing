@@ -209,6 +209,11 @@ export const zh: Messages = {
     hiddenGraded: '批改不可见轮廓线',
     error: '无法生成 PDF。',
   },
+  files: {
+    pdfPrefix: '三视图',
+    exercise: '练习',
+    student: '学生',
+  },
   samples: {
     level: (n: number) => `第 ${n} 级`,
     titles: {

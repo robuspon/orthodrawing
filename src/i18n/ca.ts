@@ -214,6 +214,11 @@ export const ca: Messages = {
     hiddenGraded: 'Es corregeixen les arestes ocultes',
     error: 'No s’ha pogut crear el PDF.',
   },
+  files: {
+    pdfPrefix: 'vistes',
+    exercise: 'exercici',
+    student: 'alumne',
+  },
   samples: {
     level: (n: number) => `Nivell ${n}`,
     titles: {

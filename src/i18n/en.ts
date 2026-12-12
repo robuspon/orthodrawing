@@ -214,6 +214,11 @@ export const en: Messages = {
     hiddenGraded: 'Hidden edges are graded',
     error: 'The PDF could not be created.',
   },
+  files: {
+    pdfPrefix: 'views',
+    exercise: 'exercise',
+    student: 'student',
+  },
   samples: {
     level: (n: number) => `Level ${n}`,
     titles: {

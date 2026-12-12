@@ -214,6 +214,11 @@ export const pt: Messages = {
     hiddenGraded: 'As arestas invisíveis são corrigidas',
     error: 'Não foi possível criar o PDF.',
   },
+  files: {
+    pdfPrefix: 'vistas',
+    exercise: 'exercicio',
+    student: 'aluno',
+  },
   samples: {
     level: (n: number) => `Nível ${n}`,
     titles: {

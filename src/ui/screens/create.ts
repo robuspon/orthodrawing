@@ -123,7 +123,7 @@ export function createScreen(nav: Navigator): Screen {
 
   async function download(): Promise<void> {
     const ex = exercise();
-    downloadText(await exerciseToFile(ex), `ejercicio_${slug(ex.title)}.json`, 'application/json');
+    downloadText(await exerciseToFile(ex), `${t.files.exercise}_${slug(ex.title, t.files.exercise)}.json`, 'application/json');
   }
 
   const element = h(

@@ -161,8 +161,9 @@ function writeLines(doc: jsPDF, lines: string[], x: number, y: number): void {
   lines.forEach((l, i) => write(doc, l, x, y + i * step));
 }
 
+/** File name in the active language, e.g. vistas_escalon_lucia_nunez.pdf or виды_ступенька_иван_петров.pdf. */
 export function pdfFileName(title: string, name: string): string {
-  return `vistas_${slug(title)}_${slug(name, 'alumno')}.pdf`;
+  return `${t.files.pdfPrefix}_${slug(title, t.files.exercise)}_${slug(name, t.files.student)}.pdf`;
 }
 
 function formatDate(d: Date): string {

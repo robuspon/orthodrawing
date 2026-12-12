@@ -214,6 +214,11 @@ export const eu: Messages = {
     hiddenGraded: 'Ertz ezkutuak zuzentzen dira',
     error: 'Ezin izan da PDFa sortu.',
   },
+  files: {
+    pdfPrefix: 'bistak',
+    exercise: 'ariketa',
+    student: 'ikaslea',
+  },
   samples: {
     level: (n: number) => `${n}. maila`,
     titles: {

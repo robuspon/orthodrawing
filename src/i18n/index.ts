@@ -74,10 +74,12 @@ export function initialLanguage(): LangCode {
 export function setLanguage(code: LangCode, remember = false): void {
   t = DICTS[code];
   lang = LANGS.find((l) => l.code === code)!;
-  const root = document.documentElement;
-  root.lang = lang.locale;
-  root.dir = lang.rtl ? 'rtl' : 'ltr';
-  document.title = t.appTitle;
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    root.lang = lang.locale;
+    root.dir = lang.rtl ? 'rtl' : 'ltr';
+    document.title = t.appTitle;
+  }
   if (remember) {
     try {
       localStorage.setItem(STORAGE_KEY, code);

@@ -94,5 +94,12 @@ describe('exercise codec', () => {
     expect(slug('Pieza en L — 3.º ESO')).toBe('pieza_en_l_3_eso');
     expect(slug('¡¡!!')).toBe('ejercicio');
     expect(slug('Ñandú Peña')).toBe('nandu_pena');
+    // Other scripts are kept (Cyrillic keeps й and ё), punctuation is not.
+    expect(slug('Иван Петров-Йорк')).toBe('иван_петров_йорк');
+    expect(slug('Ёлка')).toBe('ёлка');
+    expect(slug('李明')).toBe('李明');
+    expect(slug('ليلى حسن')).toBe('ليلى_حسن');
+    expect(slug('a/b\\c:d*e?f"g<h>i|j')).toBe('a_b_c_d_e_f_g_h_i_j');
+    expect(Array.from(slug('长'.repeat(60))).length).toBe(40);
   });
 });

@@ -214,6 +214,11 @@ export const fr: Messages = {
     hiddenGraded: 'Les arêtes cachées sont corrigées',
     error: 'Impossible de créer le PDF.',
   },
+  files: {
+    pdfPrefix: 'vues',
+    exercise: 'exercice',
+    student: 'eleve',
+  },
   samples: {
     level: (n: number) => `Niveau ${n}`,
     titles: {

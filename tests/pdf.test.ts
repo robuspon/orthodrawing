@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setLanguage } from '../src/i18n';
 import { buildToPiecePdf, buildToViewsPdf, pdfFileName, pdfText, type PdfCommon } from '../src/ui/pdf';
 
 // 1×1 transparent PNG.
@@ -20,6 +21,15 @@ describe('PDF export', () => {
   it('builds safe file names', () => {
     expect(pdfFileName('Pieza con rampa — nivel 2', 'Lucía Núñez')).toBe('vistas_pieza_con_rampa_nivel_2_lucia_nunez.pdf');
     expect(pdfFileName('Ejercicio', '')).toBe('vistas_ejercicio_alumno.pdf');
+  });
+
+  it('names the file in the active language', () => {
+    setLanguage('ru');
+    expect(pdfFileName('Ступенька', 'Иван Петров')).toBe('виды_ступенька_иван_петров.pdf');
+    expect(pdfFileName('', '')).toBe('виды_задание_ученик.pdf');
+    setLanguage('en');
+    expect(pdfFileName('!!', '')).toBe('views_exercise_student.pdf');
+    setLanguage('es');
   });
 
   it('keeps Spanish characters and replaces the ones standard fonts lack', () => {
