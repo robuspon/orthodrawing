@@ -3,7 +3,7 @@ import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from 
 import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
 import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH } from '../../core/share/exercise';
 import { computeViews } from '../../core/views';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { downloadText } from '../download';
@@ -25,9 +25,9 @@ let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE
 /** Problems that prevent publishing, as user-facing messages. */
 function problems(d: Draft): string[] {
   const out: string[] = [];
-  if (!d.title.trim()) out.push(es.create.needTitle);
-  if (countFilled(d.piece) === 0) out.push(es.create.needPiece);
-  else if (!isConnected(d.piece)) out.push(es.create.needConnected);
+  if (!d.title.trim()) out.push(t.create.needTitle);
+  if (countFilled(d.piece) === 0) out.push(t.create.needPiece);
+  else if (!isConnected(d.piece)) out.push(t.create.needConnected);
   return out;
 }
 
@@ -38,7 +38,7 @@ export function shareLink(code: string): string {
 export function createScreen(nav: Navigator): Screen {
   const sheetHost = h('div', { class: 'sheet-host' });
   const problemList = h('ul', { class: 'problems', 'aria-live': 'polite' });
-  const linkInput = h('input', { type: 'text', readonly: true, class: 'link-output', 'aria-label': es.create.linkLabel });
+  const linkInput = h('input', { type: 'text', readonly: true, class: 'link-output', 'aria-label': t.create.linkLabel });
   const linkMsg = h('p', { class: 'link-msg', role: 'status' });
   const linkBox = h('div', { class: 'link-box', hidden: true }, linkInput, linkMsg);
 
@@ -54,7 +54,7 @@ export function createScreen(nav: Navigator): Screen {
     type: 'text',
     value: draft.title,
     maxlength: MAX_TITLE_LENGTH,
-    placeholder: es.create.titlePlaceholder,
+    placeholder: t.create.titlePlaceholder,
     class: 'text-input',
     id: 'exercise-title',
   });
@@ -81,12 +81,12 @@ export function createScreen(nav: Navigator): Screen {
     'label',
     { class: 'mode-option sub-option', for: 'grade-hidden' },
     hiddenCheck,
-    h('span', {}, h('strong', {}, es.create.gradeHidden), h('span', { class: 'mode-desc' }, es.create.gradeHiddenDesc)),
+    h('span', {}, h('strong', {}, t.create.gradeHidden), h('span', { class: 'mode-desc' }, t.create.gradeHiddenDesc)),
   );
 
-  const tryBtn = h('button', { class: 'tool', type: 'button', onclick: () => tryIt() }, '▶ ', es.create.tryIt);
-  const copyBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => void copyLink() }, '🔗 ', es.create.copyLink);
-  const downloadBtn = h('button', { class: 'tool', type: 'button', onclick: () => void download() }, '⬇ ', es.create.download);
+  const tryBtn = h('button', { class: 'tool', type: 'button', onclick: () => tryIt() }, '▶ ', t.create.tryIt);
+  const copyBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => void copyLink() }, '🔗 ', t.create.copyLink);
+  const downloadBtn = h('button', { class: 'tool', type: 'button', onclick: () => void download() }, '⬇ ', t.create.download);
 
   function exercise(): Exercise {
     const ex: Exercise = { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
@@ -105,7 +105,7 @@ export function createScreen(nav: Navigator): Screen {
   }
 
   function tryIt(): void {
-    nav.goExercise(exercise(), { label: es.common.backToEditor, go: () => nav.goCreate() });
+    nav.goExercise(exercise(), { label: () => t.common.backToEditor, go: () => nav.goCreate() });
   }
 
   async function copyLink(): Promise<void> {
@@ -114,10 +114,10 @@ export function createScreen(nav: Navigator): Screen {
     linkBox.hidden = false;
     try {
       await navigator.clipboard.writeText(link);
-      linkMsg.textContent = es.create.copied;
+      linkMsg.textContent = t.create.copied;
     } catch {
       linkInput.select();
-      linkMsg.textContent = es.create.copyManually;
+      linkMsg.textContent = t.create.copyManually;
     }
   }
 
@@ -132,8 +132,8 @@ export function createScreen(nav: Navigator): Screen {
     h(
       'header',
       { class: 'topbar' },
-      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
-      h('h1', {}, es.create.title),
+      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, h('span', { class: 'back-arrow', 'aria-hidden': 'true' }, '←'), ' ', t.common.back),
+      h('h1', {}, t.create.title),
       gridSizeFields(() => draft.piece, (p) => editor.setPiece(p, false)),
     ),
     h(
@@ -149,24 +149,24 @@ export function createScreen(nav: Navigator): Screen {
           h(
             'div',
             { class: 'form' },
-            h('label', { class: 'field-label', for: 'exercise-title' }, es.create.exerciseTitle),
+            h('label', { class: 'field-label', for: 'exercise-title' }, t.create.exerciseTitle),
             titleInput,
             h(
               'fieldset',
               { class: 'mode-field' },
-              h('legend', { class: 'field-label' }, es.create.mode),
-              modeOption('toViews', es.create.modeToViews, es.create.modeToViewsDesc),
+              h('legend', { class: 'field-label' }, t.create.mode),
+              modeOption('toViews', t.create.modeToViews, t.create.modeToViewsDesc),
               hiddenOption,
-              modeOption('toPiece', es.create.modeToPiece, es.create.modeToPieceDesc),
+              modeOption('toPiece', t.create.modeToPiece, t.create.modeToPieceDesc),
             ),
           ),
-          h('h2', { class: 'section-title' }, es.create.preview),
+          h('h2', { class: 'section-title' }, t.create.preview),
           sheetHost,
           problemList,
           h('div', { class: 'actions' }, tryBtn, downloadBtn, copyBtn),
           linkBox,
-          location.protocol === 'file:' && h('p', { class: 'note' }, 'ℹ ', es.create.fileProtocolNote),
-          h('p', { class: 'note' }, es.create.obfuscationNote),
+          location.protocol === 'file:' && h('p', { class: 'note' }, 'ℹ ', t.create.fileProtocolNote),
+          h('p', { class: 'note' }, t.create.obfuscationNote),
         ),
       ),
     ),

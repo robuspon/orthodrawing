@@ -5,7 +5,7 @@
 import type { Piece } from '../core/piece';
 import { type SegKey, segEndpoints } from '../core/segments';
 import type { ViewKind, Views } from '../core/views';
-import { es } from '../i18n/es';
+import { t } from '../i18n';
 import { svg } from './dom';
 
 /** Separation (units) between views in the layout. */
@@ -53,7 +53,7 @@ export function renderViewsSheet(piece: Piece, views: Views, opts: SheetOptions)
     for (let u = -1; u <= lay.width + 1; u++) dots.append(svg('circle', { cx: tx(u), cy: ty(v), r: S * 0.04 }));
   root.append(dots);
 
-  const labelFor: Record<ViewKind, string> = { front: es.views.front, top: es.views.top, left: es.views.left };
+  const labelFor: Record<ViewKind, string> = { front: t.views.front, top: t.views.top, left: t.views.left };
   const order: ViewKind[] = ['front', 'top', 'left'];
   const titles: string[] = [];
   for (const kind of order) {

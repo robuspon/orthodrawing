@@ -1,6 +1,6 @@
 /** Glue between exercise screens and the PDF builder: asks for the name, captures the piece, saves the file. */
 import type { Exercise } from '../core/share/exercise';
-import { es } from '../i18n/es';
+import { t } from '../i18n';
 import type { SummaryItem } from './gradeResults';
 import { type PdfCompareRow, type PdfSheet, buildToPiecePdf, buildToViewsPdf, pdfFileName } from './pdf';
 import { askStudentInfo } from './studentDialog';
@@ -28,12 +28,12 @@ export async function exportPdf(r: PdfRequest): Promise<void> {
       isoImage: { url: r.capture(), width: 900, height: 700 },
       summary: r.summary,
       // In the PDF missing lines are always drawn: drop the on-screen hint.
-      messages: r.messages.filter((m) => m !== es.grade.missingHint),
+      messages: r.messages.filter((m) => m !== t.grade.missingHint),
     };
     const doc = r.content.kind === 'sheet' ? buildToViewsPdf(common, r.content.sheet) : buildToPiecePdf(common, r.content.rows);
     doc.save(pdfFileName(r.exercise.title, who.name));
   } catch (err) {
     console.error('PDF export failed', err);
-    window.alert(es.pdf.error);
+    window.alert(t.pdf.error);
   }
 }

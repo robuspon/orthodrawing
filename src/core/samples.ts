@@ -3,8 +3,12 @@ import { type Cell, pieceFrom } from './piece';
 import { Shape, type SolidShapeId } from './shapes';
 import type { Exercise } from './share/exercise';
 
+export type SampleKey = 'step' | 'lColumn' | 'ramp' | 'hut' | 'support';
+
 export interface Sample {
-  level: string;
+  level: number;
+  /** Key of the translated title (the UI shows that one); exercise.title is the Spanish one. */
+  key: SampleKey;
   exercise: Exercise;
 }
 
@@ -22,7 +26,8 @@ const without = (cells: C[], ...holes: Cell[]) =>
 
 export const SAMPLES: Sample[] = [
   {
-    level: 'Nivel 1',
+    level: 1,
+    key: 'step',
     exercise: {
       title: 'Escalón',
       mode: 'toViews',
@@ -31,7 +36,8 @@ export const SAMPLES: Sample[] = [
     },
   },
   {
-    level: 'Nivel 2',
+    level: 2,
+    key: 'lColumn',
     exercise: {
       title: 'Pieza en L con columna',
       mode: 'toPiece',
@@ -40,7 +46,8 @@ export const SAMPLES: Sample[] = [
     },
   },
   {
-    level: 'Nivel 3',
+    level: 3,
+    key: 'ramp',
     exercise: {
       title: 'Rampa',
       mode: 'toViews',
@@ -49,7 +56,8 @@ export const SAMPLES: Sample[] = [
     },
   },
   {
-    level: 'Nivel 4',
+    level: 4,
+    key: 'hut',
     exercise: {
       title: 'Caseta con tejado',
       mode: 'toPiece',
@@ -62,7 +70,8 @@ export const SAMPLES: Sample[] = [
     },
   },
   {
-    level: 'Nivel 5',
+    level: 5,
+    key: 'support',
     exercise: {
       title: 'Soporte con hueco y rampas',
       mode: 'toViews',

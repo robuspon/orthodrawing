@@ -1,9 +1,10 @@
 import { SAMPLES } from '../core/samples';
 import type { Exercise } from '../core/share/exercise';
-import { es } from '../i18n/es';
+import { t } from '../i18n';
 import { h } from './dom';
 
-export function samplesList(open: (ex: Exercise) => void): HTMLElement {
+/** Opens a sample through a function, so its title follows the language when the screen is rebuilt. */
+export function samplesList(open: (ex: () => Exercise) => void): HTMLElement {
   return h(
     'ul',
     { class: 'sample-list' },
@@ -13,10 +14,10 @@ export function samplesList(open: (ex: Exercise) => void): HTMLElement {
         {},
         h(
           'button',
-          { class: 'sample', type: 'button', onclick: () => open(s.exercise) },
-          h('span', { class: 'sample-level' }, s.level),
-          h('span', { class: 'sample-title' }, s.exercise.title),
-          h('span', { class: 'badge-inline' }, s.exercise.mode === 'toViews' ? es.exercise.modeToViews : es.exercise.modeToPiece),
+          { class: 'sample', type: 'button', onclick: () => open(() => ({ ...s.exercise, title: t.samples.titles[s.key] })) },
+          h('span', { class: 'sample-level' }, t.samples.level(s.level)),
+          h('span', { class: 'sample-title' }, t.samples.titles[s.key]),
+          h('span', { class: 'badge-inline' }, s.exercise.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece),
         ),
       ),
     ),

@@ -2,7 +2,7 @@
 import type { ToViewsGrade } from '../core/grading/gradeToViews';
 import { type SegKey, segEndpoints } from '../core/segments';
 import { VIEW_KINDS } from '../core/views';
-import { es } from '../i18n/es';
+import { t } from '../i18n';
 import { h, svg } from './dom';
 
 export interface SummaryItem {
@@ -21,7 +21,7 @@ export function summaryChips(items: SummaryItem[]): HTMLElement {
         { class: `chip ${it.ok ? 'chip-ok' : 'chip-bad'}` },
         h('span', { class: 'chip-icon', 'aria-hidden': 'true' }, it.ok ? '✔' : '✘'),
         h('span', {}, it.label),
-        h('span', { class: 'sr-only' }, `: ${it.ok ? es.grade.ok : es.grade.wrong}`),
+        h('span', { class: 'sr-only' }, `: ${it.ok ? t.grade.ok : t.grade.wrong}`),
       ),
     ),
   );
@@ -72,28 +72,28 @@ export function legend(opts: { missingHidden?: boolean; wrongStyle?: boolean } =
   return h(
     'div',
     { class: 'legend' },
-    item('extra', es.grade.legendExtra),
-    opts.wrongStyle && item('wrong', es.grade.legendWrongStyle),
-    item('missing', es.grade.legendMissing),
-    opts.missingHidden && item('missingHidden', es.grade.legendMissingHidden),
+    item('extra', t.grade.legendExtra),
+    opts.wrongStyle && item('wrong', t.grade.legendWrongStyle),
+    item('missing', t.grade.legendMissing),
+    opts.missingHidden && item('missingHidden', t.grade.legendMissingHidden),
   );
 }
 
 /** Feedback messages for the "3D to views" exercise. */
 export function toViewsMessages(g: ToViewsGrade): string[] {
-  if (g.allCorrect) return [es.grade.congrats];
+  if (g.allCorrect) return [t.grade.congrats];
   const msgs: string[] = [];
   let anyMissing = false;
   for (const kind of VIEW_KINDS) {
     const v = g.views[kind];
     if (!v.found) {
-      msgs.push(es.grade.notFound(es.viewsArticle[kind]));
+      msgs.push(t.grade.notFound(t.viewsArticle[kind]));
       continue;
     }
-    if (v.variant === 'right-profile') msgs.push(es.grade.rightProfile);
-    else if (v.variant !== 'plain') msgs.push(es.grade.rotatedPlan);
+    if (v.variant === 'right-profile') msgs.push(t.grade.rightProfile);
+    else if (v.variant !== 'plain') msgs.push(t.grade.rotatedPlan);
     else if (!v.correct) {
-      msgs.push(es.grade.viewErrors(es.views[kind], {
+      msgs.push(t.grade.viewErrors(t.views[kind], {
         extra: v.extra.length,
         missing: v.missing.length,
         missingHidden: v.missingHidden.length,
@@ -102,18 +102,18 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
     }
     if (v.missing.length || v.missingHidden.length) anyMissing = true;
   }
-  for (const issue of g.placement.issues) msgs.push(es.grade.placementIssues[issue]);
-  if (g.stray.length) msgs.push(es.grade.stray);
-  if (VIEW_KINDS.some((k) => g.views[k].wrongStyle.length)) msgs.push(es.grade.wrongStyleHint);
-  if (VIEW_KINDS.some((k) => g.views[k].hiddenDrawn.length)) msgs.push(es.grade.hiddenDrawn);
-  if (anyMissing) msgs.push(es.grade.missingHint);
+  for (const issue of g.placement.issues) msgs.push(t.grade.placementIssues[issue]);
+  if (g.stray.length) msgs.push(t.grade.stray);
+  if (VIEW_KINDS.some((k) => g.views[k].wrongStyle.length)) msgs.push(t.grade.wrongStyleHint);
+  if (VIEW_KINDS.some((k) => g.views[k].hiddenDrawn.length)) msgs.push(t.grade.hiddenDrawn);
+  if (anyMissing) msgs.push(t.grade.missingHint);
   return msgs;
 }
 
 export function toViewsSummary(g: ToViewsGrade): SummaryItem[] {
   return [
-    ...VIEW_KINDS.map((k) => ({ label: es.views[k], ok: g.views[k].correct })),
-    { label: es.grade.placement, ok: g.placement.ok },
+    ...VIEW_KINDS.map((k) => ({ label: t.views[k], ok: g.views[k].correct })),
+    { label: t.grade.placement, ok: g.placement.ok },
   ];
 }
 

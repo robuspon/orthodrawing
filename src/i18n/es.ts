@@ -1,4 +1,4 @@
-/** All user-facing text (Spanish, Spain). */
+/** All user-facing text (Spanish, Spain). The other languages follow this shape. */
 export const es = {
   appTitle: 'Vistas: alzado, planta y perfil',
   appSubtitle: 'Practica las vistas diédricas en el sistema europeo',
@@ -18,6 +18,8 @@ export const es = {
     backToEditor: 'Volver al editor',
     undo: 'Deshacer',
     redo: 'Rehacer',
+    language: 'Idioma',
+    languageChangeConfirm: 'Al cambiar de idioma se perderá lo que has hecho en este ejercicio. ¿Continuar?',
   },
   editor: {
     cube: 'Cubo',
@@ -210,6 +212,16 @@ export const es = {
     hiddenGraded: 'Se corrigen las aristas ocultas',
     error: 'No se ha podido crear el PDF.',
   },
+  samples: {
+    level: (n: number) => `Nivel ${n}`,
+    titles: {
+      step: 'Escalón',
+      lColumn: 'Pieza en L con columna',
+      ramp: 'Rampa',
+      hut: 'Caseta con tejado',
+      support: 'Soporte con hueco y rampas',
+    },
+  },
   views: {
     front: 'Alzado',
     top: 'Planta',
@@ -221,4 +233,6 @@ export const es = {
     top: 'la planta',
     left: 'el perfil izquierdo',
   },
-} as const;
+};
+
+export type Messages = typeof es;

@@ -209,7 +209,10 @@ export function buildFrontArrow(nx: number, label: string): THREE.Group {
   canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 96px system-ui, sans-serif';
+  // Shrink long labels (other languages) to fit the canvas.
+  let size = 96;
+  do ctx.font = `bold ${size}px system-ui, sans-serif`;
+  while (ctx.measureText(label).width > 490 && (size -= 4) > 40);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(label, 256, 68);

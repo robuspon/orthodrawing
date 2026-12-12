@@ -2,7 +2,7 @@
 import { codeFromLink, decodeExercise, exerciseFromFile } from '../../core/share/codec';
 import type { Exercise } from '../../core/share/exercise';
 import { SAMPLES } from '../../core/samples';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h } from '../dom';
 import { exerciseErrorMessage } from '../exerciseErrors';
 import { samplesList } from '../samplesList';
@@ -15,10 +15,10 @@ export function openScreen(nav: Navigator): Screen {
     error.textContent = exerciseErrorMessage(err);
     error.hidden = false;
   };
-  const back = { label: es.open.title, go: () => nav.goOpen() };
-  const open = (ex: Exercise) => nav.goExercise(ex, back);
+  const back = { label: () => t.open.title, go: () => nav.goOpen() };
+  const open = (ex: Exercise | (() => Exercise)) => nav.goExercise(ex, back);
 
-  const linkInput = h('input', { type: 'text', class: 'text-input', placeholder: es.open.linkPlaceholder, 'aria-label': es.open.fromLink });
+  const linkInput = h('input', { type: 'text', class: 'text-input', placeholder: t.open.linkPlaceholder, 'aria-label': t.open.fromLink });
   const openLink = async () => {
     error.hidden = true;
     try {
@@ -31,7 +31,7 @@ export function openScreen(nav: Navigator): Screen {
     if (e.key === 'Enter') void openLink();
   });
 
-  const fileInput = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': es.open.fromFile });
+  const fileInput = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': t.open.fromFile });
   fileInput.addEventListener('change', async () => {
     error.hidden = true;
     const file = fileInput.files?.[0];
@@ -46,7 +46,7 @@ export function openScreen(nav: Navigator): Screen {
   });
 
   const samples = SAMPLES.length
-    ? h('section', { class: 'open-section' }, h('h2', {}, es.open.samples), samplesList(open))
+    ? h('section', { class: 'open-section' }, h('h2', {}, t.open.samples), samplesList(open))
     : null;
 
   const element = h(
@@ -55,8 +55,8 @@ export function openScreen(nav: Navigator): Screen {
     h(
       'header',
       { class: 'topbar' },
-      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
-      h('h1', {}, es.open.title),
+      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, h('span', { class: 'back-arrow', 'aria-hidden': 'true' }, '←'), ' ', t.common.back),
+      h('h1', {}, t.open.title),
     ),
     h(
       'main',
@@ -65,10 +65,10 @@ export function openScreen(nav: Navigator): Screen {
       h(
         'section',
         { class: 'open-section' },
-        h('h2', {}, es.open.fromLink),
-        h('div', { class: 'row' }, linkInput, h('button', { class: 'tool primary', type: 'button', onclick: () => void openLink() }, es.open.open)),
+        h('h2', {}, t.open.fromLink),
+        h('div', { class: 'row' }, linkInput, h('button', { class: 'tool primary', type: 'button', onclick: () => void openLink() }, t.open.open)),
       ),
-      h('section', { class: 'open-section' }, h('h2', {}, es.open.fromFile), h('p', { class: 'note' }, es.open.fileHint), fileInput),
+      h('section', { class: 'open-section' }, h('h2', {}, t.open.fromFile), h('p', { class: 'note' }, t.open.fileHint), fileInput),
       samples,
     ),
   );

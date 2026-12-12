@@ -1,7 +1,7 @@
 /** Grid size selectors (x, y, z), shared by free practice and exercise creation. */
 import { resizePiece } from '../core/editRules';
 import { type Piece, MAX_SIZE, MIN_SIZE, createPiece } from '../core/piece';
-import { es } from '../i18n/es';
+import { t } from '../i18n';
 import { h } from './dom';
 
 export function gridSizeFields(getPiece: () => Piece, setPiece: (p: Piece) => void): HTMLElement {
@@ -15,7 +15,7 @@ export function gridSizeFields(getPiece: () => Piece, setPiece: (p: Piece) => vo
       const dims: [number, number, number] = [cur.nx, cur.ny, cur.nz];
       dims[axis] = Number(sel.value);
       const { piece: next, dropped } = resizePiece(cur, dims[0], dims[1], dims[2], createPiece);
-      if (dropped > 0 && !window.confirm(es.practice.resizeConfirm(dropped))) {
+      if (dropped > 0 && !window.confirm(t.practice.resizeConfirm(dropped))) {
         sel.value = String([cur.nx, cur.ny, cur.nz][axis]);
         return;
       }
@@ -25,10 +25,10 @@ export function gridSizeFields(getPiece: () => Piece, setPiece: (p: Piece) => vo
   };
   return h(
     'div',
-    { class: 'size-fields', role: 'group', 'aria-label': es.practice.gridSize },
-    h('span', { class: 'tool-label' }, es.practice.gridSize),
-    field(es.practice.width, 0),
-    field(es.practice.depth, 1),
-    field(es.practice.height, 2),
+    { class: 'size-fields', role: 'group', 'aria-label': t.practice.gridSize },
+    h('span', { class: 'tool-label' }, t.practice.gridSize),
+    field(t.practice.width, 0),
+    field(t.practice.depth, 1),
+    field(t.practice.height, 2),
   );
 }

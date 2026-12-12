@@ -3,7 +3,7 @@ import { type ToPieceGrade, gradeToPiece, targetViews } from '../../core/grading
 import { countFilled, createPiece, isConnected } from '../../core/piece';
 import type { Exercise } from '../../core/share/exercise';
 import { VIEW_KINDS, computeViews } from '../../core/views';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { compareViewSvg, legend, plainViewSvg, summaryChips } from '../gradeResults';
@@ -41,9 +41,9 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   const missingToggle = h('input', { type: 'checkbox', disabled: true });
   missingToggle.addEventListener('change', () => render());
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
-  const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', es.grade.check);
+  const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', t.grade.check);
   const results = h('div', { class: 'to-piece-results' });
-  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: es.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', es.pdf.download);
+  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: t.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', t.pdf.download);
   let lastMessages: string[] = [];
 
   async function pdf(): Promise<void> {
@@ -52,13 +52,13 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     await exportPdf({
       exercise: ex,
       corrections,
-      summary: VIEW_KINDS.map((k) => ({ label: es.views[k], ok: !g.empty && g.views[k].correct })),
+      summary: VIEW_KINDS.map((k) => ({ label: t.views[k], ok: !g.empty && g.views[k].correct })),
       messages: lastMessages,
       capture: () => editor.captureIso(900, 700),
       content: {
         kind: 'compare',
         rows: VIEW_KINDS.map((k) => ({
-          label: es.views[k],
+          label: t.views[k],
           ok: !g.empty && g.views[k].correct,
           target: targets[k].visible,
           student: g.views[k].student,
@@ -79,27 +79,27 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   }
 
   function render(): void {
-    counter.textContent = corrections ? es.grade.corrections(corrections) : '';
+    counter.textContent = corrections ? t.grade.corrections(corrections) : '';
     pdfBtn.disabled = !grade || stale;
-    pdfBtn.title = pdfBtn.disabled ? es.pdf.needCheck : '';
+    pdfBtn.title = pdfBtn.disabled ? t.pdf.needCheck : '';
     if (!grade) return;
     if (stale) {
-      results.replaceChildren(h('p', { class: 'stale' }, es.toPiece.stale));
+      results.replaceChildren(h('p', { class: 'stale' }, t.toPiece.stale));
       return;
     }
     const g = grade;
     const msgs: string[] = [];
-    if (g.empty) msgs.push(es.toPiece.empty);
-    else if (g.allCorrect) msgs.push(es.toPiece.congrats);
+    if (g.empty) msgs.push(t.toPiece.empty);
+    else if (g.allCorrect) msgs.push(t.toPiece.congrats);
     else {
       for (const k of VIEW_KINDS) {
         const v = g.views[k];
-        if (!v.correct) msgs.push(es.grade.viewErrors(es.views[k], { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
+        if (!v.correct) msgs.push(t.grade.viewErrors(t.views[k], { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
       }
-      if (VIEW_KINDS.some((k) => g.views[k].missing.length)) msgs.push(es.grade.missingHint);
+      if (VIEW_KINDS.some((k) => g.views[k].missing.length)) msgs.push(t.grade.missingHint);
     }
     const piece = editor.getPiece();
-    if (!g.empty && !isConnected(piece)) msgs.push(es.practice.disconnected);
+    if (!g.empty && !isConnected(piece)) msgs.push(t.practice.disconnected);
     lastMessages = msgs;
 
     const rows = g.empty
@@ -109,13 +109,13 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
           return h(
             'div',
             { class: 'compare-row' },
-            h('div', { class: 'compare-title' }, summaryChips([{ label: es.views[k], ok: v.correct }])),
-            h('figure', {}, plainViewSvg(targets[k].visible, `${es.views[k]}: ${es.toPiece.target}`), h('figcaption', {}, es.toPiece.target)),
+            h('div', { class: 'compare-title' }, summaryChips([{ label: t.views[k], ok: v.correct }])),
+            h('figure', {}, plainViewSvg(targets[k].visible, `${t.views[k]}: ${t.toPiece.target}`), h('figcaption', {}, t.toPiece.target)),
             h(
               'figure',
               {},
-              compareViewSvg(targets[k].visible, v.student, v.extra, v.missing, missingToggle.checked, `${es.views[k]}: ${es.toPiece.yours}`),
-              h('figcaption', {}, es.toPiece.yours),
+              compareViewSvg(targets[k].visible, v.student, v.extra, v.missing, missingToggle.checked, `${t.views[k]}: ${t.toPiece.yours}`),
+              h('figcaption', {}, t.toPiece.yours),
             ),
           );
         });
@@ -123,7 +123,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
       h(
         'div',
         { class: `results ${g.allCorrect ? 'results-ok' : ''}`, role: 'status' },
-        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: es.views[k], ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend()),
+        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: t.views[k], ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend()),
         h('ul', { class: 'messages' }, ...msgs.map((m) => h('li', {}, m))),
       ),
       ...rows,
@@ -133,19 +133,19 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   const element = h(
     'div',
     { class: 'screen to-piece' },
-    exerciseHeader(ex, back, es.toPiece.instructions, isDirty),
+    exerciseHeader(ex, back, t.toPiece.instructions, isDirty),
     h(
       'div',
       { class: 'split' },
-      h('section', { class: 'pane pane-3d', 'aria-label': es.toPiece.build }, editor.element),
+      h('section', { class: 'pane pane-3d', 'aria-label': t.toPiece.build }, editor.element),
       h(
         'section',
         { class: 'pane pane-views' },
         h(
           'div',
           { class: 'pane-header' },
-          h('h2', {}, es.toPiece.targetViews),
-          h('div', { class: 'tool-group' }, counter, h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing), checkBtn, pdfBtn),
+          h('h2', {}, t.toPiece.targetViews),
+          h('div', { class: 'tool-group' }, counter, h('label', { class: 'check' }, missingToggle, ' ', t.grade.showMissing), checkBtn, pdfBtn),
         ),
         h(
           'div',
@@ -159,6 +159,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
 
   return {
     element,
+    isDirty,
     dispose: () => {
       unguard();
       editor.dispose();

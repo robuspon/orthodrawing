@@ -1,7 +1,9 @@
 import { HASH_PREFIX, decodeExercise } from '../core/share/codec';
 import type { Exercise } from '../core/share/exercise';
-import { es } from '../i18n/es';
+import { type LangCode, initialLanguage, setLanguage, t } from '../i18n';
+import { h } from './dom';
 import { exerciseErrorMessage } from './exerciseErrors';
+import { languagePicker } from './langPicker';
 import { createScreen } from './screens/create';
 import { homeScreen } from './screens/home';
 import { openScreen } from './screens/open';
@@ -11,12 +13,33 @@ import { toPieceScreen } from './screens/toPiece';
 import { toViewsScreen } from './screens/toViews';
 
 export function startApp(root: HTMLElement): void {
+  setLanguage(initialLanguage());
   let current: Screen | null = null;
-  const show = (make: () => Screen) => {
+  let currentMake: (() => Screen) | null = null;
+  const show = (make: () => Screen, keepScroll = false) => {
+    const scroll = window.scrollY;
     current?.dispose();
     current = make();
+    currentMake = make;
+    addLanguagePicker(current.element);
     root.replaceChildren(current.element);
-    window.scrollTo(0, 0);
+    window.scrollTo(0, keepScroll ? scroll : 0);
+  };
+
+  /** Rebuilds the current screen in the new language (asking first if work would be lost). */
+  const changeLanguage = (code: LangCode) => {
+    if (current?.isDirty?.() && !window.confirm(t.common.languageChangeConfirm)) return;
+    setLanguage(code, true);
+    if (currentMake) show(currentMake, true);
+    root.querySelector<HTMLElement>('.lang-button')?.focus();
+  };
+
+  /** At the end of the screen's top bar, or in the top corner of the home page. */
+  const addLanguagePicker = (el: HTMLElement) => {
+    const picker = languagePicker(changeLanguage);
+    const bar = el.querySelector('header.topbar');
+    if (bar) bar.append(picker);
+    else el.prepend(h('div', { class: 'lang-corner' }, picker));
   };
   /** Removes the exercise from the address bar when leaving it. */
   const clearHash = () => {
@@ -40,9 +63,12 @@ export function startApp(root: HTMLElement): void {
       clearHash();
       show(() => openScreen(nav));
     },
-    goExercise: (ex: Exercise, back?: BackTarget) => {
-      const b = back ?? { label: es.common.back, go: () => nav.goHome() };
-      show(() => (ex.mode === 'toViews' ? toViewsScreen(ex, b) : toPieceScreen(ex, b)));
+    goExercise: (exercise: Exercise | (() => Exercise), back?: BackTarget) => {
+      const b = back ?? { label: () => t.common.back, go: () => nav.goHome() };
+      show(() => {
+        const ex = typeof exercise === 'function' ? exercise() : exercise;
+        return ex.mode === 'toViews' ? toViewsScreen(ex, b) : toPieceScreen(ex, b);
+      });
     },
   };
 
@@ -54,7 +80,7 @@ export function startApp(root: HTMLElement): void {
       nav.goExercise(ex);
     } catch (err) {
       console.warn('Could not open exercise from link', err);
-      nav.goHome(`${es.home.linkError} ${exerciseErrorMessage(err)}`);
+      nav.goHome(`${t.home.linkError} ${exerciseErrorMessage(err)}`);
     }
     return true;
   };

@@ -26,7 +26,7 @@ import { findBlocks } from '../../core/grading/blocks';
 import { MIN_GAP } from '../../core/grading/placement';
 import { History } from '../../core/history';
 import type { Node2, SegKey } from '../../core/segments';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h, isTyping, svg } from '../dom';
 import { Toast } from '../toast';
 import { appendSegments } from '../viewSheet';
@@ -74,7 +74,7 @@ export class Sheet2D {
       viewBox: `0 0 ${(W + 2 * MARGIN) * S} ${(H + 2 * MARGIN) * S}`,
       class: 'drawing-sheet',
       role: 'application',
-      'aria-label': es.sheet.label,
+      'aria-label': t.sheet.label,
     });
     this.guidesLayer = svg('g', { class: 'guides', 'aria-hidden': 'true' });
     const dots = svg('g', { class: 'dots' });
@@ -86,16 +86,16 @@ export class Sheet2D {
     this.previewLayer = svg('g', { class: 'preview' });
     this.root.append(this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.overlayLayer, this.previewLayer);
 
-    this.undoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.undo} (Ctrl+Z)`, 'aria-label': es.common.undo, onclick: () => this.undo() }, '↶');
-    this.redoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.redo} (Ctrl+Y)`, 'aria-label': es.common.redo, onclick: () => this.redo() }, '↷');
-    const clearBtn = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clearAll() }, es.sheet.clearAll);
+    this.undoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.undo} (Ctrl+Z)`, 'aria-label': t.common.undo, onclick: () => this.undo() }, '↶');
+    this.redoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.redo} (Ctrl+Y)`, 'aria-label': t.common.redo, onclick: () => this.redo() }, '↷');
+    const clearBtn = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clearAll() }, t.sheet.clearAll);
     const lineIcon = (dashed: boolean) => {
       const icon = svg('svg', { class: 'line-icon', viewBox: '0 0 24 8', width: 24, height: 8, 'aria-hidden': 'true' });
       icon.append(svg('line', { x1: 2, y1: 4, x2: 22, y2: 4, ...(dashed ? { 'stroke-dasharray': '5 4' } : {}) }));
       return icon;
     };
-    this.solidBtn = h('button', { class: 'tool seg-btn', type: 'button', title: es.sheet.solidTitle, onclick: () => this.setDashed(false) }, lineIcon(false), es.sheet.solid);
-    this.dashedBtn = h('button', { class: 'tool seg-btn', type: 'button', title: es.sheet.dashedTitle, onclick: () => this.setDashed(true) }, lineIcon(true), es.sheet.dashed);
+    this.solidBtn = h('button', { class: 'tool seg-btn', type: 'button', title: t.sheet.solidTitle, onclick: () => this.setDashed(false) }, lineIcon(false), t.sheet.solid);
+    this.dashedBtn = h('button', { class: 'tool seg-btn', type: 'button', title: t.sheet.dashedTitle, onclick: () => this.setDashed(true) }, lineIcon(true), t.sheet.dashed);
     this.guidesToggle = h('input', { type: 'checkbox', checked: true });
     this.guidesToggle.addEventListener('change', () => this.drawGuides());
     const host = h('div', { class: 'drawing-host' }, this.root);
@@ -109,7 +109,7 @@ export class Sheet2D {
         'div',
         { class: 'toolbar' },
         h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn),
-        h('div', { class: 'tool-group segmented', role: 'group', 'aria-label': es.sheet.lineType }, this.solidBtn, this.dashedBtn),
+        h('div', { class: 'tool-group segmented', role: 'group', 'aria-label': t.sheet.lineType }, this.solidBtn, this.dashedBtn),
         this.toolbarEnd,
       ),
       this.banner,
@@ -117,8 +117,8 @@ export class Sheet2D {
       h(
         'div',
         { class: 'sheet-help' },
-        h('span', {}, es.sheet.help),
-        h('label', { class: 'check guides-check', title: es.sheet.guidesTitle }, this.guidesToggle, ' ', es.sheet.guides),
+        h('span', {}, t.sheet.help),
+        h('label', { class: 'check guides-check', title: t.sheet.guidesTitle }, this.guidesToggle, ' ', t.sheet.guides),
       ),
     );
 
@@ -179,7 +179,7 @@ export class Sheet2D {
 
   private clearAll(): void {
     if (this.locked || this.history.current.strokes.length === 0) return;
-    if (!window.confirm(es.sheet.clearConfirm)) return;
+    if (!window.confirm(t.sheet.clearConfirm)) return;
     this.cancel();
     this.history.push(clearDrawing(this.history.current));
     this.changed();
@@ -316,7 +316,7 @@ export class Sheet2D {
     if (!r.ok) {
       // Clicking the start node again ends the chain.
       if (r.problem === 'zero-length') this.cancel();
-      else this.toast.show(es.sheet.invalidDirection);
+      else this.toast.show(t.sheet.invalidDirection);
       return;
     }
     if (r.changed) this.history.push(r.drawing);

@@ -7,7 +7,7 @@ import { jsPDF } from 'jspdf';
 import { slug } from '../core/share/codec';
 import type { ExerciseMode } from '../core/share/exercise';
 import { type SegKey, segEndpoints } from '../core/segments';
-import { es } from '../i18n/es';
+import { lang, t } from '../i18n';
 import type { Marks, SummaryItem } from './gradeResults';
 
 export interface PdfCommon {
@@ -56,14 +56,109 @@ const GREEN: [number, number, number] = [22, 101, 52];
 const INK: [number, number, number] = [15, 23, 42];
 const MUTED: [number, number, number] = [100, 116, 139];
 
+/** Typographic characters the standard fonts lack, swapped for plain ones. */
+function plainPunctuation(s: string): string {
+  return s.replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...');
+}
+
 /** Standard PDF fonts only cover Latin-1: replace anything else. */
 export function pdfText(s: string): string {
-  return s
-    .replace(/[–—]/g, '-')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/…/g, '...')
-    .replace(/[^\u0000-ÿ]/g, '?');
+  return plainPunctuation(s).replace(/[^\u0000-ÿ]/g, '?');
+}
+
+/** True if the text needs characters beyond Latin-1 (Cyrillic, Arabic, Chinese…). */
+export function needsRaster(s: string): boolean {
+  return /[^\u0000-ÿ]/.test(plainPunctuation(s));
+}
+
+// ---------- text ----------
+// Latin-1 text is written with the standard Helvetica font. Anything else
+// (Russian, Arabic, Chinese, or a name in another script) is drawn on a canvas
+// with the system fonts, which also handle Arabic shaping and right-to-left,
+// and placed as an image. Without a canvas (tests) it falls back to pdfText.
+
+const PT_TO_MM = 25.4 / 72;
+/** Canvas pixels per point of font size (resolution of rasterised text). */
+const RASTER_SCALE = 8;
+
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+function canvasCtx(): CanvasRenderingContext2D | null {
+  if (measureCtx === undefined) {
+    try {
+      measureCtx = document.createElement('canvas').getContext('2d');
+    } catch {
+      measureCtx = null;
+    }
+  }
+  return measureCtx;
+}
+
+function cssFont(doc: jsPDF): string {
+  const bold = doc.getFont().fontStyle === 'bold';
+  return `${bold ? 'bold ' : ''}${doc.getFontSize() * RASTER_SCALE}px system-ui, "Segoe UI", "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif`;
+}
+
+const raster = (s: string) => needsRaster(s) && canvasCtx() !== null;
+
+function textWidth(doc: jsPDF, s: string): number {
+  if (!raster(s)) return doc.getTextWidth(pdfText(s));
+  const ctx = canvasCtx()!;
+  ctx.font = cssFont(doc);
+  return (ctx.measureText(s).width / RASTER_SCALE) * PT_TO_MM;
+}
+
+/** Writes one line with its baseline at y (like doc.text), in the current font, size and colour. */
+function write(doc: jsPDF, s: string, x: number, y: number, align: 'left' | 'center' = 'left'): void {
+  if (!raster(s)) {
+    doc.text(pdfText(s), x, y, { align });
+    return;
+  }
+  const font = cssFont(doc);
+  const m = canvasCtx()!;
+  m.font = font;
+  const metrics = m.measureText(s);
+  const size = doc.getFontSize() * RASTER_SCALE;
+  const ascent = Math.ceil(metrics.fontBoundingBoxAscent || size * 0.95);
+  const descent = Math.ceil(metrics.fontBoundingBoxDescent || size * 0.3);
+  const w = Math.max(1, Math.ceil(metrics.width));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = ascent + descent;
+  const ctx = canvas.getContext('2d')!;
+  ctx.font = font;
+  ctx.fillStyle = doc.getTextColor();
+  const rtl = /[\u0590-\u08ff]/.test(s);
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(s, rtl ? w : 0, ascent);
+  const k = PT_TO_MM / RASTER_SCALE;
+  const wMm = w * k;
+  const left = align === 'center' ? x - wMm / 2 : x;
+  doc.addImage(canvas.toDataURL('image/png'), 'PNG', left, y - ascent * k, wMm, canvas.height * k);
+}
+
+/** Splits text into lines no wider than maxW (by words, or by characters for scripts without spaces). */
+function wrap(doc: jsPDF, s: string, maxW: number): string[] {
+  if (!raster(s)) return doc.splitTextToSize(pdfText(s), maxW) as string[];
+  const tokens = /\s/.test(s) ? s.split(/(\s+)/) : [...s];
+  const lines: string[] = [];
+  let line = '';
+  for (const tok of tokens) {
+    const next = line + tok;
+    if (line.trim() && textWidth(doc, next) > maxW) {
+      lines.push(line.trimEnd());
+      line = tok.trimStart();
+    } else line = next;
+  }
+  if (line.trim()) lines.push(line.trimEnd());
+  return lines;
+}
+
+/** Writes lines with the same spacing jsPDF uses for multi-line text. */
+function writeLines(doc: jsPDF, lines: string[], x: number, y: number): void {
+  const step = doc.getFontSize() * doc.getLineHeightFactor() * PT_TO_MM;
+  lines.forEach((l, i) => write(doc, l, x, y + i * step));
 }
 
 export function pdfFileName(title: string, name: string): string {
@@ -71,7 +166,7 @@ export function pdfFileName(title: string, name: string): string {
 }
 
 function formatDate(d: Date): string {
-  return d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString(lang.locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 /** Vector check mark or cross, for the summary (not colour alone). */
@@ -168,17 +263,17 @@ function drawMarked(doc: jsPDF, f: Frame, drawn: PdfLines, marks: Marks, target?
 function legend(doc: jsPDF, x: number, y: number, opts: { wrongStyle?: boolean; missingHidden?: boolean } = {}): void {
   doc.setFontSize(8.5);
   doc.setTextColor(...MUTED);
-  const items: Array<[keyof Marks, string]> = [['extra', es.pdf.legendExtra]];
-  if (opts.wrongStyle) items.push(['wrongStyle', es.pdf.legendWrongStyle]);
-  items.push(['missing', es.pdf.legendMissing]);
-  if (opts.missingHidden) items.push(['missingHidden', es.pdf.legendMissingHidden]);
+  const items: Array<[keyof Marks, string]> = [['extra', t.pdf.legendExtra]];
+  if (opts.wrongStyle) items.push(['wrongStyle', t.pdf.legendWrongStyle]);
+  items.push(['missing', t.pdf.legendMissing]);
+  if (opts.missingHidden) items.push(['missingHidden', t.pdf.legendMissingHidden]);
   const f: Frame = { x, y: y - 1, unit: 6, hUnits: 0, minX: 0, minY: 0 };
   let cx = x;
   for (const [kind, text] of items) {
     const marks: Marks = { ...NO_MARKS, [kind]: ['0,0,h'] };
     drawMarked(doc, { ...f, x: cx, y: y - 1 }, { solid: [], dashed: [] }, marks);
-    doc.text(pdfText(text), cx + 8, y);
-    cx += 12 + doc.getTextWidth(pdfText(text));
+    write(doc, text, cx + 8, y);
+    cx += 12 + textWidth(doc, text);
   }
 }
 
@@ -187,28 +282,30 @@ function header(doc: jsPDF, c: PdfCommon): number {
   doc.setTextColor(...MUTED);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text(pdfText(es.appTitle), M, M);
+  write(doc, t.appTitle, M, M);
   doc.setTextColor(...INK);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  const titleLines = doc.splitTextToSize(pdfText(c.exerciseTitle), PAGE_W - 2 * M);
-  doc.text(titleLines, M, M + 8);
+  const titleLines = wrap(doc, c.exerciseTitle, PAGE_W - 2 * M);
+  writeLines(doc, titleLines, M, M + 8);
   let y = M + 8 + titleLines.length * 6.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
-  const mode = c.mode === 'toViews' ? es.exercise.modeToViews : es.exercise.modeToPiece;
+  const mode = c.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece;
   const rows: Array<[string, string]> = [
-    [es.pdf.student, c.studentName || '-'],
-    [es.pdf.group, c.group || '-'],
-    [es.pdf.type, mode],
-    [es.pdf.date, formatDate(c.date)],
-    [es.pdf.corrections, String(c.corrections)],
+    [t.pdf.student, c.studentName || '-'],
+    [t.pdf.group, c.group || '-'],
+    [t.pdf.type, mode],
+    [t.pdf.date, formatDate(c.date)],
+    [t.pdf.corrections, String(c.corrections)],
   ];
+  doc.setFont('helvetica', 'bold');
+  const keyW = Math.max(34, ...rows.map(([k]) => textWidth(doc, `${k}:`) + 4));
   for (const [k, v] of rows) {
     doc.setFont('helvetica', 'bold');
-    doc.text(pdfText(`${k}:`), M, y);
+    write(doc, `${k}:`, M, y);
     doc.setFont('helvetica', 'normal');
-    doc.text(pdfText(v), M + 34, y);
+    write(doc, v, M + keyW, y);
     y += 5.2;
   }
   y += 1;
@@ -229,14 +326,14 @@ function header(doc: jsPDF, c: PdfCommon): number {
   let ry = y + 4;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text(pdfText(es.pdf.result), rx, ry);
+  write(doc, t.pdf.result, rx, ry);
   ry += 7;
   doc.setFontSize(10);
   for (const it of c.summary) {
     statusIcon(doc, rx, ry, it.ok);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...(it.ok ? GREEN : RED));
-    doc.text(pdfText(`${it.label}: ${it.ok ? es.grade.ok : es.grade.wrong}`), rx + 5, ry);
+    write(doc, `${it.label}: ${it.ok ? t.grade.ok : t.grade.wrong}`, rx + 5, ry);
     ry += 6;
   }
   doc.setTextColor(...INK);
@@ -244,8 +341,8 @@ function header(doc: jsPDF, c: PdfCommon): number {
   doc.setFontSize(9);
   ry += 1;
   for (const m of c.messages) {
-    const lines = doc.splitTextToSize(pdfText(`- ${m}`), rw);
-    doc.text(lines, rx, ry);
+    const lines = wrap(doc, `- ${m}`, rw);
+    writeLines(doc, lines, rx, ry);
     ry += lines.length * 4 + 1;
   }
   return Math.max(y + imgH, ry) + 8;
@@ -255,7 +352,7 @@ function sectionTitle(doc: jsPDF, text: string, y: number): void {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(...INK);
-  doc.text(pdfText(text), M, y);
+  write(doc, text, M, y);
 }
 
 /** Fits a w×h (units) drawing in a box, centred horizontally. */
@@ -267,7 +364,7 @@ function fit(x: number, y: number, boxW: number, boxH: number, w: number, h: num
 export function buildToViewsPdf(c: PdfCommon, sheet: PdfSheet): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   let y = header(doc, c);
-  sectionTitle(doc, sheet.gradeHidden ? `${es.pdf.drawing} · ${es.pdf.hiddenGraded}` : es.pdf.drawing, y);
+  sectionTitle(doc, sheet.gradeHidden ? `${t.pdf.drawing} · ${t.pdf.hiddenGraded}` : t.pdf.drawing, y);
   y += 4;
   const bottom = PAGE_H - M - 8;
   const pos = fit(M, y, PAGE_W - 2 * M, bottom - y, sheet.width, sheet.height);
@@ -290,7 +387,7 @@ function bounds(segs: SegKey[]): { minX: number; minY: number; maxX: number; max
 export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
   let y = header(doc, c);
-  sectionTitle(doc, es.pdf.compare, y);
+  sectionTitle(doc, t.pdf.compare, y);
   y += 3;
   const bottom = PAGE_H - M - 8;
   const rowH = (bottom - y) / rows.length;
@@ -305,12 +402,12 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
     statusIcon(doc, M, y + 5, r.ok);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(...(r.ok ? GREEN : RED));
-    doc.text(pdfText(`${r.label}: ${r.ok ? es.grade.ok : es.grade.wrong}`), M + 5, y + 5);
+    write(doc, `${r.label}: ${r.ok ? t.grade.ok : t.grade.wrong}`, M + 5, y + 5);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(...MUTED);
-    doc.text(pdfText(es.toPiece.target), M + colW / 2, y + 10, { align: 'center' });
-    doc.text(pdfText(es.toPiece.yours), M + colW + 10 + colW / 2, y + 10, { align: 'center' });
+    write(doc, t.toPiece.target, M + colW / 2, y + 10, 'center');
+    write(doc, t.toPiece.yours, M + colW + 10 + colW / 2, y + 10, 'center');
     const boxY = y + 13;
     const boxH = rowH - 17;
     for (const [col, segsBg, segsFg, extra, missing] of [

@@ -11,7 +11,7 @@ import { adjacentCell, faceAcceptsPlacement, placeShape, placementProblem, remov
 import { History } from '../../core/history';
 import { type Cell, type Piece, clonePiece, countFilled, createPiece } from '../../core/piece';
 import { type AxisDir, type SolidShapeId, Shape, WEDGES, rotateWedge } from '../../core/shapes';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h, isTyping } from '../dom';
 import { Toast } from '../toast';
 import {
@@ -42,12 +42,16 @@ const HOME_DIR = new THREE.Vector3(-1, -1.15, 0.95).normalize();
 
 const CLICK_TOLERANCE_PX = 5;
 
-const PROBLEM_TEXT: Record<PlacementProblem, string> = {
-  'out-of-bounds': es.editor.outOfBounds,
-  occupied: es.editor.occupied,
-  'on-wedge': es.editor.onWedge,
-  'wedge-under-object': es.editor.wedgeUnderObject,
-};
+/** Read at call time, so it follows the active language. */
+function problemText(problem: PlacementProblem): string {
+  const texts: Record<PlacementProblem, string> = {
+    'out-of-bounds': t.editor.outOfBounds,
+    occupied: t.editor.occupied,
+    'on-wedge': t.editor.onWedge,
+    'wedge-under-object': t.editor.wedgeUnderObject,
+  };
+  return texts[problem];
+}
 
 type HoverTarget =
   | { kind: 'none' }
@@ -88,6 +92,8 @@ export class Editor3D {
   private animFrame = 0;
   /** True while the intro swing runs: it does not count as leaving the initial view. */
   private swinging = false;
+  /** True while captureIso renders: the capture is the initial view even though it zooms in a little. */
+  private capturing = false;
   /** Whether the camera is away from the initial view (then the front arrow is grey and clickable). */
   private away = false;
   private arrowHover = false;
@@ -108,20 +114,20 @@ export class Editor3D {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(0xf8fafc);
     const canvas = this.renderer.domElement;
-    canvas.setAttribute('aria-label', opts.editable ? es.editor.canvasLabel : es.editor.viewerLabel);
+    canvas.setAttribute('aria-label', opts.editable ? t.editor.canvasLabel : t.editor.viewerLabel);
     canvas.setAttribute('role', 'img');
     this.resetBtn = h(
       'button',
-      { class: 'reset-view', type: 'button', hidden: true, title: es.editor.resetViewTitle, onclick: () => this.resetView() },
+      { class: 'reset-view', type: 'button', hidden: true, title: t.editor.resetViewTitle, onclick: () => this.resetView() },
       '⟲ ',
-      es.editor.resetView,
+      t.editor.resetView,
     );
     this.viewport.append(canvas, this.resetBtn);
-    if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, es.editor.help));
+    if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, t.editor.help));
     else {
       this.element.classList.add('viewer');
       this.viewport.append(
-        h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', es.editor.orbitHint),
+        h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', t.editor.orbitHint),
       );
     }
     this.toast = new Toast(this.viewport);
@@ -205,7 +211,7 @@ export class Editor3D {
   clear(): void {
     const p = this.history.current;
     if (countFilled(p) === 0) return;
-    if (!window.confirm(es.editor.clearConfirm)) return;
+    if (!window.confirm(t.editor.clearConfirm)) return;
     this.history.push(createPiece(p.nx, p.ny, p.nz));
     this.afterChange();
   }
@@ -237,7 +243,9 @@ export class Editor3D {
     this.setHomeView();
     this.camera.zoom = 1.25;
     this.updateFrustum(width / height);
+    this.capturing = true;
     this.renderNow();
+    this.capturing = false;
     const url = this.renderer.domElement.toDataURL('image/jpeg', 0.9);
     this.renderer.setSize(size.x, size.y, false);
     this.camera.position.copy(saved.pos);
@@ -343,7 +351,7 @@ export class Editor3D {
     this.floorGroup.add(floor.group);
     this.container = this.opts.container ? buildContainer(p.nx, p.ny, p.nz) : null;
     if (this.container) this.floorGroup.add(this.container);
-    this.arrowGroup.add(buildFrontArrow(p.nx, es.editor.frontLabel));
+    this.arrowGroup.add(buildFrontArrow(p.nx, t.editor.frontLabel));
     this.arrowHover = false;
     setFrontArrowState(this.arrowGroup, this.away ? 'away' : 'home');
   }
@@ -405,6 +413,7 @@ export class Editor3D {
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     const away =
       !this.swinging &&
+      !this.capturing &&
       (dir.angleTo(HOME_DIR) > 0.01 ||
         this.controls.target.distanceTo(homeTarget(p)) > 0.01 ||
         Math.abs(this.camera.zoom - 1) > 0.01);
@@ -419,7 +428,7 @@ export class Editor3D {
     if (on === this.arrowHover) return;
     this.arrowHover = on;
     const canvas = this.renderer.domElement;
-    canvas.title = on ? es.editor.arrowResetTitle : '';
+    canvas.title = on ? t.editor.arrowResetTitle : '';
     canvas.classList.toggle('arrow-hover', on);
     setFrontArrowState(this.arrowGroup, this.away ? (on ? 'hover' : 'away') : 'home');
     this.requestRender();
@@ -498,7 +507,7 @@ export class Editor3D {
     } else {
       const data = hit.object.userData as CellUserData;
       const dir = axisDirOf(hit.face?.normal);
-      if (!dir || !faceAcceptsPlacement(data.shape, dir)) return { kind: 'blocked', message: es.editor.partialFace };
+      if (!dir || !faceAcceptsPlacement(data.shape, dir)) return { kind: 'blocked', message: t.editor.partialFace };
       cell = adjacentCell(data.cell, dir);
     }
     return { kind: 'place', cell, problem: placementProblem(p, cell, this.selectedShape()) };
@@ -560,12 +569,12 @@ export class Editor3D {
   };
 
   private handleAdd(e: PointerEvent): void {
-    const t = this.hoverTarget(this.pick(e));
+    const target = this.hoverTarget(this.pick(e));
     // A click on empty space next to the piece usually means trying to place in the air.
-    if (t.kind === 'none') return void (countFilled(this.history.current) > 0 && this.toast.show(es.editor.airHint));
-    if (t.kind === 'blocked') return this.toast.show(t.message);
-    if (t.problem) return this.toast.show(PROBLEM_TEXT[t.problem]);
-    const next = placeShape(this.history.current, t.cell, this.selectedShape());
+    if (target.kind === 'none') return void (countFilled(this.history.current) > 0 && this.toast.show(t.editor.airHint));
+    if (target.kind === 'blocked') return this.toast.show(target.message);
+    if (target.problem) return this.toast.show(problemText(target.problem));
+    const next = placeShape(this.history.current, target.cell, this.selectedShape());
     if (!next) return;
     this.history.push(next);
     this.afterChange();
@@ -613,33 +622,33 @@ export class Editor3D {
 
   private buildToolbar(): HTMLElement {
     const r = this.toolbarRefs;
-    r.cube = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('cube') }, shapeIcon('cube'), es.editor.cube);
-    r.wedge = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('wedge') }, shapeIcon('wedge'), es.editor.wedge);
+    r.cube = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('cube') }, shapeIcon('cube'), t.editor.cube);
+    r.wedge = h('button', { class: 'tool', type: 'button', onclick: () => this.selectKind('wedge') }, shapeIcon('wedge'), t.editor.wedge);
     const orientLabels: Record<number, [string, string]> = {
-      [Shape.WedgeXPos]: ['→', es.editor.orientRight],
-      [Shape.WedgeXNeg]: ['←', es.editor.orientLeft],
-      [Shape.WedgeYPos]: ['↑', es.editor.orientBack],
-      [Shape.WedgeYNeg]: ['↓', es.editor.orientFront],
+      [Shape.WedgeXPos]: ['→', t.editor.orientRight],
+      [Shape.WedgeXNeg]: ['←', t.editor.orientLeft],
+      [Shape.WedgeYPos]: ['↑', t.editor.orientBack],
+      [Shape.WedgeYNeg]: ['↓', t.editor.orientFront],
     };
-    const orient = h('div', { class: 'orient', role: 'group', 'aria-label': es.editor.orientation });
+    const orient = h('div', { class: 'orient', role: 'group', 'aria-label': t.editor.orientation });
     for (const id of WEDGES) {
       const [arrow, text] = orientLabels[id];
       const b = h(
         'button',
-        { class: 'tool small', type: 'button', title: `${es.editor.orientation} ${text} (${es.editor.rotateHint})`, 'aria-label': `${es.editor.orientation} ${text}`, onclick: () => { this.shapeKind = 'wedge'; this.wedge = id; this.updateToolbar(); this.showHoverForSelection(); } },
+        { class: 'tool small', type: 'button', title: `${t.editor.orientation} ${text} (${t.editor.rotateHint})`, 'aria-label': `${t.editor.orientation} ${text}`, onclick: () => { this.shapeKind = 'wedge'; this.wedge = id; this.updateToolbar(); this.showHoverForSelection(); } },
         arrow,
       );
       r.orient.set(id, b);
       orient.append(b);
     }
-    r.undo = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.undo} (Ctrl+Z)`, 'aria-label': es.common.undo, onclick: () => this.undo() }, '↶');
-    r.redo = h('button', { class: 'tool icon-only', type: 'button', title: `${es.common.redo} (Ctrl+Y)`, 'aria-label': es.common.redo, onclick: () => this.redo() }, '↷');
-    const clear = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clear() }, es.editor.clear);
+    r.undo = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.undo} (Ctrl+Z)`, 'aria-label': t.common.undo, onclick: () => this.undo() }, '↶');
+    r.redo = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.redo} (Ctrl+Y)`, 'aria-label': t.common.redo, onclick: () => this.redo() }, '↷');
+    const clear = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clear() }, t.editor.clear);
     return h(
       'div',
       { class: 'toolbar' },
-      h('div', { class: 'tool-group', role: 'group', 'aria-label': es.editor.piece }, r.cube, r.wedge),
-      h('div', { class: 'tool-group' }, h('span', { class: 'tool-label' }, es.editor.orientation), orient),
+      h('div', { class: 'tool-group', role: 'group', 'aria-label': t.editor.piece }, r.cube, r.wedge),
+      h('div', { class: 'tool-group' }, h('span', { class: 'tool-label' }, t.editor.orientation), orient),
       h('div', { class: 'tool-group push' }, r.undo, r.redo, clear),
     );
   }

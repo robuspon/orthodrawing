@@ -4,7 +4,7 @@ import { cropToContent } from '../../core/piece';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
 import type { Exercise } from '../../core/share/exercise';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { drawMarks, hasMarks, legend, sheetMarks, summaryChips, toViewsMessages, toViewsSummary } from '../gradeResults';
@@ -37,10 +37,10 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const missingToggle = h('input', { type: 'checkbox', disabled: true });
   missingToggle.addEventListener('change', () => renderResults());
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
-  const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', es.grade.check);
-  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: es.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', es.pdf.download);
+  const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', t.grade.check);
+  const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: t.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', t.pdf.download);
   // The counter and "show missing" live in the results panel: they only matter after grading.
-  const missingLabel = h('label', { class: 'check' }, missingToggle, ' ', es.grade.showMissing);
+  const missingLabel = h('label', { class: 'check' }, missingToggle, ' ', t.grade.showMissing);
   sheet.toolbarEnd.append(checkBtn, pdfBtn);
 
   async function pdf(): Promise<void> {
@@ -68,14 +68,14 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   }
 
   function renderResults(): void {
-    counter.textContent = corrections ? es.grade.corrections(corrections) : '';
+    counter.textContent = corrections ? t.grade.corrections(corrections) : '';
     pdfBtn.disabled = !grade || stale;
-    pdfBtn.title = pdfBtn.disabled ? es.pdf.needCheck : '';
+    pdfBtn.title = pdfBtn.disabled ? t.pdf.needCheck : '';
     if (!grade) return;
     const g = grade;
     if (stale) {
       sheet.overlay.replaceChildren();
-      sheet.banner.replaceChildren(h('div', { class: 'results-head' }, h('p', { class: 'stale' }, es.grade.stale), counter));
+      sheet.banner.replaceChildren(h('div', { class: 'results-head' }, h('p', { class: 'stale' }, t.grade.stale), counter));
       return;
     }
     const marks = sheetMarks(g);
@@ -95,17 +95,18 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const element = h(
     'div',
     { class: 'screen to-views' },
-    exerciseHeader(ex, back, gradeHidden ? es.toViews.instructionsHidden : es.toViews.instructions, isDirty),
+    exerciseHeader(ex, back, gradeHidden ? t.toViews.instructionsHidden : t.toViews.instructions, isDirty),
     h(
       'div',
       { class: 'split split-sheet' },
-      h('section', { class: 'pane pane-sheet', 'aria-label': es.toViews.sheet }, sheet.element),
-      h('section', { class: 'pane pane-3d', 'aria-label': es.toViews.piece }, viewer.element),
+      h('section', { class: 'pane pane-sheet', 'aria-label': t.toViews.sheet }, sheet.element),
+      h('section', { class: 'pane pane-3d', 'aria-label': t.toViews.piece }, viewer.element),
     ),
   );
 
   return {
     element,
+    isDirty,
     dispose: () => {
       unguard();
       sheet.dispose();

@@ -8,6 +8,8 @@ Herramienta web para practicar las vistas diédricas en el **sistema europeo** (
 
 Es un único archivo, `index.html`. Funciona sin conexión, sin servidor, sin cuentas y sin cookies. **Ningún dato sale del navegador.** El nombre del alumno o alumna solo se escribe en el PDF que se descarga.
 
+Está en **12 idiomas**: español, catalán, euskera, gallego, inglés, francés, alemán, portugués, italiano, árabe, ruso y chino (ver el apartado 8).
+
 Está pensada para portátiles con Chrome y ratón o touchpad.
 
 ---
@@ -130,7 +132,20 @@ En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir d
 
 Para actualizar la herramienta, sube de nuevo `index.html`. Los enlaces a ejercicios ya creados siguen funcionando.
 
-## 8. Limitaciones
+## 8. Idiomas
+
+Arriba a la derecha (en la portada) o al final de la barra superior (en las demás pantallas) hay un **selector de idioma** con el nombre de cada idioma en su propia lengua y su bandera.
+
+- **Idioma inicial:** el último elegido en ese navegador; si no se ha elegido ninguno, el del navegador si está entre los disponibles; si no, español.
+- **Se recuerda** en el propio navegador (`localStorage`). Es solo el código del idioma, no sale del navegador y no es una cookie.
+- **Al cambiar de idioma** la pantalla se vuelve a mostrar en el nuevo idioma. En «Crear ejercicio» y en «Práctica libre» no se pierde nada. Dentro de un ejercicio empezado, la herramienta avisa antes, porque el dibujo o la pieza se pierden.
+- **Banderas:** son una ayuda visual; el nombre del idioma siempre va al lado. Se han elegido Reino Unido para el inglés, Portugal para el portugués, Marruecos para el árabe (la comunidad arabófona más numerosa en los centros españoles) y China para el chino (simplificado).
+- **Árabe:** la interfaz se muestra de derecha a izquierda. La hoja de dibujo y las vistas no cambian: el sistema europeo es el mismo.
+- **PDF:** en ruso, árabe y chino (y con nombres en otros alfabetos), los textos del PDF se dibujan como imagen con las fuentes del sistema, porque las fuentes básicas del PDF solo tienen el alfabeto latino. Se leen bien, pero no se pueden seleccionar ni copiar.
+- **Terminología:** cada idioma usa los nombres habituales de las vistas en su sistema educativo (por ejemplo, *front view / top view / left side view*, *Vorderansicht / Draufsicht / Seitenansicht von links*, 主视图 / 俯视图 / 左视图). Conviene que un docente nativo revise las traducciones antes de usarlas en clase.
+- Los títulos de los ejemplos se traducen. El título que escribe el profesor en un ejercicio no se traduce.
+
+## 9. Limitaciones
 
 - La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
 - En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles.
@@ -138,7 +153,7 @@ Para actualizar la herramienta, sube de nuevo `index.html`. Los enlaces a ejerci
 - La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
 - Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
 - Los enlaces creados con la herramienta abierta **desde un archivo** solo funcionan en ese ordenador (ver el apartado 3).
-- No se guarda nada entre sesiones: si se recarga la página, se pierde el trabajo en curso (la herramienta avisa antes de salir de un ejercicio empezado).
+- No se guarda nada entre sesiones (salvo el idioma elegido): si se recarga la página, se pierde el trabajo en curso (la herramienta avisa antes de salir de un ejercicio empezado).
 
 ---
 
@@ -170,8 +185,10 @@ Estructura:
   - `sheet2d/`: hoja de dibujo en SVG.
   - `screens/`: pantallas.
   - `pdf.ts`: informe con jsPDF.
-- `src/i18n/es.ts`: todos los textos de la interfaz.
+- `src/i18n/`: textos de la interfaz. `es.ts` es la referencia y define el tipo `Messages`; cada idioma (`ca.ts`, `en.ts`…) tiene que tener exactamente las mismas claves, y TypeScript lo comprueba al compilar. `index.ts` guarda el idioma activo (`t`) y lo cambia (`setLanguage`). Para añadir un idioma: crear su archivo, añadirlo a `LANGS` y `DICTS` en `index.ts`, y su bandera en `src/ui/flags.ts`.
 
-El código, los comentarios y los mensajes de commit están en inglés. La interfaz, en español de España.
+Los textos se leen siempre a través de `t` en el momento de construir la pantalla, nunca guardados al cargar un módulo, para que sigan el idioma activo.
+
+El código, los comentarios y los mensajes de commit están en inglés.
 
 Las aristas ocultas se calculan en `computeView` (`hidden`). Se corrigen con la opción `gradeHidden` del ejercicio, que en el enlace es el campo opcional `h`: los enlaces antiguos siguen siendo válidos.

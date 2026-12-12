@@ -2,7 +2,7 @@
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import type { ExerciseMode } from '../../core/share/exercise';
 import { computeViews } from '../../core/views';
-import { es } from '../../i18n/es';
+import { t } from '../../i18n';
 import { h } from '../dom';
 import { Editor3D } from '../editor3d/Editor3D';
 import { gridSizeFields } from '../gridSize';
@@ -31,11 +31,11 @@ export function practiceScreen(nav: Navigator): Screen {
   const tryAs = (mode: ExerciseMode) =>
     // With "show hidden edges" on, the drawing exercise also grades them.
     nav.goExercise(
-      { title: es.practice.title, mode, piece, ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}) },
-      { label: es.practice.backToPractice, go: () => nav.goPractice() },
+      () => ({ title: t.practice.title, mode, piece, ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}) }),
+      { label: () => t.practice.backToPractice, go: () => nav.goPractice() },
     );
-  const drawButton = h('button', { class: 'tool', type: 'button', title: es.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', es.practice.drawViews);
-  const buildButton = h('button', { class: 'tool', type: 'button', title: es.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', es.practice.buildFromViews);
+  const drawButton = h('button', { class: 'tool', type: 'button', title: t.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', t.practice.drawViews);
+  const buildButton = h('button', { class: 'tool', type: 'button', title: t.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', t.practice.buildFromViews);
 
   function updateViews(): void {
     sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece), { showHidden }));
@@ -43,8 +43,8 @@ export function practiceScreen(nav: Navigator): Screen {
     drawButton.disabled = n === 0;
     buildButton.disabled = n === 0;
     status.replaceChildren(
-      n === 0 ? es.practice.empty : es.practice.cells(n),
-      n > 0 && !isConnected(piece) ? h('span', { class: 'warning' }, ' ⚠ ', es.practice.disconnected) : '',
+      n === 0 ? t.practice.empty : t.practice.cells(n),
+      n > 0 && !isConnected(piece) ? h('span', { class: 'warning' }, ' ⚠ ', t.practice.disconnected) : '',
     );
   }
 
@@ -60,8 +60,8 @@ export function practiceScreen(nav: Navigator): Screen {
     h(
       'header',
       { class: 'topbar' },
-      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, '← ', es.common.back),
-      h('h1', {}, es.practice.title),
+      h('button', { class: 'link-button', type: 'button', onclick: () => nav.goHome() }, h('span', { class: 'back-arrow', 'aria-hidden': 'true' }, '←'), ' ', t.common.back),
+      h('h1', {}, t.practice.title),
       gridSizeFields(() => piece, (p) => editor.setPiece(p, false)),
     ),
     h(
@@ -74,8 +74,8 @@ export function practiceScreen(nav: Navigator): Screen {
         h(
           'div',
           { class: 'pane-header' },
-          h('h2', {}, es.practice.views),
-          h('label', { class: 'check' }, hiddenToggle, ' ', es.practice.showHidden),
+          h('h2', {}, t.practice.views),
+          h('label', { class: 'check' }, hiddenToggle, ' ', t.practice.showHidden),
         ),
         sheetHost,
         h('div', { class: 'pane-footer' }, status, h('div', { class: 'tool-group' }, drawButton, buildButton)),
