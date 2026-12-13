@@ -49,6 +49,8 @@ export const gl: Messages = {
     canvasLabel: 'Editor 3D da peza',
     viewerLabel: 'Peza en 3D. Arrastra para xirala.',
     orbitHint: 'Arrastra para xirar a peza · Roda: achegar ou afastar',
+    noRotateHint: 'Neste exercicio a peza non se pode xirar · Roda: achegar ou afastar',
+    rotationLimited: 'O xiro está limitado: a peza non se pode ver xusto de fronte, de lado nin desde arriba.',
   },
   practice: {
     title: 'Práctica libre',
@@ -90,6 +92,8 @@ export const gl: Messages = {
     instructions: 'Debuxa as tres vistas no sistema europeo. Xira a peza para vela desde todos os lados.',
     instructionsHidden:
       'Debuxa as tres vistas no sistema europeo, coas arestas ocultas en liña descontinua. Xira a peza para vela desde todos os lados.',
+    instructionsNoRotate: 'Debuxa as tres vistas no sistema europeo. Neste exercicio a peza non se pode xirar.',
+    instructionsHiddenNoRotate: 'Debuxa as tres vistas no sistema europeo, coas arestas ocultas en liña descontinua. Neste exercicio a peza non se pode xirar.',
   },
   create: {
     title: 'Crear exercicio',
@@ -103,6 +107,13 @@ export const gl: Messages = {
     preview: 'Vista previa das vistas',
     gradeHidden: 'Corrixir tamén as arestas ocultas',
     gradeHiddenDesc: 'O alumnado terá que debuxalas con liña descontinua. Se non se marca, son opcionais e non contan.',
+    rotation: 'Xiro da peza',
+    rotationLimited: 'Limitado (recomendado)',
+    rotationLimitedDesc: 'Pódese xirar, pero non ver a peza xusto de fronte, de lado nin desde arriba.',
+    rotationNone: 'Sen xiro',
+    rotationNoneDesc: 'Só se ve a vista inicial.',
+    rotationFree: 'Libre',
+    rotationFreeDesc: 'Pódese xirar ata ver as vistas directamente.',
     tryIt: 'Probar como alumno',
     copyLink: 'Copiar ligazón',
     download: 'Descargar exercicio',

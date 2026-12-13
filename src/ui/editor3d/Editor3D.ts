@@ -11,7 +11,9 @@ import { adjacentCell, faceAcceptsPlacement, placeShape, placementProblem, remov
 import { History } from '../../core/history';
 import { type Cell, type Piece, clonePiece, countFilled, createPiece } from '../../core/piece';
 import { type AxisDir, type SolidShapeId, Shape, WEDGES, rotateWedge } from '../../core/shapes';
+import type { RotationMode } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
+import { MAX_ELEVATION, MIN_ELEVATION, allowedAzimuth, wrapAngle } from './orbitLimits';
 import { t } from '../../i18n';
 import { h, isTyping } from '../dom';
 import { Toast } from '../toast';
@@ -35,6 +37,8 @@ export interface Editor3DOptions {
   editable: boolean;
   /** Draw a light grey box (with unit grids) around the grid so its size can be counted. */
   container?: boolean;
+  /** How the user may turn the camera (default: freely). See orbitLimits.ts. */
+  rotation?: RotationMode;
   /** Profile the exercise asks for: the initial view shows the front and that side. */
   profileSide?: ProfileSide;
   onChange?: (piece: Piece) => void;
@@ -110,6 +114,11 @@ export class Editor3D {
   /** Whether the camera is away from the initial view (then the front arrow is grey and clickable). */
   private away = false;
   private side: ProfileSide;
+  private readonly rotation: RotationMode;
+  /** Limited rotation, during a drag: azimuth the user is dragging to, and azimuth shown. */
+  private wantedAz: number | null = null;
+  private shownAz = 0;
+  private limitNoticeShown = false;
   private homeDir: THREE.Vector3;
   private readonly keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
   private readonly fillLight = new THREE.DirectionalLight(0xffffff, 0.5);
@@ -122,6 +131,7 @@ export class Editor3D {
   constructor(piece: Piece, private readonly opts: Editor3DOptions) {
     this.history = new History(clonePiece(piece));
     this.side = opts.profileSide ?? DEFAULT_PROFILE;
+    this.rotation = opts.rotation ?? 'free';
     this.homeDir = homeDirFor(this.side);
 
     this.viewport = h('div', { class: 'viewport' });
@@ -146,7 +156,9 @@ export class Editor3D {
     else {
       this.element.classList.add('viewer');
       this.viewport.append(
-        h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', t.editor.orbitHint),
+        this.rotation === 'none'
+          ? h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, t.editor.noRotateHint)
+          : h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', t.editor.orbitHint),
       );
     }
     this.toast = new Toast(this.viewport);
@@ -156,11 +168,27 @@ export class Editor3D {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = false;
     this.controls.zoomToCursor = true;
-    this.controls.addEventListener('change', () => this.requestRender());
+    if (this.rotation === 'none') this.controls.enableRotate = false;
+    if (this.rotation === 'limited') {
+      // Polar angle is measured from the vertical.
+      this.controls.minPolarAngle = Math.PI / 2 - MAX_ELEVATION;
+      this.controls.maxPolarAngle = Math.PI / 2 - MIN_ELEVATION;
+    }
+    this.controls.addEventListener('change', () => {
+      if (this.wantedAz !== null) this.limitAzimuth();
+      this.requestRender();
+    });
     this.controls.addEventListener('start', () => {
       this.animFrame = 0;
       this.swinging = false;
       this.element.classList.add('orbited');
+      if (this.rotation === 'limited') {
+        this.shownAz = this.azimuth();
+        this.wantedAz = this.shownAz;
+      }
+    });
+    this.controls.addEventListener('end', () => {
+      this.wantedAz = null;
     });
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x8892a0, 1.6);
@@ -194,7 +222,7 @@ export class Editor3D {
     this.resizeObserver.observe(this.viewport);
     this.setHomeView();
     this.updateToolbar();
-    if (!opts.editable) this.swing();
+    if (!opts.editable && this.rotation !== 'none') this.swing();
   }
 
   // ---------- public API ----------
@@ -281,7 +309,8 @@ export class Editor3D {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const DELAY = 500;
     const DURATION = 2200;
-    const AMPLITUDE = THREE.MathUtils.degToRad(35);
+    // Limited rotation: small enough to stay out of the dead zones around the axes.
+    const AMPLITUDE = THREE.MathUtils.degToRad(this.rotation === 'limited' ? 15 : 35);
     const target = this.controls.target.clone();
     const base = this.camera.position.clone().sub(target);
     const t0 = performance.now() + DELAY;
@@ -311,6 +340,35 @@ export class Editor3D {
     this.placeLights();
     if (this.away) this.requestRender();
     else this.resetView();
+  }
+
+  /** Camera azimuth around the vertical axis (0 = looking from +x). */
+  private azimuth(): number {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    return Math.atan2(off.y, off.x);
+  }
+
+  /**
+   * Limited rotation: follows the drag in `wantedAz` and moves the camera to
+   * the nearest allowed azimuth (see orbitLimits.ts).
+   */
+  private limitAzimuth(): void {
+    const az = this.azimuth();
+    const delta = wrapAngle(az - this.shownAz);
+    if (Math.abs(delta) < 1e-9) return;
+    this.wantedAz = (this.wantedAz ?? az) + delta;
+    const shown = allowedAzimuth(this.wantedAz);
+    if (Math.abs(wrapAngle(shown - az)) > 1e-9) {
+      const off = this.camera.position.clone().sub(this.controls.target);
+      off.applyAxisAngle(new THREE.Vector3(0, 0, 1), wrapAngle(shown - az));
+      this.camera.position.copy(this.controls.target).add(off);
+      this.camera.lookAt(this.controls.target);
+      if (!this.limitNoticeShown) {
+        this.limitNoticeShown = true;
+        this.toast.show(t.editor.rotationLimited, 4000);
+      }
+    }
+    this.shownAz = shown;
   }
 
   /** The key light comes from the side of the initial view, so the profile face is well lit. */

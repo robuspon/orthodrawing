@@ -3,7 +3,7 @@ import { createDrawing, drawnLines, sheetSizeFor } from '../../core/drawing';
 import { cropToContent } from '../../core/piece';
 import { expectedViews } from '../../core/grading/expected';
 import { type ToViewsGrade, gradeToViews } from '../../core/grading/gradeToViews';
-import type { Exercise } from '../../core/share/exercise';
+import { DEFAULT_ROTATION, type Exercise } from '../../core/share/exercise';
 import { DEFAULT_PROFILE } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -19,6 +19,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
   const side = ex.profileSide ?? DEFAULT_PROFILE;
   const expected = expectedViews(piece, side);
   const gradeHidden = !!ex.gradeHidden;
+  const rotation = ex.rotation ?? DEFAULT_ROTATION;
   const { width, height } = sheetSizeFor(piece);
   let grade: ToViewsGrade | null = null;
   let corrections = 0;
@@ -32,7 +33,7 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
     },
   });
   // Trimmed to its bounding box so the container shows the real size of the piece.
-  const viewer = new Editor3D(cropToContent(piece), { editable: false, container: true, profileSide: side });
+  const viewer = new Editor3D(cropToContent(piece), { editable: false, container: true, profileSide: side, rotation });
   const isDirty = () => sheet.getDrawing().strokes.length > 0;
   const unguard = guardLeaving(isDirty);
 
@@ -94,10 +95,15 @@ export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
     );
   }
 
+  function instructions(): string {
+    if (rotation === 'none') return gradeHidden ? t.toViews.instructionsHiddenNoRotate : t.toViews.instructionsNoRotate;
+    return gradeHidden ? t.toViews.instructionsHidden : t.toViews.instructions;
+  }
+
   const element = h(
     'div',
     { class: 'screen to-views' },
-    exerciseHeader(ex, back, gradeHidden ? t.toViews.instructionsHidden : t.toViews.instructions, isDirty),
+    exerciseHeader(ex, back, instructions(), isDirty),
     h(
       'div',
       { class: 'split split-sheet' },

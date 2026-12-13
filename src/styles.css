@@ -212,6 +212,11 @@ h1, h2 { margin: 0; }
 .mode-option.sub-option[hidden] { display: none; }
 .inline-options { display: flex; gap: 8px; flex-wrap: wrap; }
 .mode-option.side-option { flex: 1; align-items: center; }
+.rotation-field { margin: -2px 0 0 26px; padding: 6px 10px 8px; border: 1px dashed var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
+.rotation-field[hidden] { display: none; }
+.rotation-field legend { padding: 0 4px; font-weight: 600; font-size: .9rem; }
+.rotation-choice { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.rotation-choice > span { display: flex; flex-direction: column; }
 .section-title { font-size: .95rem; padding: 6px 14px 0; }
 .pane-views .sheet-host { min-height: 240px; }
 .problems { margin: 0; padding: 4px 14px; list-style: none; color: var(--warning); font-weight: 600; }

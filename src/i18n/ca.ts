@@ -49,6 +49,8 @@ export const ca: Messages = {
     canvasLabel: 'Editor 3D de la peça',
     viewerLabel: 'Peça en 3D. Arrossega per girar-la.',
     orbitHint: 'Arrossega per girar la peça · Roda: apropar o allunyar',
+    noRotateHint: 'En aquest exercici la peça no es pot girar · Roda: apropar o allunyar',
+    rotationLimited: 'El gir està limitat: la peça no es pot veure just de cara, de costat ni des de dalt.',
   },
   practice: {
     title: 'Pràctica lliure',
@@ -90,6 +92,8 @@ export const ca: Messages = {
     instructions: 'Dibuixa les tres vistes en el sistema europeu. Gira la peça per veure-la des de tots els costats.',
     instructionsHidden:
       'Dibuixa les tres vistes en el sistema europeu, amb les arestes ocultes en línia discontínua. Gira la peça per veure-la des de tots els costats.',
+    instructionsNoRotate: 'Dibuixa les tres vistes en el sistema europeu. En aquest exercici la peça no es pot girar.',
+    instructionsHiddenNoRotate: 'Dibuixa les tres vistes en el sistema europeu, amb les arestes ocultes en línia discontínua. En aquest exercici la peça no es pot girar.',
   },
   create: {
     title: 'Crear exercici',
@@ -103,6 +107,13 @@ export const ca: Messages = {
     preview: 'Previsualització de les vistes',
     gradeHidden: 'Corregir també les arestes ocultes',
     gradeHiddenDesc: 'L’alumnat les haurà de dibuixar amb línia discontínua. Si no es marca, són opcionals i no compten.',
+    rotation: 'Gir de la peça',
+    rotationLimited: 'Limitat (recomanat)',
+    rotationLimitedDesc: 'Es pot girar, però no veure la peça just de cara, de costat ni des de dalt.',
+    rotationNone: 'Sense gir',
+    rotationNoneDesc: 'Només es veu la vista inicial.',
+    rotationFree: 'Lliure',
+    rotationFreeDesc: 'Es pot girar fins a veure les vistes directament.',
     tryIt: 'Provar com a alumne',
     copyLink: 'Copiar l’enllaç',
     download: 'Baixar l’exercici',

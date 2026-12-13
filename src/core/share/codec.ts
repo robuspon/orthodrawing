@@ -1,9 +1,10 @@
 /**
  * Compact, server-less exercise encoding.
  *
- *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1,"r"?:1}
+ *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1,"r"?:1,"g"?:"n"|"f"}
  *         (h: grade hidden edges; r: right profile instead of the left one;
- *         both optional, so older links stay valid)
+ *         g: rotation of the piece, none or free instead of limited;
+ *         all optional, so older links stay valid)
  *   bytes [format] + deflate-raw(JSON)
  *   text  base64url(bytes)
  *
@@ -40,6 +41,7 @@ interface Wire {
   c: string;
   h?: 0 | 1;
   r?: 0 | 1;
+  g?: 'n' | 'f';
 }
 
 // ---------- bytes helpers ----------
@@ -99,10 +101,12 @@ export function exerciseFromJson(data: unknown): Exercise {
   if (countFilled(piece) === 0) throw new ExerciseError('empty');
   if (w.h !== undefined && w.h !== 0 && w.h !== 1) throw new ExerciseError('format', 'bad hidden flag');
   if (w.r !== undefined && w.r !== 0 && w.r !== 1) throw new ExerciseError('format', 'bad profile flag');
+  if (w.g !== undefined && w.g !== 'n' && w.g !== 'f') throw new ExerciseError('format', 'bad rotation flag');
   const mode: ExerciseMode = w.m === 'v' ? 'toViews' : 'toPiece';
   const ex: Exercise = { title: w.t.trim(), mode, piece };
   if (mode === 'toViews' && w.h === 1) ex.gradeHidden = true;
   if (w.r === 1) ex.profileSide = 'right';
+  if (mode === 'toViews' && w.g) ex.rotation = w.g === 'n' ? 'none' : 'free';
   return ex;
 }
 
@@ -116,6 +120,8 @@ export function exerciseToJson(e: Exercise): Wire {
   };
   if (e.mode === 'toViews' && e.gradeHidden) w.h = 1;
   if (e.profileSide === 'right') w.r = 1;
+  if (e.mode === 'toViews' && e.rotation === 'none') w.g = 'n';
+  if (e.mode === 'toViews' && e.rotation === 'free') w.g = 'f';
   return w;
 }
 

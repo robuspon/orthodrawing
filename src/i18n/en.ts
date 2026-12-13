@@ -49,6 +49,8 @@ export const en: Messages = {
     canvasLabel: '3D editor of the piece',
     viewerLabel: '3D piece. Drag to rotate it.',
     orbitHint: 'Drag to rotate the piece · Wheel: zoom in or out',
+    noRotateHint: 'In this exercise the piece cannot be rotated · Wheel: zoom in or out',
+    rotationLimited: 'Rotation is limited: the piece cannot be seen straight from the front, a side or above.',
   },
   practice: {
     title: 'Free practice',
@@ -90,6 +92,8 @@ export const en: Messages = {
     instructions: 'Draw the three views in first-angle projection. Rotate the piece to see it from every side.',
     instructionsHidden:
       'Draw the three views in first-angle projection, with hidden edges as dashed lines. Rotate the piece to see it from every side.',
+    instructionsNoRotate: 'Draw the three views in first-angle projection. In this exercise the piece cannot be rotated.',
+    instructionsHiddenNoRotate: 'Draw the three views in first-angle projection, with hidden edges as dashed lines. In this exercise the piece cannot be rotated.',
   },
   create: {
     title: 'Create exercise',
@@ -103,6 +107,13 @@ export const en: Messages = {
     preview: 'Preview of the views',
     gradeHidden: 'Also grade hidden edges',
     gradeHiddenDesc: 'Students will have to draw them as dashed lines. If unticked, they are optional and do not count.',
+    rotation: 'Rotating the piece',
+    rotationLimited: 'Limited (recommended)',
+    rotationLimitedDesc: 'It can be rotated, but never seen straight from the front, a side or above.',
+    rotationNone: 'No rotation',
+    rotationNoneDesc: 'Only the initial view is shown.',
+    rotationFree: 'Free',
+    rotationFreeDesc: 'It can be rotated until the views are seen directly.',
     tryIt: 'Try as a student',
     copyLink: 'Copy link',
     download: 'Download exercise',

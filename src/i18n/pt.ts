@@ -49,6 +49,8 @@ export const pt: Messages = {
     canvasLabel: 'Editor 3D da peça',
     viewerLabel: 'Peça em 3D. Arrasta para a rodar.',
     orbitHint: 'Arrasta para rodar a peça · Roda: aproximar ou afastar',
+    noRotateHint: 'Neste exercício a peça não pode ser rodada · Roda: aproximar ou afastar',
+    rotationLimited: 'A rotação está limitada: não se pode ver a peça exatamente de frente, de lado nem de cima.',
   },
   practice: {
     title: 'Prática livre',
@@ -90,6 +92,8 @@ export const pt: Messages = {
     instructions: 'Desenha as três vistas no sistema europeu. Roda a peça para a veres de todos os lados.',
     instructionsHidden:
       'Desenha as três vistas no sistema europeu, com as arestas invisíveis em linha tracejada. Roda a peça para a veres de todos os lados.',
+    instructionsNoRotate: 'Desenha as três vistas no sistema europeu. Neste exercício a peça não pode ser rodada.',
+    instructionsHiddenNoRotate: 'Desenha as três vistas no sistema europeu, com as arestas invisíveis em linha tracejada. Neste exercício a peça não pode ser rodada.',
   },
   create: {
     title: 'Criar exercício',
@@ -103,6 +107,13 @@ export const pt: Messages = {
     preview: 'Pré-visualização das vistas',
     gradeHidden: 'Corrigir também as arestas invisíveis',
     gradeHiddenDesc: 'Os alunos terão de as desenhar com linha tracejada. Se não estiver marcado, são opcionais e não contam.',
+    rotation: 'Rotação da peça',
+    rotationLimited: 'Limitada (recomendado)',
+    rotationLimitedDesc: 'Pode rodar-se, mas não ver a peça exatamente de frente, de lado nem de cima.',
+    rotationNone: 'Sem rotação',
+    rotationNoneDesc: 'Só se vê a vista inicial.',
+    rotationFree: 'Livre',
+    rotationFreeDesc: 'Pode rodar-se até ver as vistas diretamente.',
     tryIt: 'Experimentar como aluno',
     copyLink: 'Copiar ligação',
     download: 'Transferir exercício',

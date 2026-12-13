@@ -23,6 +23,12 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
 
 1. En la pantalla de inicio, pulsa **«Crear ejercicio»**.
 2. Escribe el **título** y elige el **tipo** («De 3D a vistas» o «De vistas a 3D»). En «De 3D a vistas» puedes marcar **«Corregir también las aristas ocultas»**: el alumnado tendrá que dibujarlas con línea discontinua, y la vista previa las muestra.
+   En «De 3D a vistas» eliges también el **giro de la pieza**:
+   - **Limitado** (recomendado, opción por defecto): el alumnado puede dar la vuelta a la pieza, pero nunca verla justo de frente, de lado ni desde arriba (siempre ve tres caras a la vez). Así no puede copiar las vistas de la pantalla. Si arrastra hacia una de esas posiciones, la pieza se detiene en el límite y, si sigue arrastrando, salta al otro lado; la primera vez aparece un aviso que lo explica.
+   - **Sin giro:** solo se ve la vista inicial (por ejemplo, para un examen).
+   - **Libre:** se puede girar en cualquier dirección, incluso hasta ver las vistas directamente (útil los primeros días).
+
+   Los enlaces creados antes de existir esta opción se abren con giro limitado.
    Elige también el **perfil que se pide**: el **izquierdo** (opción por defecto, se coloca a la derecha del alzado) o el **derecho** (se coloca a la izquierda del alzado). Vale para los dos tipos de ejercicio. La vista 3D inicial mira la pieza desde delante y desde el lado del perfil elegido, y en «De 3D a vistas» el alumnado ve una etiqueta con el perfil que tiene que dibujar. Los enlaces y archivos creados antes de existir esta opción se abren con el perfil izquierdo.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
@@ -59,7 +65,7 @@ El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramien
 
 Lo que ve el alumnado:
 
-- La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla. En cuanto se gira o se acerca, la flecha «ALZADO» se pone gris y aparece el botón **«Vista inicial»**. Pulsando el botón o la propia flecha, la pieza vuelve girando a la posición de partida, con la flecha «ALZADO» delante y otra vez en naranja. Las vistas que se piden son siempre las de esa posición, aunque el alumno gire la pieza.
+- La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla (salvo en los ejercicios «sin giro»). Con el giro limitado, no se puede ver la pieza justo de frente, de lado ni desde arriba. En cuanto se gira o se acerca, la flecha «ALZADO» se pone gris y aparece el botón **«Vista inicial»**. Pulsando el botón o la propia flecha, la pieza vuelve girando a la posición de partida, con la flecha «ALZADO» delante y otra vez en naranja. Las vistas que se piden son siempre las de esa posición, aunque el alumno gire la pieza.
 - Una hoja de puntos con dos tipos de línea: **continua** y **discontinua**. Se cambia con los botones o con la tecla **D**. Trazar encima de una línea con el otro tipo la cambia.
 - **Líneas de referencia** (se pueden quitar): cada grupo de líneas dibujado prolonga sus bordes por toda la hoja y sombrea un cuadro de margen alrededor. Así se ve cómo deben alinearse las vistas y cuánto deben separarse, sin decir cuál va en cada sitio.
 

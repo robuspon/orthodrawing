@@ -49,6 +49,8 @@ export const de: Messages = {
     canvasLabel: '3D-Editor des Werkstücks',
     viewerLabel: 'Werkstück in 3D. Zum Drehen ziehen.',
     orbitHint: 'Ziehen, um das Werkstück zu drehen · Mausrad: vergrößern oder verkleinern',
+    noRotateHint: 'In dieser Aufgabe lässt sich das Werkstück nicht drehen · Mausrad: vergrößern oder verkleinern',
+    rotationLimited: 'Das Drehen ist begrenzt: Das Werkstück lässt sich nicht genau von vorn, von der Seite oder von oben betrachten.',
   },
   practice: {
     title: 'Freies Üben',
@@ -90,6 +92,8 @@ export const de: Messages = {
     instructions: 'Zeichne die drei Ansichten nach der europäischen Projektionsmethode. Drehe das Werkstück, um es von allen Seiten zu sehen.',
     instructionsHidden:
       'Zeichne die drei Ansichten nach der europäischen Projektionsmethode, verdeckte Kanten als Strichlinie. Drehe das Werkstück, um es von allen Seiten zu sehen.',
+    instructionsNoRotate: 'Zeichne die drei Ansichten nach der europäischen Projektionsmethode. In dieser Aufgabe lässt sich das Werkstück nicht drehen.',
+    instructionsHiddenNoRotate: 'Zeichne die drei Ansichten nach der europäischen Projektionsmethode, verdeckte Kanten als Strichlinie. In dieser Aufgabe lässt sich das Werkstück nicht drehen.',
   },
   create: {
     title: 'Aufgabe erstellen',
@@ -103,6 +107,13 @@ export const de: Messages = {
     preview: 'Vorschau der Ansichten',
     gradeHidden: 'Auch verdeckte Kanten bewerten',
     gradeHiddenDesc: 'Die Schüler müssen sie als Strichlinie zeichnen. Ohne Haken sind sie freiwillig und zählen nicht.',
+    rotation: 'Drehen des Werkstücks',
+    rotationLimited: 'Begrenzt (empfohlen)',
+    rotationLimitedDesc: 'Es lässt sich drehen, aber nie genau von vorn, von der Seite oder von oben sehen.',
+    rotationNone: 'Kein Drehen',
+    rotationNoneDesc: 'Nur die Anfangsansicht ist zu sehen.',
+    rotationFree: 'Frei',
+    rotationFreeDesc: 'Es lässt sich so drehen, dass die Ansichten direkt zu sehen sind.',
     tryIt: 'Als Schüler ausprobieren',
     copyLink: 'Link kopieren',
     download: 'Aufgabe herunterladen',

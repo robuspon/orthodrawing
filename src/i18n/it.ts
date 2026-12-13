@@ -49,6 +49,8 @@ export const it: Messages = {
     canvasLabel: 'Editor 3D del pezzo',
     viewerLabel: 'Pezzo in 3D. Trascina per ruotarlo.',
     orbitHint: 'Trascina per ruotare il pezzo · Rotellina: avvicina o allontana',
+    noRotateHint: 'In questo esercizio il pezzo non si può ruotare · Rotellina: avvicina o allontana',
+    rotationLimited: 'La rotazione è limitata: il pezzo non si può vedere esattamente di fronte, di lato o dall’alto.',
   },
   practice: {
     title: 'Pratica libera',
@@ -90,6 +92,8 @@ export const it: Messages = {
     instructions: 'Disegna le tre viste con il metodo europeo. Ruota il pezzo per vederlo da tutti i lati.',
     instructionsHidden:
       'Disegna le tre viste con il metodo europeo, con gli spigoli nascosti in linea tratteggiata. Ruota il pezzo per vederlo da tutti i lati.',
+    instructionsNoRotate: 'Disegna le tre viste con il metodo europeo. In questo esercizio il pezzo non si può ruotare.',
+    instructionsHiddenNoRotate: 'Disegna le tre viste con il metodo europeo, con gli spigoli nascosti in linea tratteggiata. In questo esercizio il pezzo non si può ruotare.',
   },
   create: {
     title: 'Crea esercizio',
@@ -103,6 +107,13 @@ export const it: Messages = {
     preview: 'Anteprima delle viste',
     gradeHidden: 'Correggi anche gli spigoli nascosti',
     gradeHiddenDesc: 'Gli studenti dovranno disegnarli con linea tratteggiata. Se non è selezionato, sono facoltativi e non contano.',
+    rotation: 'Rotazione del pezzo',
+    rotationLimited: 'Limitata (consigliato)',
+    rotationLimitedDesc: 'Si può ruotare, ma non vedere il pezzo esattamente di fronte, di lato o dall’alto.',
+    rotationNone: 'Nessuna rotazione',
+    rotationNoneDesc: 'Si vede solo la vista iniziale.',
+    rotationFree: 'Libera',
+    rotationFreeDesc: 'Si può ruotare fino a vedere direttamente le viste.',
     tryIt: 'Prova come studente',
     copyLink: 'Copia link',
     download: 'Scarica esercizio',

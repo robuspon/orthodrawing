@@ -49,6 +49,8 @@ export const eu: Messages = {
     canvasLabel: 'Piezaren 3D editorea',
     viewerLabel: '3D pieza. Arrastatu biratzeko.',
     orbitHint: 'Arrastatu pieza biratzeko · Gurpila: hurbildu edo urrundu',
+    noRotateHint: 'Ariketa honetan pieza ezin da biratu · Gurpila: hurbildu edo urrundu',
+    rotationLimited: 'Biraketa mugatuta dago: pieza ezin da zuzen-zuzen aurretik, alboetatik edo goitik ikusi.',
   },
   practice: {
     title: 'Praktika librea',
@@ -90,6 +92,8 @@ export const eu: Messages = {
     instructions: 'Marraztu hiru bistak Europako sisteman. Biratu pieza alde guztietatik ikusteko.',
     instructionsHidden:
       'Marraztu hiru bistak Europako sisteman, ertz ezkutuak lerro etenarekin. Biratu pieza alde guztietatik ikusteko.',
+    instructionsNoRotate: 'Marraztu hiru bistak Europako sisteman. Ariketa honetan pieza ezin da biratu.',
+    instructionsHiddenNoRotate: 'Marraztu hiru bistak Europako sisteman, ertz ezkutuak lerro etenarekin. Ariketa honetan pieza ezin da biratu.',
   },
   create: {
     title: 'Ariketa sortu',
@@ -103,6 +107,13 @@ export const eu: Messages = {
     preview: 'Bisten aurrebista',
     gradeHidden: 'Zuzendu ertz ezkutuak ere',
     gradeHiddenDesc: 'Ikasleek lerro etenarekin marraztu beharko dituzte. Markatzen ez bada, aukerakoak dira eta ez dute zenbatzen.',
+    rotation: 'Piezaren biraketa',
+    rotationLimited: 'Mugatua (gomendatua)',
+    rotationLimitedDesc: 'Biratu daiteke, baina ezin da pieza zuzen-zuzen aurretik, alboetatik edo goitik ikusi.',
+    rotationNone: 'Biraketarik gabe',
+    rotationNoneDesc: 'Hasierako ikuspegia bakarrik ikusten da.',
+    rotationFree: 'Librea',
+    rotationFreeDesc: 'Bistak zuzenean ikusi arte biratu daiteke.',
     tryIt: 'Probatu ikasle gisa',
     copyLink: 'Kopiatu esteka',
     download: 'Deskargatu ariketa',

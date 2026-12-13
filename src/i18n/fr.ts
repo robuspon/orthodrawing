@@ -49,6 +49,8 @@ export const fr: Messages = {
     canvasLabel: 'Éditeur 3D de la pièce',
     viewerLabel: 'Pièce en 3D. Fais-la glisser pour la tourner.',
     orbitHint: 'Fais glisser pour tourner la pièce · Molette : zoomer ou dézoomer',
+    noRotateHint: 'Dans cet exercice, la pièce ne peut pas tourner · Molette : zoomer ou dézoomer',
+    rotationLimited: 'La rotation est limitée : on ne peut pas voir la pièce exactement de face, de côté ni de dessus.',
   },
   practice: {
     title: 'Entraînement libre',
@@ -90,6 +92,8 @@ export const fr: Messages = {
     instructions: 'Dessine les trois vues en projection européenne. Fais tourner la pièce pour la voir de tous les côtés.',
     instructionsHidden:
       'Dessine les trois vues en projection européenne, avec les arêtes cachées en trait interrompu. Fais tourner la pièce pour la voir de tous les côtés.',
+    instructionsNoRotate: 'Dessine les trois vues en projection européenne. Dans cet exercice, la pièce ne peut pas tourner.',
+    instructionsHiddenNoRotate: 'Dessine les trois vues en projection européenne, avec les arêtes cachées en trait interrompu. Dans cet exercice, la pièce ne peut pas tourner.',
   },
   create: {
     title: 'Créer un exercice',
@@ -103,6 +107,13 @@ export const fr: Messages = {
     preview: 'Aperçu des vues',
     gradeHidden: 'Corriger aussi les arêtes cachées',
     gradeHiddenDesc: 'Les élèves devront les dessiner en trait interrompu. Sinon, elles sont facultatives et ne comptent pas.',
+    rotation: 'Rotation de la pièce',
+    rotationLimited: 'Limitée (recommandé)',
+    rotationLimitedDesc: 'On peut la tourner, mais pas la voir exactement de face, de côté ni de dessus.',
+    rotationNone: 'Sans rotation',
+    rotationNoneDesc: 'Seule la vue initiale est visible.',
+    rotationFree: 'Libre',
+    rotationFreeDesc: 'On peut la tourner jusqu’à voir directement les vues.',
     tryIt: 'Essayer en tant qu’élève',
     copyLink: 'Copier le lien',
     download: 'Télécharger l’exercice',

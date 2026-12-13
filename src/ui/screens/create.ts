@@ -1,7 +1,7 @@
 /** Teacher mode: design a piece, choose the exercise type and share it (link or file). */
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
-import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH } from '../../core/share/exercise';
+import { DEFAULT_ROTATION, type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, type RotationMode } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, type ProfileSide, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -17,11 +17,13 @@ interface Draft {
   piece: Piece;
   /** "3D to views" only. */
   gradeHidden: boolean;
+  /** "3D to views" only. */
+  rotation: RotationMode;
   profileSide: ProfileSide;
 }
 
 /** Draft kept in memory while the app is open (e.g. while trying the exercise). */
-let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE), gradeHidden: false, profileSide: DEFAULT_PROFILE };
+let draft: Draft = { title: '', mode: 'toViews', piece: createPiece(DEFAULT_SIZE, DEFAULT_SIZE, DEFAULT_SIZE), gradeHidden: false, rotation: DEFAULT_ROTATION, profileSide: DEFAULT_PROFILE };
 
 /** Problems that prevent publishing, as user-facing messages. */
 function problems(d: Draft): string[] {
@@ -86,6 +88,23 @@ export function createScreen(nav: Navigator): Screen {
     h('span', {}, h('strong', {}, t.create.gradeHidden), h('span', { class: 'mode-desc' }, t.create.gradeHiddenDesc)),
   );
 
+  const rotationChoice = (rotation: RotationMode, label: string, desc: string) => {
+    const radio = h('input', { type: 'radio', name: 'rotation', value: rotation, checked: draft.rotation === rotation });
+    radio.addEventListener('change', () => {
+      draft = { ...draft, rotation };
+      update();
+    });
+    return h('label', { class: 'rotation-choice' }, radio, h('span', {}, h('strong', {}, label), h('span', { class: 'mode-desc' }, desc)));
+  };
+  const rotationOption = h(
+    'fieldset',
+    { class: 'sub-option rotation-field' },
+    h('legend', {}, t.create.rotation),
+    rotationChoice('limited', t.create.rotationLimited, t.create.rotationLimitedDesc),
+    rotationChoice('none', t.create.rotationNone, t.create.rotationNoneDesc),
+    rotationChoice('free', t.create.rotationFree, t.create.rotationFreeDesc),
+  );
+
   const sideOption = (side: ProfileSide) => {
     const radio = h('input', { type: 'radio', name: 'profile-side', value: side, checked: draft.profileSide === side });
     radio.addEventListener('change', () => {
@@ -103,6 +122,7 @@ export function createScreen(nav: Navigator): Screen {
   function exercise(): Exercise {
     const ex: Exercise = { title: draft.title.trim(), mode: draft.mode, piece: draft.piece };
     if (draft.mode === 'toViews' && draft.gradeHidden) ex.gradeHidden = true;
+    if (draft.mode === 'toViews' && draft.rotation !== DEFAULT_ROTATION) ex.rotation = draft.rotation;
     if (draft.profileSide !== DEFAULT_PROFILE) ex.profileSide = draft.profileSide;
     return ex;
   }
@@ -111,6 +131,7 @@ export function createScreen(nav: Navigator): Screen {
     const showHidden = draft.mode === 'toViews' && draft.gradeHidden;
     sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece, draft.profileSide), { showHidden }));
     hiddenOption.hidden = draft.mode !== 'toViews';
+    rotationOption.hidden = draft.mode !== 'toViews';
     const errs = problems(draft);
     problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
     for (const b of [tryBtn, copyBtn, downloadBtn]) b.disabled = errs.length > 0;
@@ -170,6 +191,7 @@ export function createScreen(nav: Navigator): Screen {
               h('legend', { class: 'field-label' }, t.create.mode),
               modeOption('toViews', t.create.modeToViews, t.create.modeToViewsDesc),
               hiddenOption,
+              rotationOption,
               modeOption('toPiece', t.create.modeToPiece, t.create.modeToPieceDesc),
             ),
             h(

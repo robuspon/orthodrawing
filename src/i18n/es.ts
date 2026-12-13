@@ -47,6 +47,8 @@ export const es = {
     canvasLabel: 'Editor 3D de la pieza',
     viewerLabel: 'Pieza en 3D. Arrastra para girarla.',
     orbitHint: 'Arrastra para girar la pieza · Rueda: acercar o alejar',
+    noRotateHint: 'En este ejercicio la pieza no se puede girar · Rueda: acercar o alejar',
+    rotationLimited: 'El giro está limitado: la pieza no se puede ver justo de frente, de lado ni desde arriba.',
   },
   practice: {
     title: 'Práctica libre',
@@ -88,6 +90,8 @@ export const es = {
     instructions: 'Dibuja las tres vistas en el sistema europeo. Gira la pieza para verla desde todos los lados.',
     instructionsHidden:
       'Dibuja las tres vistas en el sistema europeo, con las aristas ocultas en línea discontinua. Gira la pieza para verla desde todos los lados.',
+    instructionsNoRotate: 'Dibuja las tres vistas en el sistema europeo. En este ejercicio la pieza no se puede girar.',
+    instructionsHiddenNoRotate: 'Dibuja las tres vistas en el sistema europeo, con las aristas ocultas en línea discontinua. En este ejercicio la pieza no se puede girar.',
   },
   create: {
     title: 'Crear ejercicio',
@@ -101,6 +105,13 @@ export const es = {
     preview: 'Vista previa de las vistas',
     gradeHidden: 'Corregir también las aristas ocultas',
     gradeHiddenDesc: 'El alumnado tendrá que dibujarlas con línea discontinua. Si no se marca, son opcionales y no cuentan.',
+    rotation: 'Giro de la pieza',
+    rotationLimited: 'Limitado (recomendado)',
+    rotationLimitedDesc: 'Se puede girar, pero no ver la pieza justo de frente, de lado ni desde arriba.',
+    rotationNone: 'Sin giro',
+    rotationNoneDesc: 'Solo se ve la vista inicial.',
+    rotationFree: 'Libre',
+    rotationFreeDesc: 'Se puede girar hasta ver las vistas directamente.',
     tryIt: 'Probar como alumno',
     copyLink: 'Copiar enlace',
     download: 'Descargar ejercicio',
