@@ -84,6 +84,8 @@ export const de: Messages = {
     guides: 'Hilfslinien',
     guidesTitle: 'Verlängert die Ränder deiner Zeichnung und schattiert den Mindestabstand zwischen den Ansichten',
     invalidDirection: 'Es können nur waagerechte, senkrechte oder 45°-Linien gezeichnet werden',
+    invalidDirectionIso: 'Es können nur waagerechte, senkrechte oder 30°- bzw. 60°-Linien gezeichnet werden',
+    isoCrossings: 'Linien können an einem Rasterpunkt enden oder dort, wo sie eine schon gezeichnete Linie schneiden (hohle Punkte)',
   },
   toViews: {
     title: 'Zeichne die Vorderansicht, die Draufsicht und die Seitenansicht von links',

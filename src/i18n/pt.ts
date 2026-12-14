@@ -84,6 +84,8 @@ export const pt: Messages = {
     guides: 'Linhas de chamada',
     guidesTitle: 'Prolonga os contornos do que desenhas e sombreia a separação mínima entre vistas',
     invalidDirection: 'Só se podem traçar linhas horizontais, verticais ou a 45°',
+    invalidDirectionIso: 'Só se podem traçar linhas horizontais, verticais ou a 30° ou 60°',
+    isoCrossings: 'As linhas podem terminar num ponto da rede ou onde cortam uma linha já desenhada (pontos vazios)',
   },
   toViews: {
     title: 'Desenha o alçado principal, a planta e o alçado lateral esquerdo',

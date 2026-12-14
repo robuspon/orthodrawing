@@ -141,6 +141,7 @@ h1, h2 { margin: 0; }
 .drawing-sheet .bad-cross { stroke: #dc2626; stroke-width: 3.5; stroke-linecap: round; }
 .drawing-sheet .start-node { fill: #2563eb; }
 .drawing-sheet .cursor-node { fill: none; stroke: #2563eb; stroke-width: 2.5; }
+.drawing-sheet .cross-node { fill: #fff; stroke: #64748b; stroke-width: 2; }
 .sheet-help { padding: 6px 12px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .guides-check { white-space: nowrap; color: var(--text, #0f172a); }
 .segmented { gap: 0; }

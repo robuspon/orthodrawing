@@ -82,6 +82,8 @@ export const es = {
     guides: 'Líneas de referencia',
     guidesTitle: 'Prolonga los bordes de lo que dibujas y sombrea la separación mínima entre vistas',
     invalidDirection: 'Solo se pueden trazar líneas horizontales, verticales o a 45°',
+    invalidDirectionIso: 'Solo se pueden trazar líneas horizontales, verticales o a 30° o 60°',
+    isoCrossings: 'Las líneas pueden acabar en un punto de la red o donde cortan a una línea ya dibujada (puntos huecos)',
   },
   toViews: {
     title: 'Dibuja el alzado, la planta y el perfil izquierdo',

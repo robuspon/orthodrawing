@@ -84,6 +84,8 @@ export const ca: Messages = {
     guides: 'Línies de referència',
     guidesTitle: 'Allarga les vores del que dibuixes i ombreja la separació mínima entre vistes',
     invalidDirection: 'Només es poden traçar línies horitzontals, verticals o a 45°',
+    invalidDirectionIso: 'Només es poden traçar línies horitzontals, verticals o a 30° o 60°',
+    isoCrossings: 'Les línies poden acabar en un punt de la xarxa o on tallen una línia ja dibuixada (punts buits)',
   },
   toViews: {
     title: 'Dibuixa l’alçat, la planta i el perfil esquerre',

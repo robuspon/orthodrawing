@@ -84,6 +84,8 @@ export const it: Messages = {
     guides: 'Linee di riferimento',
     guidesTitle: 'Prolunga i bordi di ciò che disegni e ombreggia la distanza minima tra le viste',
     invalidDirection: 'Si possono tracciare solo linee orizzontali, verticali o a 45°',
+    invalidDirectionIso: 'Si possono tracciare solo linee orizzontali, verticali o a 30° o 60°',
+    isoCrossings: 'Le linee possono finire su un punto della griglia o dove tagliano una linea già tracciata (punti vuoti)',
   },
   toViews: {
     title: 'Disegna la vista frontale, la pianta e la vista laterale sinistra',

@@ -8,6 +8,12 @@
  * across the sheet (thin lines) and gets a shaded one-unit margin. They show
  * how views line up and how far apart they must be, without saying which
  * view goes where.
+ *
+ * The sheet uses the lattice of its drawing (lattice.ts): the square one, or
+ * the isometric one for drawing a perspective. On the isometric sheet there
+ * are no reference guides, lines may also end where they cross a line
+ * already drawn (shown as hollow points), and drawn lines are joined before
+ * being shown so dashes run evenly.
  */
 import {
   type Drawing,
@@ -15,8 +21,10 @@ import {
   clearDrawing,
   drawingSegments,
   drawnLines,
+  latticeOf,
   nearestSegment,
   removeStrokeAt,
+  snapPoints,
   snapToNode,
   strokeIndexAt,
   strokeProblem,
@@ -25,6 +33,8 @@ import {
 import { findBlocks } from '../../core/grading/blocks';
 import { MIN_GAP } from '../../core/grading/placement';
 import { History } from '../../core/history';
+import { fromFine, isoLines } from '../../core/iso/isoLattice';
+import type { Lattice } from '../../core/lattice';
 import type { Node2, SegKey } from '../../core/segments';
 import { t } from '../../i18n';
 import { h, isTyping, svg } from '../dom';
@@ -58,7 +68,11 @@ export class Sheet2D {
   private readonly overlayLayer: SVGGElement;
   private readonly hoverLayer: SVGGElement;
   private readonly previewLayer: SVGGElement;
+  private readonly crossingsLayer: SVGGElement;
   private readonly history: History<Drawing>;
+  private readonly lattice: Lattice;
+  /** Extra snapping points (crossings with drawn lines on the isometric sheet). */
+  private extraNodes: Node2[] = [];
   private readonly toast: Toast;
   private readonly undoBtn: HTMLButtonElement;
   private readonly redoBtn: HTMLButtonElement;
@@ -69,6 +83,7 @@ export class Sheet2D {
 
   constructor(drawing: Drawing, private readonly opts: Sheet2DOptions = {}) {
     this.history = new History(drawing);
+    this.lattice = latticeOf(drawing);
     const { width: W, height: H } = drawing;
     this.root = svg('svg', {
       viewBox: `0 0 ${(W + 2 * MARGIN) * S} ${(H + 2 * MARGIN) * S}`,
@@ -78,13 +93,16 @@ export class Sheet2D {
     });
     this.guidesLayer = svg('g', { class: 'guides', 'aria-hidden': 'true' });
     const dots = svg('g', { class: 'dots' });
-    for (let v = 0; v <= H; v++)
-      for (let u = 0; u <= W; u++) dots.append(svg('circle', { cx: this.tx(u), cy: this.ty(v), r: S * 0.055 }));
+    for (const n of this.lattice.nodes(W, H)) {
+      const [cx, cy] = this.point(n);
+      dots.append(svg('circle', { cx, cy, r: S * 0.055 }));
+    }
     this.strokesLayer = svg('g', { class: 'strokes' });
+    this.crossingsLayer = svg('g', { class: 'crossings', 'aria-hidden': 'true' });
     this.overlayLayer = svg('g', { class: 'overlay' });
     this.hoverLayer = svg('g', { class: 'hover' });
     this.previewLayer = svg('g', { class: 'preview' });
-    this.root.append(this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.overlayLayer, this.previewLayer);
+    this.root.append(this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.crossingsLayer, this.overlayLayer, this.previewLayer);
 
     this.undoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.undo} (Ctrl+Z)`, 'aria-label': t.common.undo, onclick: () => this.undo() }, '↶');
     this.redoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.redo} (Ctrl+Y)`, 'aria-label': t.common.redo, onclick: () => this.redo() }, '↷');
@@ -118,7 +136,9 @@ export class Sheet2D {
         'div',
         { class: 'sheet-help' },
         h('span', {}, t.sheet.help),
-        h('label', { class: 'check guides-check', title: t.sheet.guidesTitle }, this.guidesToggle, ' ', t.sheet.guides),
+        this.lattice.kind === 'square'
+          ? h('label', { class: 'check guides-check', title: t.sheet.guidesTitle }, this.guidesToggle, ' ', t.sheet.guides)
+          : h('span', {}, t.sheet.isoCrossings),
       ),
     );
 
@@ -141,6 +161,7 @@ export class Sheet2D {
   setLocked(locked: boolean): void {
     this.locked = locked;
     if (locked) this.cancel();
+    else this.updateCrossings();
     this.element.classList.toggle('locked', locked);
   }
 
@@ -149,9 +170,31 @@ export class Sheet2D {
     return this.overlayLayer;
   }
 
-  /** Coordinate helpers for overlays. */
+  /** Coordinate helpers for overlays: sheet units to SVG user space. */
   readonly tx = (u: number): number => (u + MARGIN) * S;
   readonly ty = (v: number): number => (this.history.current.height + MARGIN - v) * S;
+
+  /** SVG position of a lattice node. */
+  readonly point = (n: Node2): [number, number] => {
+    const [x, y] = this.lattice.toScreen(n);
+    return [this.tx(x), this.ty(y)];
+  };
+
+  /**
+   * Draws segments of this sheet's lattice. Isometric fine pieces are joined
+   * into whole lines first (even dashes, fewer elements).
+   */
+  appendLines(parent: SVGElement, segs: Iterable<SegKey>, className: string): void {
+    if (this.lattice.kind === 'square') {
+      appendSegments(parent, segs, 0, 0, this.tx, this.ty, className);
+      return;
+    }
+    for (const l of isoLines(segs)) {
+      const [x1, y1] = this.point(fromFine(l.from));
+      const [x2, y2] = this.point(fromFine(l.to));
+      parent.append(svg('line', { class: className, x1, y1, x2, y2 }));
+    }
+  }
 
   undo(): void {
     this.cancel();
@@ -192,14 +235,16 @@ export class Sheet2D {
 
   private cancel(): void {
     this.start = null;
+    this.updateCrossings();
     this.drawPreview();
   }
 
   private redraw(): void {
     this.strokesLayer.replaceChildren();
     const lines = drawnLines(this.history.current);
-    appendSegments(this.strokesLayer, lines.solid, 0, 0, this.tx, this.ty, 'seg drawn');
-    appendSegments(this.strokesLayer, lines.dashed, 0, 0, this.tx, this.ty, 'seg drawn dashed');
+    this.appendLines(this.strokesLayer, lines.solid, 'seg drawn');
+    this.appendLines(this.strokesLayer, lines.dashed, 'seg drawn dashed');
+    this.updateCrossings();
     this.drawGuides();
     this.undoBtn.disabled = !this.history.canUndo;
     this.redoBtn.disabled = !this.history.canRedo;
@@ -207,9 +252,20 @@ export class Sheet2D {
     this.drawPreview();
   }
 
+  /** Recomputes and shows the extra snapping points (they depend on the line being drawn). */
+  private updateCrossings(): void {
+    this.extraNodes = this.lattice.kind === 'square' ? [] : snapPoints(this.history.current, this.start ?? undefined);
+    this.crossingsLayer.replaceChildren();
+    if (this.locked) return;
+    for (const n of this.extraNodes) {
+      const [cx, cy] = this.point(n);
+      this.crossingsLayer.append(svg('circle', { class: 'cross-node', cx, cy, r: S * 0.09 }));
+    }
+  }
+
   private drawGuides(): void {
     this.guidesLayer.replaceChildren();
-    if (!this.guidesToggle.checked) return;
+    if (this.lattice.kind !== 'square' || !this.guidesToggle.checked) return;
     const { width: W, height: H } = this.history.current;
     const blocks = findBlocks(drawingSegments(this.history.current));
     const xs = new Set<number>();
@@ -242,15 +298,15 @@ export class Sheet2D {
   private hoveredStroke(): SegKey[] {
     if (this.start || !this.raw || this.locked) return [];
     const d = this.history.current;
-    const key = nearestSegment(drawingSegments(d), this.raw, HIT_DIST);
+    const key = nearestSegment(drawingSegments(d), this.raw, HIT_DIST, this.lattice);
     if (!key) return [];
-    return strokeSegments(d.strokes[strokeIndexAt(d, key)]);
+    return strokeSegments(d.strokes[strokeIndexAt(d, key)], this.lattice);
   }
 
   private drawHover(): void {
     this.hoverLayer.replaceChildren();
     const segs = this.hoveredStroke();
-    appendSegments(this.hoverLayer, segs, 0, 0, this.tx, this.ty, 'seg hover');
+    this.appendLines(this.hoverLayer, segs, 'seg hover');
     this.root.classList.toggle('over-line', segs.length > 0);
   }
 
@@ -259,20 +315,20 @@ export class Sheet2D {
     if (this.locked) return;
     const c = this.cursor;
     if (this.start) {
-      this.previewLayer.append(svg('circle', { class: 'start-node', cx: this.tx(this.start[0]), cy: this.ty(this.start[1]), r: S * 0.16 }));
+      const [sx, sy] = this.point(this.start);
+      this.previewLayer.append(svg('circle', { class: 'start-node', cx: sx, cy: sy, r: S * 0.16 }));
     }
     if (this.start && c) {
       const problem = strokeProblem(this.history.current, this.start, c);
       if (problem !== 'zero-length') {
         const ok = problem === null;
-        this.previewLayer.append(
-          svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}`, x1: this.tx(this.start[0]), y1: this.ty(this.start[1]), x2: this.tx(c[0]), y2: this.ty(c[1]) }),
-        );
+        const [x1, y1] = this.point(this.start);
+        const [x2, y2] = this.point(c);
+        this.previewLayer.append(svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}`, x1, y1, x2, y2 }));
         if (!ok) {
           // Cross at the cursor: invalid direction is not shown by colour alone.
           const r = S * 0.18;
-          const cx = this.tx(c[0]);
-          const cy = this.ty(c[1]);
+          const [cx, cy] = this.point(c);
           this.previewLayer.append(
             svg('path', { class: 'bad-cross', d: `M${cx - r} ${cy - r} L${cx + r} ${cy + r} M${cx + r} ${cy - r} L${cx - r} ${cy + r}` }),
           );
@@ -280,12 +336,15 @@ export class Sheet2D {
         }
       }
     }
-    if (c) this.previewLayer.append(svg('circle', { class: 'cursor-node', cx: this.tx(c[0]), cy: this.ty(c[1]), r: S * 0.14 }));
+    if (c) {
+      const [cx, cy] = this.point(c);
+      this.previewLayer.append(svg('circle', { class: 'cursor-node', cx, cy, r: S * 0.14 }));
+    }
   }
 
   private readonly onPointerMove = (e: PointerEvent): void => {
     this.raw = this.toUnits(e);
-    this.cursor = snapToNode(this.history.current, this.raw[0], this.raw[1]);
+    this.cursor = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
     this.drawHover();
     this.drawPreview();
   };
@@ -300,7 +359,7 @@ export class Sheet2D {
   private readonly onPointerDown = (e: PointerEvent): void => {
     if (this.locked) return;
     this.raw = this.toUnits(e);
-    const node = snapToNode(this.history.current, this.raw[0], this.raw[1]);
+    const node = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
     this.cursor = node;
     if (e.button === 0) this.leftClick(node);
     else if (e.button === 2) this.rightClick();
@@ -309,6 +368,7 @@ export class Sheet2D {
   private leftClick(node: Node2): void {
     if (!this.start) {
       this.start = node;
+      this.updateCrossings();
       this.drawPreview();
       return;
     }
@@ -316,7 +376,7 @@ export class Sheet2D {
     if (!r.ok) {
       // Clicking the start node again ends the chain.
       if (r.problem === 'zero-length') this.cancel();
-      else this.toast.show(t.sheet.invalidDirection);
+      else this.toast.show(this.lattice.kind === 'iso' ? t.sheet.invalidDirectionIso : t.sheet.invalidDirection);
       return;
     }
     if (r.changed) this.history.push(r.drawing);
@@ -330,7 +390,7 @@ export class Sheet2D {
       return;
     }
     const d = this.history.current;
-    const key = this.raw && nearestSegment(drawingSegments(d), this.raw, HIT_DIST);
+    const key = this.raw && nearestSegment(drawingSegments(d), this.raw, HIT_DIST, this.lattice);
     if (!key) return;
     const next = removeStrokeAt(d, key);
     if (!next) return;

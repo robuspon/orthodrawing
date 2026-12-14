@@ -84,6 +84,8 @@ export const gl: Messages = {
     guides: 'Liñas de referencia',
     guidesTitle: 'Prolonga os bordos do que debuxas e sombrea a separación mínima entre vistas',
     invalidDirection: 'Só se poden trazar liñas horizontais, verticais ou a 45°',
+    invalidDirectionIso: 'Só se poden trazar liñas horizontais, verticais ou a 30° ou 60°',
+    isoCrossings: 'As liñas poden rematar nun punto da rede ou onde cortan unha liña xa debuxada (puntos ocos)',
   },
   toViews: {
     title: 'Debuxa o alzado, a planta e o perfil esquerdo',

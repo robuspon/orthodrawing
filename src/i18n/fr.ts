@@ -84,6 +84,8 @@ export const fr: Messages = {
     guides: 'Lignes de rappel',
     guidesTitle: 'Prolonge les bords de ton dessin et ombre l’écart minimal entre les vues',
     invalidDirection: 'Seules les lignes horizontales, verticales ou à 45° sont possibles',
+    invalidDirectionIso: 'Seules les lignes horizontales, verticales ou à 30° ou 60° sont possibles',
+    isoCrossings: 'Les lignes peuvent s’arrêter sur un point de la grille ou là où elles coupent une ligne déjà tracée (points creux)',
   },
   toViews: {
     title: 'Dessine la vue de face, la vue de dessus et la vue de gauche',
