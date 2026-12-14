@@ -13,7 +13,9 @@
  * the isometric one for drawing a perspective. On the isometric sheet:
  * faint grid lines along the three axes and a legend tell which direction
  * is width, depth and height (it depends on the side the piece is seen
- * from); the line being drawn is labelled with its axis and length; there
+ * from); the line being drawn takes the colour of its axis (purple along a
+ * wedge slope) and shows its length in units, then turns black once drawn
+ * (red and orange are kept for grading marks); there
  * are no reference guides; lines may also end where they cross a line
  * already drawn (shown as hollow points); drawn lines are joined before
  * being shown so dashes run evenly.
@@ -115,7 +117,7 @@ export class Sheet2D {
     const { width: W, height: H } = drawing;
     this.root = svg('svg', {
       viewBox: `0 0 ${(W + 2 * MARGIN) * S} ${(H + 2 * MARGIN) * S}`,
-      class: 'drawing-sheet',
+      class: `drawing-sheet${drawing.lattice === 'iso' ? ' iso' : ''}`,
       role: 'application',
       'aria-label': t.sheet.label,
     });
@@ -327,8 +329,17 @@ export class Sheet2D {
     const L = 40;
     const ox = 120;
     const oy = 72;
-    const box = svg('svg', { class: 'iso-axes-svg', viewBox: '0 0 240 84', width: 240, height: 84, 'aria-hidden': 'true' });
-    const legend = h('div', { class: 'iso-axes', role: 'img', 'aria-label': `${t.sheet.axes}: ${t.sheet.axisWidth}, ${t.sheet.axisDepth}, ${t.sheet.axisHeight}` }, box);
+    const box = svg('svg', { class: 'iso-axes-svg', viewBox: '0 0 240 104', width: 240, height: 104, 'aria-hidden': 'true' });
+    const legend = h(
+      'div',
+      { class: 'iso-axes', role: 'img', 'aria-label': `${t.sheet.axes}: ${t.sheet.axisWidth}, ${t.sheet.axisDepth}, ${t.sheet.axisHeight}, ${t.sheet.axisSlope}` },
+      box,
+    );
+    // Wedge slopes (60°), below the axes.
+    box.append(svg('line', { class: 'axis axis-slope', x1: 92, y1: 99, x2: 101, y2: 83.4 }));
+    const slope = svg('text', { class: 'axis-label axis-slope', x: 108, y: 96, 'text-anchor': 'start' });
+    slope.textContent = t.sheet.axisSlope;
+    box.append(slope);
     for (const dir of ['a', 'b', 'c'] as const) {
       const axis = isoAxis(dir, this.side);
       const [dx, dy] = isoToScreen(ISO_STEP[dir][0], ISO_STEP[dir][1]);
@@ -348,11 +359,12 @@ export class Sheet2D {
     return legend;
   }
 
-  /** Label of the line being drawn on the isometric sheet: its axis and, along an axis, its length. */
+  /** Length in units of the line being drawn along an axis of the isometric sheet, in the axis colour. */
   private rubberLabel(a: Node2, b: Node2): SVGElement | null {
     const dir = isoStrokeDir(a, b);
     if (!dir) return null;
     const axis = isoAxis(dir, this.side);
+    if (axis === 'slope') return null;
     const units = (decomposeIso(a, b)?.length ?? 0) / FINE;
     const [x1, y1] = this.point(a);
     const [x2, y2] = this.point(b);
@@ -363,7 +375,7 @@ export class Sheet2D {
       'text-anchor': dir === 'c' ? 'start' : 'middle',
       'font-size': S * 0.42,
     });
-    label.textContent = axis === 'slope' ? axisName(axis) : `${axisName(axis)} ${fmtLength(units)}`;
+    label.textContent = fmtLength(units);
     return label;
   }
 
@@ -429,7 +441,9 @@ export class Sheet2D {
         const ok = problem === null;
         const [x1, y1] = this.point(this.start);
         const [x2, y2] = this.point(c);
-        this.previewLayer.append(svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}`, x1, y1, x2, y2 }));
+        const dir = ok && this.lattice.kind === 'iso' ? isoStrokeDir(this.start, c) : null;
+        const axisClass = dir ? ` axis-${isoAxis(dir, this.side)}` : '';
+        this.previewLayer.append(svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}${axisClass}`, x1, y1, x2, y2 }));
         const label = ok && this.lattice.kind === 'iso' ? this.rubberLabel(this.start, c) : null;
         if (label) this.previewLayer.append(label);
         if (!ok) {
