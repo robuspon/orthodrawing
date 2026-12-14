@@ -83,7 +83,12 @@ export const zh: Messages = {
     guides: '辅助线',
     guidesTitle: '延长所画图形的边，并用阴影标出视图之间的最小间距',
     invalidDirection: '只能画水平线、竖直线或 45° 斜线',
-    invalidDirectionIso: '只能画水平线、竖直线或 30°、60° 斜线',
+    invalidDirectionIso: '等轴测图中只有竖直线、30° 线（宽度和深度）和 60° 线（斜面）',
+    axisWidth: '宽度',
+    axisDepth: '深度',
+    axisHeight: '高度',
+    axisSlope: '斜线',
+    axes: '坐标轴',
     isoCrossings: '线可以停在网格点上，也可以停在与已画线条的交点上（空心点）',
   },
   toViews: {

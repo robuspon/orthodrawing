@@ -84,7 +84,12 @@ export const eu: Messages = {
     guides: 'Erreferentzia-lerroak',
     guidesTitle: 'Marrazten duzunaren ertzak luzatzen ditu eta bisten arteko gutxieneko tartea itzaleztatzen du',
     invalidDirection: 'Lerro horizontalak, bertikalak edo 45°-koak bakarrik marraz daitezke',
-    invalidDirectionIso: 'Lerro horizontalak, bertikalak edo 30°-koak edo 60°-koak bakarrik marraz daitezke',
+    invalidDirectionIso: 'Perspektiba isometrikoan lerro bertikalak, 30°-koak (zabalera eta sakonera) edo 60°-koak (arrapalak) bakarrik daude',
+    axisWidth: 'Zabalera',
+    axisDepth: 'Sakonera',
+    axisHeight: 'Altuera',
+    axisSlope: 'Inklinatua',
+    axes: 'Ardatzak',
     isoCrossings: 'Lerroak sareko puntu batean amai daitezke, edo marraztutako beste lerro bat mozten duten tokian (puntu hutsak)',
   },
   toViews: {

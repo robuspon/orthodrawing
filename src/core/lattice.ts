@@ -7,8 +7,11 @@
  *           (unit segments, segments.ts). Node coordinates = sheet coordinates.
  *   iso:    triangular lattice of the isometric perspective (isoLattice.ts).
  *           Node (p, q) is on the sheet at isoToScreen(p, q); node (0, 0) is
- *           the bottom-left corner. Lines in the six lattice directions,
- *           stored as fine pieces. A line may also end where it crosses a
+ *           the bottom-left corner. Lines go along the three axes (vertical
+ *           and ±30°) or along the wedge slopes (±60°), stored as fine
+ *           pieces. Horizontal lines (direction f) are not offered: no
+ *           piece edge looks like that, and they invite drawing the width
+ *           horizontally as in an oblique perspective. A line may also end where it crosses a
  *           line already drawn (at 1/2 or 1/3 of a segment): those crossing
  *           points are offered for snapping too.
  */
@@ -76,6 +79,16 @@ function isoInSheet(width: number, height: number, n: Node2): boolean {
   return x >= -EPS && y >= -EPS && x <= width + EPS && y <= height + EPS;
 }
 
+/** Directions a line may take on the isometric sheet (see above). */
+export const ISO_SHEET_DIRS: readonly IsoDir[] = ['a', 'b', 'c', 'd', 'e'];
+
+/** Direction of a line drawn on the isometric sheet from a to b, or null if not allowed. */
+export function isoStrokeDir(a: Node2, b: Node2): IsoDir | null {
+  if (!isFineNode(a) || !isFineNode(b)) return null;
+  const d = isoDirection(toFine(a), toFine(b));
+  return d && ISO_SHEET_DIRS.includes(d.dir) ? d.dir : null;
+}
+
 /** True if the point (lattice coordinates) is a node of the fine lattice. */
 function isFineNode(n: Node2): boolean {
   return n.every((c) => Math.abs(c * FINE - Math.round(c * FINE)) < 1e-6);
@@ -131,14 +144,14 @@ export const ISO: Lattice = {
       let ok = dirs.size > 1;
       if (!ok && start) {
         const d = isoDirection(start, [P, Q]);
-        ok = d !== null && !dirs.has(d.dir);
+        ok = d !== null && ISO_SHEET_DIRS.includes(d.dir) && !dirs.has(d.dir);
       }
       if (ok) out.push(fromFine([P, Q]));
     }
     return out;
   },
-  isValidDirection: (a, b) => isFineNode(a) && isFineNode(b) && decomposeIso(a, b) !== null,
-  decompose: (a, b) => (isFineNode(a) && isFineNode(b) ? decomposeIso(a, b) : null),
+  isValidDirection: (a, b) => isoStrokeDir(a, b) !== null,
+  decompose: (a, b) => (isoStrokeDir(a, b) ? decomposeIso(a, b) : null),
   endpoints(key) {
     const [a, b] = isoEndpoints(key);
     return [fromFine(a), fromFine(b)];

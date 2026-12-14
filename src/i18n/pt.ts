@@ -84,7 +84,12 @@ export const pt: Messages = {
     guides: 'Linhas de chamada',
     guidesTitle: 'Prolonga os contornos do que desenhas e sombreia a separação mínima entre vistas',
     invalidDirection: 'Só se podem traçar linhas horizontais, verticais ou a 45°',
-    invalidDirectionIso: 'Só se podem traçar linhas horizontais, verticais ou a 30° ou 60°',
+    invalidDirectionIso: 'Na perspetiva isométrica só há linhas verticais, a 30° (largura e profundidade) ou a 60° (rampas)',
+    axisWidth: 'Largura',
+    axisDepth: 'Profundidade',
+    axisHeight: 'Altura',
+    axisSlope: 'Inclinada',
+    axes: 'Eixos',
     isoCrossings: 'As linhas podem terminar num ponto da rede ou onde cortam uma linha já desenhada (pontos vazios)',
   },
   toViews: {

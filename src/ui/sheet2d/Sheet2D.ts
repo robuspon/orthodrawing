@@ -10,9 +10,12 @@
  * view goes where.
  *
  * The sheet uses the lattice of its drawing (lattice.ts): the square one, or
- * the isometric one for drawing a perspective. On the isometric sheet there
- * are no reference guides, lines may also end where they cross a line
- * already drawn (shown as hollow points), and drawn lines are joined before
+ * the isometric one for drawing a perspective. On the isometric sheet:
+ * faint grid lines along the three axes and a legend tell which direction
+ * is width, depth and height (it depends on the side the piece is seen
+ * from); the line being drawn is labelled with its axis and length; there
+ * are no reference guides; lines may also end where they cross a line
+ * already drawn (shown as hollow points); drawn lines are joined before
  * being shown so dashes run evenly.
  */
 import {
@@ -33,8 +36,9 @@ import {
 import { findBlocks } from '../../core/grading/blocks';
 import { MIN_GAP } from '../../core/grading/placement';
 import { History } from '../../core/history';
-import { fromFine, isoLines } from '../../core/iso/isoLattice';
-import type { Lattice } from '../../core/lattice';
+import { FINE, type IsoDir, ISO_STEP, decomposeIso, fromFine, isoLines, isoToScreen } from '../../core/iso/isoLattice';
+import { type Lattice, isoStrokeDir } from '../../core/lattice';
+import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
 import type { Node2, SegKey } from '../../core/segments';
 import { t } from '../../i18n';
 import { h, isTyping, svg } from '../dom';
@@ -43,7 +47,25 @@ import { appendSegments } from '../viewSheet';
 
 export interface Sheet2DOptions {
   onChange?: (d: Drawing) => void;
+  /** Isometric sheet: side the piece is seen from (sets which axis is width and which depth). */
+  isoSide?: ProfileSide;
 }
+
+type Axis = 'width' | 'depth' | 'height' | 'slope';
+
+/** Axis of a line direction on the isometric sheet, seen from the given side (see isoView.ts). */
+function isoAxis(dir: IsoDir, side: ProfileSide): Axis {
+  if (dir === 'c') return 'height';
+  if (dir === 'a') return side === 'left' ? 'width' : 'depth';
+  if (dir === 'b') return side === 'left' ? 'depth' : 'width';
+  return 'slope';
+}
+
+const axisName = (a: Axis): string =>
+  ({ width: t.sheet.axisWidth, depth: t.sheet.axisDepth, height: t.sheet.axisHeight, slope: t.sheet.axisSlope })[a];
+
+/** Length with at most one decimal (lines may end at 1/2 or 1/3 of a unit). */
+const fmtLength = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** Pixels per unit in SVG user space (the SVG is scaled to fit). */
 export const SHEET_UNIT = 40;
@@ -51,6 +73,8 @@ const S = SHEET_UNIT;
 const MARGIN = 0.6;
 /** Max distance (units) from the pointer to a line for right-click deletion. */
 const HIT_DIST = 0.3;
+/** Distance (units) from the pointer within which possible crossings of the line being drawn are shown. */
+const NEAR_CROSSING = 1;
 
 export class Sheet2D {
   readonly element: HTMLDivElement;
@@ -71,8 +95,11 @@ export class Sheet2D {
   private readonly crossingsLayer: SVGGElement;
   private readonly history: History<Drawing>;
   private readonly lattice: Lattice;
+  private readonly side: ProfileSide;
   /** Extra snapping points (crossings with drawn lines on the isometric sheet). */
   private extraNodes: Node2[] = [];
+  /** The subset of extraNodes where two drawn lines actually cross (always shown). */
+  private actualCrossings = new Set<string>();
   private readonly toast: Toast;
   private readonly undoBtn: HTMLButtonElement;
   private readonly redoBtn: HTMLButtonElement;
@@ -84,6 +111,7 @@ export class Sheet2D {
   constructor(drawing: Drawing, private readonly opts: Sheet2DOptions = {}) {
     this.history = new History(drawing);
     this.lattice = latticeOf(drawing);
+    this.side = opts.isoSide ?? DEFAULT_PROFILE;
     const { width: W, height: H } = drawing;
     this.root = svg('svg', {
       viewBox: `0 0 ${(W + 2 * MARGIN) * S} ${(H + 2 * MARGIN) * S}`,
@@ -92,6 +120,18 @@ export class Sheet2D {
       'aria-label': t.sheet.label,
     });
     this.guidesLayer = svg('g', { class: 'guides', 'aria-hidden': 'true' });
+    const grid = svg('g', { class: 'iso-grid', 'aria-hidden': 'true' });
+    if (this.lattice.kind === 'iso') {
+      // Faint lines along the three axes, node to node.
+      for (const n of this.lattice.nodes(W, H))
+        for (const dir of ['a', 'b', 'c'] as const) {
+          const m: Node2 = [n[0] + ISO_STEP[dir][0], n[1] + ISO_STEP[dir][1]];
+          if (!this.lattice.inSheet(W, H, m)) continue;
+          const [x1, y1] = this.point(n);
+          const [x2, y2] = this.point(m);
+          grid.append(svg('line', { x1, y1, x2, y2 }));
+        }
+    }
     const dots = svg('g', { class: 'dots' });
     for (const n of this.lattice.nodes(W, H)) {
       const [cx, cy] = this.point(n);
@@ -102,7 +142,7 @@ export class Sheet2D {
     this.overlayLayer = svg('g', { class: 'overlay' });
     this.hoverLayer = svg('g', { class: 'hover' });
     this.previewLayer = svg('g', { class: 'preview' });
-    this.root.append(this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.crossingsLayer, this.overlayLayer, this.previewLayer);
+    this.root.append(grid, this.guidesLayer, dots, this.hoverLayer, this.strokesLayer, this.crossingsLayer, this.overlayLayer, this.previewLayer);
 
     this.undoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.undo} (Ctrl+Z)`, 'aria-label': t.common.undo, onclick: () => this.undo() }, '↶');
     this.redoBtn = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.redo} (Ctrl+Y)`, 'aria-label': t.common.redo, onclick: () => this.redo() }, '↷');
@@ -117,6 +157,7 @@ export class Sheet2D {
     this.guidesToggle = h('input', { type: 'checkbox', checked: true });
     this.guidesToggle.addEventListener('change', () => this.drawGuides());
     const host = h('div', { class: 'drawing-host' }, this.root);
+    if (this.lattice.kind === 'iso') host.append(this.axesLegend());
     this.toast = new Toast(host);
     this.toolbarEnd = h('div', { class: 'tool-group push' });
     this.banner = h('div', { class: 'sheet-banner' });
@@ -254,13 +295,76 @@ export class Sheet2D {
 
   /** Recomputes and shows the extra snapping points (they depend on the line being drawn). */
   private updateCrossings(): void {
-    this.extraNodes = this.lattice.kind === 'square' ? [] : snapPoints(this.history.current, this.start ?? undefined);
+    const square = this.lattice.kind === 'square';
+    const actual = square ? [] : snapPoints(this.history.current);
+    this.actualCrossings = new Set(actual.map((n) => n.join(',')));
+    this.extraNodes = square || !this.start ? actual : snapPoints(this.history.current, this.start);
     this.crossingsLayer.replaceChildren();
     if (this.locked) return;
-    for (const n of this.extraNodes) {
+    for (const n of actual) {
       const [cx, cy] = this.point(n);
       this.crossingsLayer.append(svg('circle', { class: 'cross-node', cx, cy, r: S * 0.09 }));
     }
+  }
+
+  /**
+   * Points where the line being drawn would cross a drawn line, shown only
+   * near the pointer: all of them at once would clutter the sheet.
+   */
+  private drawNearbyCrossings(): void {
+    if (!this.start || !this.raw) return;
+    for (const n of this.extraNodes) {
+      if (this.actualCrossings.has(n.join(','))) continue;
+      const [x, y] = this.lattice.toScreen(n);
+      if (Math.hypot(x - this.raw[0], y - this.raw[1]) > NEAR_CROSSING) continue;
+      const [cx, cy] = this.point(n);
+      this.previewLayer.append(svg('circle', { class: 'cross-node', cx, cy, r: S * 0.09 }));
+    }
+  }
+
+  /** Small axes drawing (width, depth, height) in the corner of the isometric sheet. */
+  private axesLegend(): HTMLElement {
+    const L = 40;
+    const ox = 120;
+    const oy = 72;
+    const box = svg('svg', { class: 'iso-axes-svg', viewBox: '0 0 240 84', width: 240, height: 84, 'aria-hidden': 'true' });
+    const legend = h('div', { class: 'iso-axes', role: 'img', 'aria-label': `${t.sheet.axes}: ${t.sheet.axisWidth}, ${t.sheet.axisDepth}, ${t.sheet.axisHeight}` }, box);
+    for (const dir of ['a', 'b', 'c'] as const) {
+      const axis = isoAxis(dir, this.side);
+      const [dx, dy] = isoToScreen(ISO_STEP[dir][0], ISO_STEP[dir][1]);
+      const x2 = ox + dx * L;
+      const y2 = oy - dy * L;
+      box.append(svg('line', { class: `axis axis-${axis}`, x1: ox, y1: oy, x2, y2 }));
+      // Labels beyond the arrow tips: height above, the other two to each side.
+      const label = svg('text', {
+        class: `axis-label axis-${axis}`,
+        x: dir === 'c' ? x2 : x2 + Math.sign(dx) * 5,
+        y: dir === 'c' ? y2 - 6 : y2 + 4,
+        'text-anchor': dir === 'c' ? 'middle' : dx > 0 ? 'start' : 'end',
+      });
+      label.textContent = axisName(axis);
+      box.append(label);
+    }
+    return legend;
+  }
+
+  /** Label of the line being drawn on the isometric sheet: its axis and, along an axis, its length. */
+  private rubberLabel(a: Node2, b: Node2): SVGElement | null {
+    const dir = isoStrokeDir(a, b);
+    if (!dir) return null;
+    const axis = isoAxis(dir, this.side);
+    const units = (decomposeIso(a, b)?.length ?? 0) / FINE;
+    const [x1, y1] = this.point(a);
+    const [x2, y2] = this.point(b);
+    const label = svg('text', {
+      class: `rubber-label axis-${axis}`,
+      x: (x1 + x2) / 2 + (dir === 'c' ? S * 0.3 : 0),
+      y: (y1 + y2) / 2 - (dir === 'c' ? 0 : S * 0.3),
+      'text-anchor': dir === 'c' ? 'start' : 'middle',
+      'font-size': S * 0.42,
+    });
+    label.textContent = axis === 'slope' ? axisName(axis) : `${axisName(axis)} ${fmtLength(units)}`;
+    return label;
   }
 
   private drawGuides(): void {
@@ -314,6 +418,7 @@ export class Sheet2D {
     this.previewLayer.replaceChildren();
     if (this.locked) return;
     const c = this.cursor;
+    this.drawNearbyCrossings();
     if (this.start) {
       const [sx, sy] = this.point(this.start);
       this.previewLayer.append(svg('circle', { class: 'start-node', cx: sx, cy: sy, r: S * 0.16 }));
@@ -325,6 +430,8 @@ export class Sheet2D {
         const [x1, y1] = this.point(this.start);
         const [x2, y2] = this.point(c);
         this.previewLayer.append(svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}`, x1, y1, x2, y2 }));
+        const label = ok && this.lattice.kind === 'iso' ? this.rubberLabel(this.start, c) : null;
+        if (label) this.previewLayer.append(label);
         if (!ok) {
           // Cross at the cursor: invalid direction is not shown by colour alone.
           const r = S * 0.18;

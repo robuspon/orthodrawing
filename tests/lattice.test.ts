@@ -58,10 +58,12 @@ describe('isometric lattice on a sheet', () => {
     expect(n).toEqual([0, 0]);
   });
 
-  it('draws in the six lattice directions only', () => {
+  it('draws along the axes and the wedge slopes, never horizontally', () => {
     const d = iso();
-    // a, b, c, d, e and f from (2,1).
-    for (const b of [[3, 1], [2, 2], [3, 2], [4, 2], [3, 3], [3, 0]] as N[]) expect(addStroke(d, [2, 1], b).ok).toBe(true);
+    // a, b, c, d and e from (2,1).
+    for (const b of [[3, 1], [2, 2], [3, 2], [4, 2], [3, 3]] as N[]) expect(addStroke(d, [2, 1], b).ok).toBe(true);
+    // f is a lattice direction, but horizontal on the sheet: not offered.
+    expect(addStroke(d, [2, 1], [3, 0])).toEqual({ ok: false, problem: 'invalid-direction' });
     expect(addStroke(d, [2, 1], [5, 2])).toEqual({ ok: false, problem: 'invalid-direction' });
     expect(addStroke(d, [2, 1], [2.3, 1])).toEqual({ ok: false, problem: 'invalid-direction' });
     expect(addStroke(d, [0, 0], [0, 1])).toEqual({ ok: false, problem: 'outside' });
@@ -98,13 +100,13 @@ describe('isometric lattice on a sheet', () => {
   });
 
   it('while drawing, offers where the new line would cross a drawn one', () => {
-    // A d-line from (0,0) to (2,1). From (1,1), a b-line meets it at (1, 1/2),
-    // an e-line at (2/3, 1/3) and an f-line at (4/3, 2/3).
+    // A d-line from (0,0) to (2,1). From (1,1), a b-line meets it at (1, 1/2)
+    // and an e-line at (2/3, 1/3) (a horizontal one would at (4/3, 2/3)).
     const d = draw(iso(), [0, 0], [2, 1]);
     expect(snapPoints(d)).toEqual([]);
-    expect(sortNodes(snapPoints(d, [1, 1]))).toEqual(sortNodes([[1, 0.5], [2 / 3, 1 / 3], [4 / 3, 2 / 3]]));
-    // From (0,1), an a-line meets it nowhere between nodes, an f-line meets it at (2/3, 1/3).
-    expect(sortNodes(snapPoints(d, [0, 1]))).toEqual([`${2 / 3},${1 / 3}`]);
+    expect(sortNodes(snapPoints(d, [1, 1]))).toEqual(sortNodes([[1, 0.5], [2 / 3, 1 / 3]]));
+    // From (0,1) only a horizontal line would meet it between nodes.
+    expect(snapPoints(d, [0, 1])).toEqual([]);
     expect(addStroke(d, [1, 1], [1, 0.5]).ok).toBe(true);
   });
 });

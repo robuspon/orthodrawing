@@ -84,7 +84,12 @@ export const de: Messages = {
     guides: 'Hilfslinien',
     guidesTitle: 'Verlängert die Ränder deiner Zeichnung und schattiert den Mindestabstand zwischen den Ansichten',
     invalidDirection: 'Es können nur waagerechte, senkrechte oder 45°-Linien gezeichnet werden',
-    invalidDirectionIso: 'Es können nur waagerechte, senkrechte oder 30°- bzw. 60°-Linien gezeichnet werden',
+    invalidDirectionIso: 'In der isometrischen Darstellung gibt es nur senkrechte Linien, Linien unter 30° (Breite und Tiefe) oder unter 60° (Schrägen)',
+    axisWidth: 'Breite',
+    axisDepth: 'Tiefe',
+    axisHeight: 'Höhe',
+    axisSlope: 'Schräg',
+    axes: 'Achsen',
     isoCrossings: 'Linien können an einem Rasterpunkt enden oder dort, wo sie eine schon gezeichnete Linie schneiden (hohle Punkte)',
   },
   toViews: {

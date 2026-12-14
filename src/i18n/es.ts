@@ -82,7 +82,12 @@ export const es = {
     guides: 'Líneas de referencia',
     guidesTitle: 'Prolonga los bordes de lo que dibujas y sombrea la separación mínima entre vistas',
     invalidDirection: 'Solo se pueden trazar líneas horizontales, verticales o a 45°',
-    invalidDirectionIso: 'Solo se pueden trazar líneas horizontales, verticales o a 30° o 60°',
+    invalidDirectionIso: 'En la perspectiva isométrica solo hay líneas verticales, a 30° (anchura y profundidad) o a 60° (rampas)',
+    axisWidth: 'Anchura',
+    axisDepth: 'Profundidad',
+    axisHeight: 'Altura',
+    axisSlope: 'Inclinada',
+    axes: 'Ejes',
     isoCrossings: 'Las líneas pueden acabar en un punto de la red o donde cortan a una línea ya dibujada (puntos huecos)',
   },
   toViews: {

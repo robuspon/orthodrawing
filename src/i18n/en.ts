@@ -84,7 +84,12 @@ export const en: Messages = {
     guides: 'Guide lines',
     guidesTitle: 'Extends the edges of your drawing and shades the minimum gap between views',
     invalidDirection: 'Only horizontal, vertical or 45° lines can be drawn',
-    invalidDirectionIso: 'Only horizontal, vertical, 30° or 60° lines can be drawn',
+    invalidDirectionIso: 'In an isometric perspective there are only vertical lines, lines at 30° (width and depth) or at 60° (slopes)',
+    axisWidth: 'Width',
+    axisDepth: 'Depth',
+    axisHeight: 'Height',
+    axisSlope: 'Sloping',
+    axes: 'Axes',
     isoCrossings: 'Lines can end on a grid point or where they cross a line already drawn (hollow points)',
   },
   toViews: {

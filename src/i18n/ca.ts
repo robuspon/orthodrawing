@@ -84,7 +84,12 @@ export const ca: Messages = {
     guides: 'Línies de referència',
     guidesTitle: 'Allarga les vores del que dibuixes i ombreja la separació mínima entre vistes',
     invalidDirection: 'Només es poden traçar línies horitzontals, verticals o a 45°',
-    invalidDirectionIso: 'Només es poden traçar línies horitzontals, verticals o a 30° o 60°',
+    invalidDirectionIso: 'En la perspectiva isomètrica només hi ha línies verticals, a 30° (amplada i profunditat) o a 60° (rampes)',
+    axisWidth: 'Amplada',
+    axisDepth: 'Profunditat',
+    axisHeight: 'Alçada',
+    axisSlope: 'Inclinada',
+    axes: 'Eixos',
     isoCrossings: 'Les línies poden acabar en un punt de la xarxa o on tallen una línia ja dibuixada (punts buits)',
   },
   toViews: {

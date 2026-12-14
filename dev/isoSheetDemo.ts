@@ -41,7 +41,7 @@ function render(index: number, side: ProfileSide, showSolution: boolean): void {
   sheet?.dispose();
   const piece: Piece = cropToContent(SAMPLES[index].exercise.piece);
   const { width, height } = isoSheetSizeFor(piece);
-  sheet = new Sheet2D(createDrawing(width, height, 'iso'));
+  sheet = new Sheet2D(createDrawing(width, height, 'iso'), { isoSide: side });
   if (showSolution) {
     const v = computeIsoView(piece, side);
     const [visible, hidden] = placeOnSheet([v.visible, v.hidden]);

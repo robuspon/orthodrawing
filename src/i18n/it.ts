@@ -84,7 +84,12 @@ export const it: Messages = {
     guides: 'Linee di riferimento',
     guidesTitle: 'Prolunga i bordi di ciò che disegni e ombreggia la distanza minima tra le viste',
     invalidDirection: 'Si possono tracciare solo linee orizzontali, verticali o a 45°',
-    invalidDirectionIso: 'Si possono tracciare solo linee orizzontali, verticali o a 30° o 60°',
+    invalidDirectionIso: 'Nell’assonometria isometrica ci sono solo linee verticali, a 30° (larghezza e profondità) o a 60° (rampe)',
+    axisWidth: 'Larghezza',
+    axisDepth: 'Profondità',
+    axisHeight: 'Altezza',
+    axisSlope: 'Inclinata',
+    axes: 'Assi',
     isoCrossings: 'Le linee possono finire su un punto della griglia o dove tagliano una linea già tracciata (punti vuoti)',
   },
   toViews: {

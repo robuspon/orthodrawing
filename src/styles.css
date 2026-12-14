@@ -142,6 +142,16 @@ h1, h2 { margin: 0; }
 .drawing-sheet .start-node { fill: #2563eb; }
 .drawing-sheet .cursor-node { fill: none; stroke: #2563eb; stroke-width: 2.5; }
 .drawing-sheet .cross-node { fill: #fff; stroke: #64748b; stroke-width: 2; }
+.drawing-sheet .iso-grid line { stroke: #e2e8f0; stroke-width: 1.5; }
+.drawing-sheet .rubber-label { font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
+.axis-width { --axis: #dc2626; }
+.axis-depth { --axis: #16a34a; }
+.axis-height { --axis: #2563eb; }
+.axis-slope { --axis: #7c3aed; }
+.drawing-sheet .rubber-label, .iso-axes .axis-label { fill: var(--axis); }
+.iso-axes { position: absolute; top: 10px; left: 10px; background: rgba(255, 255, 255, .92); border: 1px solid var(--border); border-radius: 8px; padding: 2px 4px; pointer-events: none; }
+.iso-axes .axis { stroke: var(--axis); stroke-width: 3; stroke-linecap: round; }
+.iso-axes .axis-label { font-size: 12px; font-weight: 700; }
 .sheet-help { padding: 6px 12px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .guides-check { white-space: nowrap; color: var(--text, #0f172a); }
 .segmented { gap: 0; }
