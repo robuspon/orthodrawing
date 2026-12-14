@@ -14,7 +14,7 @@
  * faint grid lines along the three axes and a legend tell which direction
  * is width, depth and height (it depends on the side the piece is seen
  * from); the line being drawn takes the colour of its axis (purple along a
- * wedge slope) and shows its length in units, then turns black once drawn
+ * wedge slope), then turns black once drawn
  * (red and orange are kept for grading marks); there
  * are no reference guides; lines may also end where they cross a line
  * already drawn (shown as hollow points); drawn lines are joined before
@@ -38,7 +38,7 @@ import {
 import { findBlocks } from '../../core/grading/blocks';
 import { MIN_GAP } from '../../core/grading/placement';
 import { History } from '../../core/history';
-import { FINE, type IsoDir, ISO_STEP, decomposeIso, fromFine, isoLines, isoToScreen } from '../../core/iso/isoLattice';
+import { type IsoDir, ISO_STEP, fromFine, isoLines, isoToScreen } from '../../core/iso/isoLattice';
 import { type Lattice, isoStrokeDir } from '../../core/lattice';
 import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
 import type { Node2, SegKey } from '../../core/segments';
@@ -66,8 +66,6 @@ function isoAxis(dir: IsoDir, side: ProfileSide): Axis {
 const axisName = (a: Axis): string =>
   ({ width: t.sheet.axisWidth, depth: t.sheet.axisDepth, height: t.sheet.axisHeight, slope: t.sheet.axisSlope })[a];
 
-/** Length with at most one decimal (lines may end at 1/2 or 1/3 of a unit). */
-const fmtLength = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 /** Pixels per unit in SVG user space (the SVG is scaled to fit). */
 export const SHEET_UNIT = 40;
@@ -359,26 +357,6 @@ export class Sheet2D {
     return legend;
   }
 
-  /** Length in units of the line being drawn along an axis of the isometric sheet, in the axis colour. */
-  private rubberLabel(a: Node2, b: Node2): SVGElement | null {
-    const dir = isoStrokeDir(a, b);
-    if (!dir) return null;
-    const axis = isoAxis(dir, this.side);
-    if (axis === 'slope') return null;
-    const units = (decomposeIso(a, b)?.length ?? 0) / FINE;
-    const [x1, y1] = this.point(a);
-    const [x2, y2] = this.point(b);
-    const label = svg('text', {
-      class: `rubber-label axis-${axis}`,
-      x: (x1 + x2) / 2 + (dir === 'c' ? S * 0.3 : 0),
-      y: (y1 + y2) / 2 - (dir === 'c' ? 0 : S * 0.3),
-      'text-anchor': dir === 'c' ? 'start' : 'middle',
-      'font-size': S * 0.42,
-    });
-    label.textContent = fmtLength(units);
-    return label;
-  }
-
   private drawGuides(): void {
     this.guidesLayer.replaceChildren();
     if (this.lattice.kind !== 'square' || !this.guidesToggle.checked) return;
@@ -444,8 +422,6 @@ export class Sheet2D {
         const dir = ok && this.lattice.kind === 'iso' ? isoStrokeDir(this.start, c) : null;
         const axisClass = dir ? ` axis-${isoAxis(dir, this.side)}` : '';
         this.previewLayer.append(svg('line', { class: `rubber ${ok ? 'ok' : 'bad'}${ok && this.dashed ? ' dashed' : ''}${axisClass}`, x1, y1, x2, y2 }));
-        const label = ok && this.lattice.kind === 'iso' ? this.rubberLabel(this.start, c) : null;
-        if (label) this.previewLayer.append(label);
         if (!ok) {
           // Cross at the cursor: invalid direction is not shown by colour alone.
           const r = S * 0.18;

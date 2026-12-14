@@ -143,12 +143,11 @@ h1, h2 { margin: 0; }
 .drawing-sheet .cursor-node { fill: none; stroke: #2563eb; stroke-width: 2.5; }
 .drawing-sheet .cross-node { fill: #fff; stroke: #64748b; stroke-width: 2; }
 .drawing-sheet .iso-grid line { stroke: #e2e8f0; stroke-width: 1.5; }
-.drawing-sheet .rubber-label { font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
 .axis-width { --axis: #dc2626; }
 .axis-depth { --axis: #16a34a; }
 .axis-height { --axis: #2563eb; }
 .axis-slope { --axis: #7c3aed; }
-.drawing-sheet .rubber-label, .iso-axes .axis-label { fill: var(--axis); }
+.iso-axes .axis-label { fill: var(--axis); }
 /* Isometric sheet: the line being drawn in its axis colour; red is kept for grading, so an invalid line is grey. */
 .drawing-sheet.iso .rubber.ok[class*='axis-'] { stroke: var(--axis); }
 .drawing-sheet.iso .rubber.bad, .drawing-sheet.iso .bad-cross { stroke: #64748b; }
