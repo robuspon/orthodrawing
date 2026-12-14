@@ -214,3 +214,19 @@ export function castAxisRay(p: Piece, origin: Vec3, dir: Vec3): PieceHit | null 
   }
   return null;
 }
+
+/**
+ * Casts a ray in any direction through the piece and returns the first
+ * surface hit. Brute force over the filled cells (at most 216): fine for the
+ * few thousand rays of an isometric view.
+ */
+export function castRay(p: Piece, origin: Vec3, dir: Vec3): PieceHit | null {
+  let best: PieceHit | null = null;
+  forEachFilled(p, (x, y, z, s) => {
+    const hit = intersectShape(getShape(s), [origin[0] - x, origin[1] - y, origin[2] - z], dir);
+    if (!hit || hit.t < 0 || (best && hit.t >= best.t)) return;
+    const point: Vec3 = [origin[0] + dir[0] * hit.t, origin[1] + dir[1] * hit.t, origin[2] + dir[2] * hit.t];
+    best = { t: hit.t, point, normal: hit.normal, planeOffset: dot(hit.normal, point), cell: [x, y, z] };
+  });
+  return best;
+}
