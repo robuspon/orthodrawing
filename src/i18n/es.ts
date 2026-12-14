@@ -87,7 +87,7 @@ export const es = {
     axisDepth: 'Profundidad',
     axisHeight: 'Altura',
     axisSlope: 'Inclinada',
-    axes: 'Ejes',
+    axes: 'Direcciones',
     isoCrossings: 'Las líneas pueden acabar en un punto de la red o donde cortan a una línea ya dibujada (puntos huecos)',
   },
   toViews: {

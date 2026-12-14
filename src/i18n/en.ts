@@ -89,7 +89,7 @@ export const en: Messages = {
     axisDepth: 'Depth',
     axisHeight: 'Height',
     axisSlope: 'Sloping',
-    axes: 'Axes',
+    axes: 'Directions',
     isoCrossings: 'Lines can end on a grid point or where they cross a line already drawn (hollow points)',
   },
   toViews: {

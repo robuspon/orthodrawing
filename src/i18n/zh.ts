@@ -88,7 +88,7 @@ export const zh: Messages = {
     axisDepth: '深度',
     axisHeight: '高度',
     axisSlope: '斜线',
-    axes: '坐标轴',
+    axes: '方向',
     isoCrossings: '线可以停在网格点上，也可以停在与已画线条的交点上（空心点）',
   },
   toViews: {

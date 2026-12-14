@@ -89,7 +89,7 @@ export const eu: Messages = {
     axisDepth: 'Sakonera',
     axisHeight: 'Altuera',
     axisSlope: 'Inklinatua',
-    axes: 'Ardatzak',
+    axes: 'Norabideak',
     isoCrossings: 'Lerroak sareko puntu batean amai daitezke, edo marraztutako beste lerro bat mozten duten tokian (puntu hutsak)',
   },
   toViews: {

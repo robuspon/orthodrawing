@@ -156,6 +156,7 @@ h1, h2 { margin: 0; }
 .iso-axes { position: absolute; top: 10px; left: 10px; background: rgba(255, 255, 255, .92); border: 1px solid var(--border); border-radius: 8px; padding: 2px 4px; pointer-events: none; }
 .iso-axes .axis { stroke: var(--axis); stroke-width: 3; stroke-linecap: round; }
 .iso-axes .axis-label { font-size: 12px; font-weight: 700; }
+.iso-axes .axes-title { font-size: 11px; fill: var(--muted); }
 .sheet-help { padding: 6px 12px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 .guides-check { white-space: nowrap; color: var(--text, #0f172a); }
 .segmented { gap: 0; }

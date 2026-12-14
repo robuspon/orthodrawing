@@ -89,7 +89,7 @@ export const ca: Messages = {
     axisDepth: 'Profunditat',
     axisHeight: 'Alçada',
     axisSlope: 'Inclinada',
-    axes: 'Eixos',
+    axes: 'Direccions',
     isoCrossings: 'Les línies poden acabar en un punt de la xarxa o on tallen una línia ja dibuixada (punts buits)',
   },
   toViews: {

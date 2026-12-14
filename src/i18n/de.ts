@@ -89,7 +89,7 @@ export const de: Messages = {
     axisDepth: 'Tiefe',
     axisHeight: 'Höhe',
     axisSlope: 'Schräg',
-    axes: 'Achsen',
+    axes: 'Richtungen',
     isoCrossings: 'Linien können an einem Rasterpunkt enden oder dort, wo sie eine schon gezeichnete Linie schneiden (hohle Punkte)',
   },
   toViews: {

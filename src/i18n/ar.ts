@@ -88,7 +88,7 @@ export const ar: Messages = {
     axisDepth: 'العمق',
     axisHeight: 'الارتفاع',
     axisSlope: 'مائل',
-    axes: 'المحاور',
+    axes: 'الاتجاهات',
     isoCrossings: 'يمكن أن ينتهي الخط عند نقطة من الشبكة أو حيث يقطع خطًا مرسومًا من قبل (النقاط المفرغة)',
   },
   toViews: {

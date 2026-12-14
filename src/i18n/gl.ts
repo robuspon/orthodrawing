@@ -89,7 +89,7 @@ export const gl: Messages = {
     axisDepth: 'Profundidade',
     axisHeight: 'Altura',
     axisSlope: 'Inclinada',
-    axes: 'Eixos',
+    axes: 'Direccións',
     isoCrossings: 'As liñas poden rematar nun punto da rede ou onde cortan unha liña xa debuxada (puntos ocos)',
   },
   toViews: {

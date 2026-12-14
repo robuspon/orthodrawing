@@ -322,7 +322,7 @@ export class Sheet2D {
     }
   }
 
-  /** Small axes drawing (width, depth, height) in the corner of the isometric sheet. */
+  /** Small drawing of the line directions (width, depth, height, slope) in the corner of the isometric sheet. */
   private axesLegend(): HTMLElement {
     const L = 40;
     const ox = 120;
@@ -333,6 +333,10 @@ export class Sheet2D {
       { class: 'iso-axes', role: 'img', 'aria-label': `${t.sheet.axes}: ${t.sheet.axisWidth}, ${t.sheet.axisDepth}, ${t.sheet.axisHeight}, ${t.sheet.axisSlope}` },
       box,
     );
+    // Title: these are directions on the paper (an inclined edge seen edge-on may follow one of them too).
+    const title = svg('text', { class: 'axes-title', x: 6, y: 14 });
+    title.textContent = t.sheet.axes;
+    box.append(title);
     // Wedge slopes (60°), below the axes.
     box.append(svg('line', { class: 'axis axis-slope', x1: 92, y1: 99, x2: 101, y2: 83.4 }));
     const slope = svg('text', { class: 'axis-label axis-slope', x: 108, y: 96, 'text-anchor': 'start' });

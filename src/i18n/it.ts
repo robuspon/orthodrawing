@@ -89,7 +89,7 @@ export const it: Messages = {
     axisDepth: 'Profondità',
     axisHeight: 'Altezza',
     axisSlope: 'Inclinata',
-    axes: 'Assi',
+    axes: 'Direzioni',
     isoCrossings: 'Le linee possono finire su un punto della griglia o dove tagliano una linea già tracciata (punti vuoti)',
   },
   toViews: {

@@ -98,7 +98,7 @@ export const ru: Messages = {
     axisDepth: 'Глубина',
     axisHeight: 'Высота',
     axisSlope: 'Наклонная',
-    axes: 'Оси',
+    axes: 'Направления',
     isoCrossings: 'Линия может заканчиваться в узле сетки или там, где она пересекает уже начерченную линию (полые точки)',
   },
   toViews: {

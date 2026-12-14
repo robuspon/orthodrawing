@@ -89,7 +89,7 @@ export const pt: Messages = {
     axisDepth: 'Profundidade',
     axisHeight: 'Altura',
     axisSlope: 'Inclinada',
-    axes: 'Eixos',
+    axes: 'Direções',
     isoCrossings: 'As linhas podem terminar num ponto da rede ou onde cortam uma linha já desenhada (pontos vazios)',
   },
   toViews: {
