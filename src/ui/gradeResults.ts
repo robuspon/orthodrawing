@@ -1,8 +1,9 @@
 /** Rendering of grading results: summary chips, messages and marks on a sheet. */
 import type { ToViewsGrade } from '../core/grading/gradeToViews';
-import { type IsoKey, type IsoLine, fromFine, isoLines } from '../core/iso/isoLattice';
+import type { IsoGrade } from '../core/grading/gradeIso';
+import { FINE, type IsoKey, type IsoLine, fromFine, isoLines, isoToScreen } from '../core/iso/isoLattice';
 import { type Node2, type SegKey, segEndpoints } from '../core/segments';
-import { VIEW_KINDS } from '../core/views';
+import { type ProfileSide, VIEW_KINDS } from '../core/views';
 import { t } from '../i18n';
 import { h, svg } from './dom';
 import { viewName, viewNameArticle } from './viewNames';
@@ -249,4 +250,47 @@ export function drawIsoMarks(layer: SVGGElement, marks: IsoMarks, showMissing: b
     const [mx, my] = mid(l);
     layer.append(svg('circle', { class: 'mark wrong-ring', cx: mx, cy: my, r: r * 1.05 }));
   }
+}
+
+/** Feedback messages for an isometric perspective. Counts are whole lines, not fine pieces. */
+export function isoMessages(g: IsoGrade, side: ProfileSide): string[] {
+  if (g.empty) return [t.toIso.empty];
+  if (g.correct) return [t.toIso.congrats];
+  const msgs: string[] = [];
+  if (g.variant === 'other-side') msgs.push(side === 'left' ? t.toIso.otherSideLeft : t.toIso.otherSideRight);
+  const n = (keys: IsoKey[]) => isoLines(keys).length;
+  const counts = { extra: n(g.extra), missing: n(g.missing), missingHidden: n(g.missingHidden), wrongStyle: n(g.wrongStyle) };
+  if (counts.extra || counts.missing || counts.missingHidden || counts.wrongStyle) msgs.push(t.grade.viewErrors(t.toIso.perspective, counts));
+  if (g.joints.length) msgs.push(t.toIso.joints);
+  if (g.wrongStyle.length) msgs.push(t.grade.wrongStyleHint);
+  if (g.hiddenDrawn.length) msgs.push(t.grade.hiddenDrawn);
+  if (g.missing.length || g.missingHidden.length) msgs.push(t.grade.missingHint);
+  return msgs;
+}
+
+/**
+ * SVG of an isometric perspective (fine pieces), sized to its lines: the
+ * teacher's preview. Hidden edges dashed, when asked for.
+ */
+export function isoPerspectiveSvg(visible: Iterable<IsoKey>, hidden: Iterable<IsoKey>, showHidden: boolean, label: string): SVGSVGElement {
+  const S = 40;
+  const pad = 0.6;
+  const vis = isoLines(visible);
+  const hid = showHidden ? isoLines(hidden) : [];
+  const pts = [...vis, ...hid].flatMap((l) => [l.from, l.to]).map((n) => isoToScreen(n[0] / FINE, n[1] / FINE));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const minX = Math.min(0, ...xs) - pad;
+  const maxX = Math.max(1, ...xs) + pad;
+  const minY = Math.min(0, ...ys) - pad;
+  const maxY = Math.max(1, ...ys) + pad;
+  const root = svg('svg', { viewBox: `0 0 ${(maxX - minX) * S} ${(maxY - minY) * S}`, class: 'views-sheet iso-preview', role: 'img', 'aria-label': label });
+  const put = (l: IsoLine, cls: string) => {
+    const [x1, y1] = isoToScreen(l.from[0] / FINE, l.from[1] / FINE);
+    const [x2, y2] = isoToScreen(l.to[0] / FINE, l.to[1] / FINE);
+    root.append(svg('line', { class: cls, x1: (x1 - minX) * S, y1: (maxY - y1) * S, x2: (x2 - minX) * S, y2: (maxY - y2) * S }));
+  };
+  for (const l of hid) put(l, 'seg hidden');
+  for (const l of vis) put(l, 'seg visible');
+  return root;
 }

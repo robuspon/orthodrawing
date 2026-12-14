@@ -1,5 +1,5 @@
 import { HASH_PREFIX, decodeExercise } from '../core/share/codec';
-import type { Exercise } from '../core/share/exercise';
+import { type Exercise, isIsoAnswer } from '../core/share/exercise';
 import { type LangCode, initialLanguage, setLanguage, t } from '../i18n';
 import { h } from './dom';
 import { exerciseErrorMessage } from './exerciseErrors';
@@ -9,6 +9,7 @@ import { homeScreen } from './screens/home';
 import { openScreen } from './screens/open';
 import { practiceScreen } from './screens/practice';
 import type { BackTarget, Navigator, Screen } from './screens/screen';
+import { toIsoScreen } from './screens/toIso';
 import { toPieceScreen } from './screens/toPiece';
 import { toViewsScreen } from './screens/toViews';
 
@@ -67,7 +68,8 @@ export function startApp(root: HTMLElement): void {
       const b = back ?? { label: () => t.common.back, go: () => nav.goHome() };
       show(() => {
         const ex = typeof exercise === 'function' ? exercise() : exercise;
-        return ex.mode === 'toViews' ? toViewsScreen(ex, b) : toPieceScreen(ex, b);
+        if (ex.mode === 'toViews') return toViewsScreen(ex, b);
+        return isIsoAnswer(ex) ? toIsoScreen(ex, b) : toPieceScreen(ex, b);
       });
     },
   };

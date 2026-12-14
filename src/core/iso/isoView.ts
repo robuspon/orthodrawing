@@ -131,3 +131,24 @@ export function isoJoints(p: Piece, side: ProfileSide = DEFAULT_PROFILE, edges: 
   for (const k of isoProjectedEdges(p, side, blockEdges)) if (!real.has(k)) out.add(k);
   return out;
 }
+
+/** Direction towards the eye, per side (see the top of this file). */
+const EYE: Record<ProfileSide, Vec3> = { left: [-1, -1, 1], right: [1, -1, 1] };
+
+/**
+ * Number of wedges whose ramp is seen edge-on from the side: the ramp plane
+ * contains the line of sight, so the ramp shows as a line and its inclined
+ * edges fall along the width or depth directions. Ramps are always exposed
+ * (nothing may be stacked on a wedge), so every one of them counts.
+ */
+export function edgeOnRamps(p: Piece, side: ProfileSide): number {
+  const eye = EYE[side];
+  let n = 0;
+  forEachFilled(p, (_x, _y, _z, s) => {
+    const shape = getShape(s);
+    if (!shape.isWedge) return;
+    const ramp = shape.planes.find((pl) => pl.n[0] !== 0 && pl.n[2] !== 0 || pl.n[1] !== 0 && pl.n[2] !== 0);
+    if (ramp && Math.abs(ramp.n[0] * eye[0] + ramp.n[1] * eye[1] + ramp.n[2] * eye[2]) < 1e-9) n++;
+  });
+  return n;
+}

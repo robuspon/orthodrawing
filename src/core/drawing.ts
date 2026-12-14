@@ -48,11 +48,15 @@ export function sheetSizeFor(p: Pick<Piece, 'nx' | 'ny' | 'nz'>): { width: numbe
 export const ISO_SHEET_MARGIN = 2;
 
 /** Isometric sheet with room for the perspective of the piece and a margin all round. */
+const ISO_MIN_COLS = 6;
+const ISO_MIN_ROWS = 5;
+
 export function isoSheetSizeFor(p: Pick<Piece, 'nx' | 'ny' | 'nz'>): { width: number; height: number } {
-  // The perspective spans nx + ny lattice columns and (nx + ny)/2 + nz units in height.
+  // The perspective spans nx + ny lattice columns and (nx + ny)/2 + nz units in height;
+  // small pieces still get a sheet big enough to work on comfortably.
   return {
-    width: isoSheetWidth(p.nx + p.ny + 2 * ISO_SHEET_MARGIN),
-    height: Math.ceil((p.nx + p.ny) / 2) + p.nz + 2 * ISO_SHEET_MARGIN,
+    width: isoSheetWidth(Math.max(p.nx + p.ny, ISO_MIN_COLS) + 2 * ISO_SHEET_MARGIN),
+    height: Math.max(Math.ceil((p.nx + p.ny) / 2) + p.nz, ISO_MIN_ROWS) + 2 * ISO_SHEET_MARGIN,
   };
 }
 

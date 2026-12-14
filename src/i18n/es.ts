@@ -68,6 +68,8 @@ export const es = {
     backToPractice: 'Volver a la práctica',
     buildFromViewsTitle: 'Practica construyendo una pieza que tenga estas vistas',
     drawViewsTitle: 'Practica dibujando a mano las vistas de esta pieza',
+    drawIso: 'Dibujar su perspectiva',
+    drawIsoTitle: 'Practica dibujando la perspectiva isométrica de esta pieza a partir de sus vistas',
   },
   sheet: {
     label: 'Hoja de dibujo con rejilla de puntos',
@@ -131,6 +133,17 @@ export const es = {
     needPiece: 'Construye la pieza: añade al menos un cubo o una cuña.',
     needConnected: 'La pieza debe ser de una sola parte: todos sus elementos tienen que tocarse por una cara.',
     obfuscationNote: 'En los ejercicios de vistas a 3D, la pieza va disimulada en el enlace (no es una protección real).',
+    answer: 'Cómo responde el alumnado',
+    answerBlocks: 'Construyendo la pieza',
+    answerBlocksDesc: 'Con cubos y cuñas, en el editor 3D.',
+    answerIso: 'Dibujando la perspectiva isométrica',
+    answerIsoDesc: 'En una hoja de puntos isométrica. Para niveles superiores.',
+    isoSide: 'Punto de vista de la perspectiva',
+    isoLeft: 'Desde delante a la izquierda',
+    isoRight: 'Desde delante a la derecha',
+    isoEdgeOn: (n: number) => (n === 1 ? 'Desde este punto de vista, 1 rampa se ve de canto: aparece como una línea y su arista inclinada sigue la dirección de la anchura o de la profundidad.' : `Desde este punto de vista, ${n} rampas se ven de canto: aparecen como líneas y sus aristas inclinadas siguen la dirección de la anchura o de la profundidad.`),
+    isoEdgeOnOther: 'Desde el otro lado se ven mejor.',
+    isoPreview: 'Vista previa de la perspectiva',
   },
   open: {
     title: 'Abrir ejercicio',
@@ -150,6 +163,7 @@ export const es = {
     leaveConfirm: '¿Seguro que quieres salir? Se perderá lo que has hecho en este ejercicio.',
     modeToViews: 'De 3D a vistas',
     modeToPiece: 'De vistas a 3D',
+    isoBadge: 'Perspectiva isométrica',
   },
   toPiece: {
     instructions: 'Construye una pieza que tenga exactamente estas tres vistas. Puede haber varias piezas correctas.',
@@ -160,6 +174,18 @@ export const es = {
     empty: 'Construye primero una pieza.',
     congrats: '¡Enhorabuena! Tu pieza tiene exactamente estas tres vistas.',
     stale: 'Has cambiado la pieza desde la última corrección. Pulsa «Corregir» otra vez.',
+  },
+  toIso: {
+    sheet: 'Hoja isométrica',
+    instructionsLeft: 'Dibuja la perspectiva isométrica de la pieza que tiene estas vistas, vista desde delante, desde arriba y desde la izquierda.',
+    instructionsRight: 'Dibuja la perspectiva isométrica de la pieza que tiene estas vistas, vista desde delante, desde arriba y desde la derecha.',
+    hiddenNote: 'Dibuja también las aristas ocultas, con línea discontinua.',
+    perspective: 'Perspectiva',
+    congrats: '¡Enhorabuena! La perspectiva es correcta.',
+    empty: 'Todavía no has dibujado nada.',
+    otherSideLeft: 'Parece que has dibujado la pieza vista desde la derecha. Se pide vista desde delante, desde arriba y desde la izquierda.',
+    otherSideRight: 'Parece que has dibujado la pieza vista desde la izquierda. Se pide vista desde delante, desde arriba y desde la derecha.',
+    joints: 'Sobran líneas de unión entre bloques: dos caras en el mismo plano forman una sola cara y no llevan línea entre ellas.',
   },
   grade: {
     check: 'Corregir',
@@ -235,6 +261,8 @@ export const es = {
     legendWrongStyle: 'Tipo equivocado',
     hiddenGraded: 'Se corrigen las aristas ocultas',
     error: 'No se ha podido crear el PDF.',
+    isoDrawing: 'Perspectiva dibujada por el alumno/a (con las marcas de corrección)',
+    targetViews: 'Vistas del ejercicio',
   },
   /** Words for downloaded file names (letters, digits and _ only). */
   files: {

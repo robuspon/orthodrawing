@@ -293,3 +293,8 @@ h1, h2 { margin: 0; }
 .lang-list li[aria-selected='true'] { font-weight: 650; }
 .lang-list li[aria-selected='true']::after { content: '✓'; margin-inline-start: auto; color: var(--accent); }
 [dir='rtl'] .back-arrow { display: inline-block; transform: scaleX(-1); }
+
+/* ---------- isometric answers ---------- */
+.warning-note { color: #b45309; padding: 6px 0 0; }
+.pane-views .iso-host { flex: none; height: 300px; min-height: 200px; }
+.to-iso .target-sheet { height: auto; flex: 1; }

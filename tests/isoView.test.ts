@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FINE, type IsoSet, decomposeIso, isoLines, mirrorIso } from '../src/core/iso/isoLattice';
-import { computeIsoView } from '../src/core/iso/isoView';
+import { computeIsoView, edgeOnRamps } from '../src/core/iso/isoView';
 import { type Piece, createPiece, forEachFilled, pieceFrom, setCell } from '../src/core/piece';
 import { Shape, type SolidShapeId } from '../src/core/shapes';
 
@@ -132,5 +132,31 @@ describe('isometric view: whole pieces', () => {
     }).sort();
     expect(shift(moved.visible)).toEqual(sorted(small.visible));
     expect(shift(moved.hidden)).toEqual(sorted(small.hidden));
+  });
+});
+
+describe('ramps seen edge-on', () => {
+  const one = (s: SolidShapeId) => pieceFrom([1, 1, 1], [[0, 0, 0, s]]);
+
+  it('from the front-left: ramps going down to the right or to the back', () => {
+    expect(edgeOnRamps(one(Shape.WedgeXNeg), 'left')).toBe(1);
+    expect(edgeOnRamps(one(Shape.WedgeYNeg), 'left')).toBe(1);
+    expect(edgeOnRamps(one(Shape.WedgeXPos), 'left')).toBe(0);
+    expect(edgeOnRamps(one(Shape.WedgeYPos), 'left')).toBe(0);
+    expect(edgeOnRamps(one(Shape.Cube), 'left')).toBe(0);
+  });
+
+  it('from the front-right: ramps going down to the left or to the back', () => {
+    expect(edgeOnRamps(one(Shape.WedgeXPos), 'right')).toBe(1);
+    expect(edgeOnRamps(one(Shape.WedgeYNeg), 'right')).toBe(1);
+    expect(edgeOnRamps(one(Shape.WedgeXNeg), 'right')).toBe(0);
+    expect(edgeOnRamps(one(Shape.WedgeYPos), 'right')).toBe(0);
+  });
+
+  it('an edge-on ramp shows no 60° line', () => {
+    const v = computeIsoView(one(Shape.WedgeXNeg), 'left');
+    expect([...v.visible, ...v.hidden].some((k) => k.endsWith(',d') || k.endsWith(',e'))).toBe(false);
+    const w = computeIsoView(one(Shape.WedgeXNeg), 'right');
+    expect([...w.visible].some((k) => k.endsWith(',d') || k.endsWith(',e'))).toBe(true);
   });
 });

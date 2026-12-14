@@ -31,26 +31,30 @@ export function practiceScreen(nav: Navigator): Screen {
     },
   });
 
-  const tryAs = (mode: ExerciseMode) =>
-    // With "show hidden edges" on, the drawing exercise also grades them.
+  const tryAs = (mode: ExerciseMode, iso = false) =>
+    // With "show hidden edges" on, the drawing exercises also grade them.
     nav.goExercise(
       () => ({
         title: t.practice.title,
         mode,
         piece,
-        ...(mode === 'toViews' && showHidden ? { gradeHidden: true } : {}),
+        ...((mode === 'toViews' || iso) && showHidden ? { gradeHidden: true } : {}),
         ...(side !== DEFAULT_PROFILE ? { profileSide: side } : {}),
+        // The perspective is seen from the side of the profile chosen here.
+        ...(iso ? { answer: 'iso' as const, ...(side !== DEFAULT_PROFILE ? { isoSide: side } : {}) } : {}),
       }),
       { label: () => t.practice.backToPractice, go: () => nav.goPractice() },
     );
   const drawButton = h('button', { class: 'tool', type: 'button', title: t.practice.drawViewsTitle, onclick: () => tryAs('toViews') }, '✎ ', t.practice.drawViews);
   const buildButton = h('button', { class: 'tool', type: 'button', title: t.practice.buildFromViewsTitle, onclick: () => tryAs('toPiece') }, '⧉ ', t.practice.buildFromViews);
+  const isoButton = h('button', { class: 'tool', type: 'button', title: t.practice.drawIsoTitle, onclick: () => tryAs('toPiece', true) }, '⬡ ', t.practice.drawIso);
 
   function updateViews(): void {
     sheetHost.replaceChildren(renderViewsSheet(piece, computeViews(piece, side), { showHidden }));
     const n = countFilled(piece);
     drawButton.disabled = n === 0;
     buildButton.disabled = n === 0;
+    isoButton.disabled = n === 0;
     status.replaceChildren(
       n === 0 ? t.practice.empty : t.practice.cells(n),
       n > 0 && !isConnected(piece) ? h('span', { class: 'warning' }, ' ⚠ ', t.practice.disconnected) : '',
@@ -100,7 +104,7 @@ export function practiceScreen(nav: Navigator): Screen {
           h('label', { class: 'check' }, hiddenToggle, ' ', t.practice.showHidden),
         ),
         sheetHost,
-        h('div', { class: 'pane-footer' }, status, h('div', { class: 'tool-group' }, drawButton, buildButton)),
+        h('div', { class: 'pane-footer' }, status, h('div', { class: 'tool-group' }, drawButton, buildButton, isoButton)),
       ),
     ),
   );

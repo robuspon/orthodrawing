@@ -44,8 +44,17 @@ describe('isometric lattice on a sheet', () => {
 
   it('sizes the sheet with room for the perspective and a margin', () => {
     const s = isoSheetSizeFor({ nx: 3, ny: 2, nz: 4 });
-    expect(s.width).toBeCloseTo(isoSheetWidth(9));
+    expect(s.width).toBeCloseTo(isoSheetWidth(6 + 4));
     expect(s.height).toBe(3 + 4 + 4);
+    const big = isoSheetSizeFor({ nx: 5, ny: 4, nz: 3 });
+    expect(big.width).toBeCloseTo(isoSheetWidth(9 + 4));
+    expect(big.height).toBe(5 + 3 + 4);
+  });
+
+  it('gives small pieces a minimum sheet', () => {
+    const s = isoSheetSizeFor({ nx: 1, ny: 1, nz: 1 });
+    expect(s.width).toBeCloseTo(isoSheetWidth(6 + 4));
+    expect(s.height).toBe(5 + 4);
   });
 
   it('snaps to the nearest grid node inside the sheet', () => {
