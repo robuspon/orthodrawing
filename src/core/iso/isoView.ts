@@ -17,7 +17,8 @@
  * the other pieces of projected feature edges. A silhouette is always made of
  * feature edges, so no other candidate is needed.
  */
-import { type Piece, castRay, type PieceHit } from '../piece';
+import { type Piece, castRay, forEachFilled, type PieceHit } from '../piece';
+import { getShape } from '../shapes';
 import type { Vec3 } from '../shapes';
 import type { Node2 } from '../segments';
 import { DEFAULT_PROFILE, type ProfileSide, featureEdges, type Edge3 } from '../views';
@@ -106,4 +107,27 @@ export function computeIsoView(p: Piece, side: ProfileSide = DEFAULT_PROFILE, ed
   const hidden: IsoSet = new Set();
   for (const k of isoProjectedEdges(p, side, edges)) (isVisibleIsoPiece(p, side, k) ? visible : hidden).add(k);
   return { side, visible, hidden };
+}
+
+/**
+ * Joints: projections of the edges of each block (cube or wedge) that are
+ * not edges of the piece, such as the line between two blocks on a flat face.
+ * Drawing them is a typical mistake; grading uses this set to name it.
+ */
+export function isoJoints(p: Piece, side: ProfileSide = DEFAULT_PROFILE, edges: Edge3[] = featureEdges(p)): IsoSet {
+  const blockEdges: Edge3[] = [];
+  forEachFilled(p, (x, y, z, s) => {
+    for (const f of getShape(s).faces) {
+      const v = f.vertices;
+      for (let i = 0; i < v.length; i++) {
+        const a = v[i];
+        const b = v[(i + 1) % v.length];
+        blockEdges.push({ a: [a[0] + x, a[1] + y, a[2] + z], b: [b[0] + x, b[1] + y, b[2] + z] });
+      }
+    }
+  });
+  const real = isoProjectedEdges(p, side, edges);
+  const out: IsoSet = new Set();
+  for (const k of isoProjectedEdges(p, side, blockEdges)) if (!real.has(k)) out.add(k);
+  return out;
 }

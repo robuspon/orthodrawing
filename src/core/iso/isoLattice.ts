@@ -197,3 +197,25 @@ export function isoLines(set: Iterable<IsoKey>): IsoLine[] {
   }
   return out.sort((x, y) => x.from[0] - y.from[0] || x.from[1] - y.from[1] || x.dir.localeCompare(y.dir));
 }
+
+/**
+ * Lattice translation (fine units, whole lattice steps) that puts the pieces
+ * `margin` units inside the left and bottom edges of an isometric sheet
+ * (whose node (0,0) is its bottom-left corner). Null for an empty set.
+ */
+export function sheetOffset(set: Iterable<IsoKey>, margin: number): Node2 | null {
+  // Columns d = p − q (x = cos30·d) and rows s = p + q (y = s/2) of the nodes.
+  let minD = Infinity;
+  let minS = Infinity;
+  for (const k of set)
+    for (const [p, q] of isoEndpoints(k)) {
+      minD = Math.min(minD, p - q);
+      minS = Math.min(minS, p + q);
+    }
+  if (minD === Infinity) return null;
+  const dd = margin - Math.floor(minD / FINE);
+  let ds = 2 * margin - Math.floor(minS / FINE);
+  // A lattice step changes d and s by the same parity.
+  if ((dd + ds) % 2 !== 0) ds += 1;
+  return [((ds + dd) / 2) * FINE, ((ds - dd) / 2) * FINE];
+}

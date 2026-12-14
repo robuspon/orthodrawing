@@ -1,6 +1,7 @@
 /** Rendering of grading results: summary chips, messages and marks on a sheet. */
 import type { ToViewsGrade } from '../core/grading/gradeToViews';
-import { type SegKey, segEndpoints } from '../core/segments';
+import { type IsoKey, type IsoLine, fromFine, isoLines } from '../core/iso/isoLattice';
+import { type Node2, type SegKey, segEndpoints } from '../core/segments';
 import { VIEW_KINDS } from '../core/views';
 import { t } from '../i18n';
 import { h, svg } from './dom';
@@ -208,4 +209,44 @@ export function compareViewSvg(
 /** Plain SVG of a single normalized view (no marks). */
 export function plainViewSvg(segs: Iterable<SegKey>, label: string): SVGSVGElement {
   return compareViewSvg(segs, segs, [], [], false, label);
+}
+
+export interface IsoMarks {
+  extra: Iterable<IsoKey>;
+  missing: Iterable<IsoKey>;
+  missingHidden: Iterable<IsoKey>;
+  wrongStyle: Iterable<IsoKey>;
+}
+
+/**
+ * Correction marks on the isometric sheet, as drawMarks does on the views
+ * sheet. Fine pieces are joined into whole lines first, so each wrong line
+ * gets one cross or ring, at its middle. `point` maps lattice nodes to SVG.
+ */
+export function drawIsoMarks(layer: SVGGElement, marks: IsoMarks, showMissing: boolean, point: (n: Node2) => [number, number], unit: number): void {
+  layer.replaceChildren();
+  const ends = (l: IsoLine) => [point(fromFine(l.from)), point(fromFine(l.to))] as const;
+  const line = (l: IsoLine, cls: string) => {
+    const [[x1, y1], [x2, y2]] = ends(l);
+    layer.append(svg('line', { class: `mark ${cls}`, x1, y1, x2, y2 }));
+  };
+  const mid = (l: IsoLine): [number, number] => {
+    const [[x1, y1], [x2, y2]] = ends(l);
+    return [(x1 + x2) / 2, (y1 + y2) / 2];
+  };
+  if (showMissing) {
+    for (const l of isoLines(marks.missing)) { line(l, 'missing-band'); line(l, 'missing'); }
+    for (const l of isoLines(marks.missingHidden)) { line(l, 'missing-band'); line(l, 'missing dashed'); }
+  }
+  const r = unit * 0.13;
+  for (const l of isoLines(marks.extra)) {
+    line(l, 'extra');
+    const [mx, my] = mid(l);
+    layer.append(svg('path', { class: 'mark extra-cross', d: `M${mx - r} ${my - r} L${mx + r} ${my + r} M${mx + r} ${my - r} L${mx - r} ${my + r}` }));
+  }
+  for (const l of isoLines(marks.wrongStyle)) {
+    line(l, 'extra');
+    const [mx, my] = mid(l);
+    layer.append(svg('circle', { class: 'mark wrong-ring', cx: mx, cy: my, r: r * 1.05 }));
+  }
 }
