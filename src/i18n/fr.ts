@@ -292,6 +292,8 @@ export const fr: Messages = {
       ramp: 'Rampe',
       hut: 'Cabane avec toit',
       support: 'Support avec creux et rampes',
+      cornerStairs: "Escalier d'angle",
+      rampBlock: 'Bloc avec rampes',
     },
   },
   profileSide: {

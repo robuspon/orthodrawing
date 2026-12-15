@@ -292,6 +292,8 @@ export const de: Messages = {
       ramp: 'Rampe',
       hut: 'Häuschen mit Dach',
       support: 'Halterung mit Aussparung und Rampen',
+      cornerStairs: 'Eckstufen',
+      rampBlock: 'Block mit Rampen',
     },
   },
   profileSide: {

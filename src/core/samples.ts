@@ -1,9 +1,12 @@
-/** Built-in sample exercises, by increasing difficulty (with and without wedges). */
+/**
+ * Built-in sample exercises, by increasing difficulty (with and without wedges).
+ * The last ones are "views to 3D" answered by drawing the isometric perspective.
+ */
 import { type Cell, pieceFrom } from './piece';
 import { Shape, type SolidShapeId } from './shapes';
 import type { Exercise } from './share/exercise';
 
-export type SampleKey = 'step' | 'lColumn' | 'ramp' | 'hut' | 'support';
+export type SampleKey = 'step' | 'lColumn' | 'ramp' | 'hut' | 'support' | 'cornerStairs' | 'rampBlock';
 
 export interface Sample {
   level: number;
@@ -84,6 +87,32 @@ export const SAMPLES: Sample[] = [
         ...box(0, 3, 1, 2, 2, 3, Shape.WedgeYPos),
         [3, 2, 2, Shape.WedgeYNeg],
       ]),
+    },
+  },
+  {
+    level: 6,
+    key: 'cornerStairs',
+    exercise: {
+      title: 'Escalera en esquina',
+      mode: 'toPiece',
+      answer: 'iso',
+      // 3 × 3 base with two steps rising towards the back-left corner.
+      piece: pieceFrom([3, 3, 3], [...box(0, 3, 0, 3, 0, 1), ...box(0, 2, 1, 3, 1, 2), ...box(0, 1, 2, 3, 2, 3)]),
+    },
+  },
+  {
+    level: 7,
+    key: 'rampBlock',
+    exercise: {
+      title: 'Bloque con rampas',
+      mode: 'toPiece',
+      answer: 'iso',
+      profileSide: 'right',
+      isoSide: 'right',
+      viewsHidden: true,
+      // 4 × 2 base and a back wall; in front of the wall, two ramps rising towards it
+      // (along the depth, so neither is seen edge-on from the front-right).
+      piece: pieceFrom([4, 2, 2], [...box(0, 4, 0, 2, 0, 1), ...box(0, 4, 1, 2, 1, 2), ...box(1, 3, 0, 1, 1, 2, Shape.WedgeYPos)]),
     },
   },
 ];

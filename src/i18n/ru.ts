@@ -301,6 +301,8 @@ export const ru: Messages = {
       ramp: 'Скат',
       hut: 'Домик с крышей',
       support: 'Опора с проёмом и скатами',
+      cornerStairs: 'Угловая лестница',
+      rampBlock: 'Блок со скатами',
     },
   },
   profileSide: {

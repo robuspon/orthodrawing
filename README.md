@@ -137,7 +137,7 @@ Si el alumno cambia el dibujo o la pieza después de corregir, tiene que volver 
 
 ## 6. Ejercicios de ejemplo
 
-En la pantalla de inicio (y en «Abrir ejercicio») hay cinco ejercicios de dificultad creciente:
+En la pantalla de inicio (y en «Abrir ejercicio») hay siete ejercicios de dificultad creciente; los dos últimos se responden dibujando la perspectiva isométrica:
 
 | Nivel | Ejercicio | Tipo | Cuñas |
 |---|---|---|---|
@@ -146,6 +146,8 @@ En la pantalla de inicio (y en «Abrir ejercicio») hay cinco ejercicios de difi
 | 3 | Rampa | De 3D a vistas | Sí |
 | 4 | Caseta con tejado | De vistas a 3D | Sí |
 | 5 | Soporte con hueco y rampas | De 3D a vistas | Sí |
+| 6 | Escalera en esquina | De vistas a 3D, perspectiva isométrica desde la izquierda | No |
+| 7 | Bloque con rampas | De vistas a 3D, perspectiva isométrica desde la derecha (perfil derecho, vistas con aristas ocultas) | Sí |
 
 En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento, con el perfil elegido en el selector **«Perfil»** (izquierdo o derecho). Sirve para practicar o para preparar ejemplos en clase. Si está activado «Mostrar aristas ocultas», los ejercicios que se crean así también las usan: se corrigen al dibujar y aparecen en las vistas al reconstruir.
 

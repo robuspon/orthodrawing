@@ -292,6 +292,8 @@ export const en: Messages = {
       ramp: 'Ramp',
       hut: 'Hut with a roof',
       support: 'Support with a gap and ramps',
+      cornerStairs: 'Corner stairs',
+      rampBlock: 'Block with ramps',
     },
   },
   profileSide: {

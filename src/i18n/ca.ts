@@ -292,6 +292,8 @@ export const ca: Messages = {
       ramp: 'Rampa',
       hut: 'Caseta amb teulada',
       support: 'Suport amb buit i rampes',
+      cornerStairs: 'Escala en cantonada',
+      rampBlock: 'Bloc amb rampes',
     },
   },
   profileSide: {

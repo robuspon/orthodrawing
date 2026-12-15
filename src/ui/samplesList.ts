@@ -1,5 +1,5 @@
 import { SAMPLES } from '../core/samples';
-import type { Exercise } from '../core/share/exercise';
+import { type Exercise, isIsoAnswer } from '../core/share/exercise';
 import { t } from '../i18n';
 import { h } from './dom';
 
@@ -18,6 +18,7 @@ export function samplesList(open: (ex: () => Exercise) => void): HTMLElement {
           h('span', { class: 'sample-level' }, t.samples.level(s.level)),
           h('span', { class: 'sample-title' }, t.samples.titles[s.key]),
           h('span', { class: 'badge-inline' }, s.exercise.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece),
+          isIsoAnswer(s.exercise) && h('span', { class: 'badge-inline' }, t.exercise.isoBadge),
         ),
       ),
     ),

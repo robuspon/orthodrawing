@@ -291,6 +291,8 @@ export const es = {
       ramp: 'Rampa',
       hut: 'Caseta con tejado',
       support: 'Soporte con hueco y rampas',
+      cornerStairs: 'Escalera en esquina',
+      rampBlock: 'Bloque con rampas',
     },
   },
   /** Choice of the profile an exercise asks for. */
