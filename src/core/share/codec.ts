@@ -1,9 +1,11 @@
 /**
  * Compact, server-less exercise encoding.
  *
- *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1,"r"?:1,"g"?:"n"|"f"}
+ *   JSON  {"v":1,"t":title,"m":"v"|"p","s":[nx,ny,nz],"c":"0101...","h"?:1,"r"?:1,"g"?:"n"|"f","a"?:"i","w"?:1}
  *         (h: grade hidden edges; r: right profile instead of the left one;
  *         g: rotation of the piece, none or free instead of limited;
+ *         a: views to 3D answered by drawing the isometric perspective;
+ *         w: that perspective seen from the front-right instead of front-left;
  *         all optional, so older links stay valid)
  *   bytes [format] + deflate-raw(JSON)
  *   text  base64url(bytes)
@@ -14,7 +16,7 @@
  */
 import { MAX_SIZE, MIN_SIZE, type Piece, countFilled, validatePiece } from '../piece';
 import { isSolidShape } from '../shapes';
-import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH } from './exercise';
+import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, gradesHidden, isIsoAnswer, viewsShowHidden } from './exercise';
 
 export const FORMAT_VERSION = 1;
 const FORMAT_PLAIN = 1;
@@ -42,6 +44,10 @@ interface Wire {
   h?: 0 | 1;
   r?: 0 | 1;
   g?: 'n' | 'f';
+  a?: 'i';
+  w?: 0 | 1;
+  /** "Views to 3D": hidden edges shown in the views. */
+  o?: 0 | 1;
 }
 
 // ---------- bytes helpers ----------
@@ -102,11 +108,18 @@ export function exerciseFromJson(data: unknown): Exercise {
   if (w.h !== undefined && w.h !== 0 && w.h !== 1) throw new ExerciseError('format', 'bad hidden flag');
   if (w.r !== undefined && w.r !== 0 && w.r !== 1) throw new ExerciseError('format', 'bad profile flag');
   if (w.g !== undefined && w.g !== 'n' && w.g !== 'f') throw new ExerciseError('format', 'bad rotation flag');
+  if (w.a !== undefined && w.a !== 'i') throw new ExerciseError('format', 'bad answer flag');
+  if (w.w !== undefined && w.w !== 0 && w.w !== 1) throw new ExerciseError('format', 'bad perspective flag');
+  if (w.o !== undefined && w.o !== 0 && w.o !== 1) throw new ExerciseError('format', 'bad views hidden flag');
   const mode: ExerciseMode = w.m === 'v' ? 'toViews' : 'toPiece';
   const ex: Exercise = { title: w.t.trim(), mode, piece };
-  if (mode === 'toViews' && w.h === 1) ex.gradeHidden = true;
+  const iso = mode === 'toPiece' && w.a === 'i';
+  if (iso) ex.answer = 'iso';
+  if ((mode === 'toViews' || iso) && w.h === 1) ex.gradeHidden = true;
   if (w.r === 1) ex.profileSide = 'right';
   if (mode === 'toViews' && w.g) ex.rotation = w.g === 'n' ? 'none' : 'free';
+  if (iso && w.w === 1) ex.isoSide = 'right';
+  if (mode === 'toPiece' && w.o === 1) ex.viewsHidden = true;
   return ex;
 }
 
@@ -118,10 +131,15 @@ export function exerciseToJson(e: Exercise): Wire {
     s: [e.piece.nx, e.piece.ny, e.piece.nz],
     c: Array.from(e.piece.cells, (v) => String(v)).join(''),
   };
-  if (e.mode === 'toViews' && e.gradeHidden) w.h = 1;
+  if (gradesHidden(e)) w.h = 1;
   if (e.profileSide === 'right') w.r = 1;
   if (e.mode === 'toViews' && e.rotation === 'none') w.g = 'n';
   if (e.mode === 'toViews' && e.rotation === 'free') w.g = 'f';
+  if (isIsoAnswer(e)) {
+    w.a = 'i';
+    if (e.isoSide === 'right') w.w = 1;
+  }
+  if (viewsShowHidden(e)) w.o = 1;
   return w;
 }
 

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { setLanguage } from '../src/i18n';
-import { buildToPiecePdf, buildToViewsPdf, pdfFileName, pdfText, type PdfCommon } from '../src/ui/pdf';
+import { expectedIso, gradeIso } from '../src/core/grading/gradeIso';
+import { isoSheetSizeFor } from '../src/core/drawing';
+import { translateIso } from '../src/core/iso/isoLattice';
+import { pieceFrom } from '../src/core/piece';
+import { computeViews } from '../src/core/views';
+import { buildToIsoPdf, buildToPiecePdf, buildToViewsPdf, pdfFileName, pdfText, type PdfCommon } from '../src/ui/pdf';
 
 // 1×1 transparent PNG.
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -50,5 +55,19 @@ describe('PDF export', () => {
       label, ok: label !== 'Planta', target: ['0,0,h', '0,0,v', '1,0,v', '0,1,h'], student: ['0,0,h', '0,0,v'], extra: [], missing: ['1,0,v', '0,1,h'],
     })));
     expect(b.getNumberOfPages()).toBe(1);
+  });
+
+  it('generates the isometric report, with the exercise views instead of a picture of the piece', () => {
+    const piece = pieceFrom([2, 1, 2], [[0, 0, 0], [1, 0, 0], [0, 0, 1]]);
+    const exp = expectedIso(piece, 'left');
+    const solid = translateIso(exp.view.visible, 12, 12);
+    const g = gradeIso(exp, { solid, dashed: new Set() });
+    const { width, height } = isoSheetSizeFor(piece);
+    const doc = buildToIsoPdf(
+      { ...common, mode: 'toPiece', answerIso: true, isoImage: undefined, targetViews: { piece, views: computeViews(piece, 'left') } },
+      { width, height, drawn: { solid, dashed: [] }, marks: g, gradeHidden: false },
+    );
+    expect(doc.getNumberOfPages()).toBe(1);
+    expect(doc.output('arraybuffer').byteLength).toBeGreaterThan(1000);
   });
 });

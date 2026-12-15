@@ -4,9 +4,14 @@
  * union of their unit segments, with overlaps and duplicates merged.
  * Each unit segment takes the line type (solid or dashed) of the most recent
  * stroke covering it, so drawing over a line with the other type changes it.
+ *
+ * A drawing lives on a node lattice (lattice.ts): the square one of the views
+ * (default) or the isometric one. Strokes join lattice nodes; segment keys
+ * are those of the lattice.
  */
+import { type Lattice, type LatticeKind, getLattice, isoSheetWidth } from './lattice';
 import type { Piece } from './piece';
-import { type Node2, type SegKey, type SegSet, decompose, isValidDirection, segEndpoints } from './segments';
+import type { Node2, SegKey, SegSet } from './segments';
 
 export interface Stroke {
   readonly a: Node2;
@@ -22,10 +27,15 @@ export interface DrawnLines {
 }
 
 export interface Drawing {
+  /** Sheet size, in sheet units (see lattice.ts). */
   readonly width: number;
   readonly height: number;
   readonly strokes: readonly Stroke[];
+  /** Absent means square. */
+  readonly lattice?: LatticeKind;
 }
+
+export const latticeOf = (d: Pick<Drawing, 'lattice'>): Lattice => getLattice(d.lattice);
 
 /** Extra room (units) around the three views on the sheet. */
 export const SHEET_MARGIN = 4;
@@ -34,30 +44,71 @@ export function sheetSizeFor(p: Pick<Piece, 'nx' | 'ny' | 'nz'>): { width: numbe
   return { width: p.nx + p.ny + SHEET_MARGIN, height: p.nz + p.ny + SHEET_MARGIN };
 }
 
-export function createDrawing(width: number, height: number): Drawing {
-  return { width, height, strokes: [] };
+/** Margin (units) around the isometric perspective of the piece on its sheet. */
+export const ISO_SHEET_MARGIN = 2;
+
+/** Isometric sheet with room for the perspective of the piece and a margin all round. */
+const ISO_MIN_COLS = 6;
+const ISO_MIN_ROWS = 5;
+
+export function isoSheetSizeFor(p: Pick<Piece, 'nx' | 'ny' | 'nz'>): { width: number; height: number } {
+  // The perspective spans nx + ny lattice columns and (nx + ny)/2 + nz units in height;
+  // small pieces still get a sheet big enough to work on comfortably.
+  return {
+    width: isoSheetWidth(Math.max(p.nx + p.ny, ISO_MIN_COLS) + 2 * ISO_SHEET_MARGIN),
+    height: Math.max(Math.ceil((p.nx + p.ny) / 2) + p.nz, ISO_MIN_ROWS) + 2 * ISO_SHEET_MARGIN,
+  };
 }
 
-export function inSheet(d: Pick<Drawing, 'width' | 'height'>, n: Node2): boolean {
-  return n[0] >= 0 && n[1] >= 0 && n[0] <= d.width && n[1] <= d.height;
+export function createDrawing(width: number, height: number, lattice: LatticeKind = 'square'): Drawing {
+  return lattice === 'square' ? { width, height, strokes: [] } : { width, height, strokes: [], lattice };
 }
 
-/** Nearest node to a point in sheet units, clamped to the sheet. */
-export function snapToNode(d: Pick<Drawing, 'width' | 'height'>, x: number, y: number): Node2 {
-  return [Math.min(Math.max(Math.round(x), 0), d.width), Math.min(Math.max(Math.round(y), 0), d.height)];
+export function inSheet(d: Pick<Drawing, 'width' | 'height' | 'lattice'>, n: Node2): boolean {
+  return latticeOf(d).inSheet(d.width, d.height, n);
 }
 
-export const strokeSegments = (s: Stroke): SegKey[] => decompose(s.a, s.b) ?? [];
+/**
+ * Node nearest to a point in sheet units: a grid node of the sheet, or one of
+ * the extra points given (crossings with drawn lines), whichever is closer.
+ */
+export function snapToNode(d: Pick<Drawing, 'width' | 'height' | 'lattice'>, x: number, y: number, extra: readonly Node2[] = []): Node2 {
+  const lat = latticeOf(d);
+  let best = lat.nearestNode(d.width, d.height, x, y);
+  let [bx, by] = lat.toScreen(best);
+  let bestD = Math.hypot(bx - x, by - y);
+  for (const n of extra) {
+    [bx, by] = lat.toScreen(n);
+    const dist = Math.hypot(bx - x, by - y);
+    if (dist < bestD) {
+      bestD = dist;
+      best = n;
+    }
+  }
+  return best;
+}
+
+/**
+ * Points between grid nodes where a line may start or end: crossings of drawn
+ * lines and, while drawing from `from`, crossings of the new line with them.
+ */
+export function snapPoints(d: Drawing, from?: Node2): Node2[] {
+  return latticeOf(d).crossings(drawingSegments(d), from);
+}
+
+export const strokeSegments = (s: Stroke, lattice: Lattice = getLattice()): SegKey[] => lattice.decompose(s.a, s.b) ?? [];
 
 export function drawingSegments(d: Drawing): SegSet {
+  const lat = latticeOf(d);
   const out: SegSet = new Set();
-  for (const s of d.strokes) for (const k of strokeSegments(s)) out.add(k);
+  for (const s of d.strokes) for (const k of strokeSegments(s, lat)) out.add(k);
   return out;
 }
 
 export function drawnLines(d: Drawing): DrawnLines {
+  const lat = latticeOf(d);
   const style = new Map<SegKey, boolean>();
-  for (const s of d.strokes) for (const k of strokeSegments(s)) style.set(k, !!s.dashed);
+  for (const s of d.strokes) for (const k of strokeSegments(s, lat)) style.set(k, !!s.dashed);
   const out: DrawnLines = { solid: new Set(), dashed: new Set() };
   for (const [k, dashed] of style) (dashed ? out.dashed : out.solid).add(k);
   return out;
@@ -68,7 +119,7 @@ export type StrokeProblem = 'zero-length' | 'invalid-direction' | 'outside';
 export function strokeProblem(d: Drawing, a: Node2, b: Node2): StrokeProblem | null {
   if (a[0] === b[0] && a[1] === b[1]) return 'zero-length';
   if (!inSheet(d, a) || !inSheet(d, b)) return 'outside';
-  if (!isValidDirection(a, b)) return 'invalid-direction';
+  if (!latticeOf(d).isValidDirection(a, b)) return 'invalid-direction';
   return null;
 }
 
@@ -86,13 +137,14 @@ export function addStroke(d: Drawing, a: Node2, b: Node2, dashed = false): AddRe
   const lines = drawnLines(d);
   const same = dashed ? lines.dashed : lines.solid;
   const stroke: Stroke = dashed ? { a: [a[0], a[1]], b: [b[0], b[1]], dashed } : { a: [a[0], a[1]], b: [b[0], b[1]] };
-  if (strokeSegments(stroke).every((k) => same.has(k))) return { ok: true, drawing: d, changed: false };
+  if (strokeSegments(stroke, latticeOf(d)).every((k) => same.has(k))) return { ok: true, drawing: d, changed: false };
   return { ok: true, drawing: { ...d, strokes: [...d.strokes, stroke] }, changed: true };
 }
 
 /** Index of the most recent stroke that covers the unit segment, or -1. */
 export function strokeIndexAt(d: Drawing, key: SegKey): number {
-  for (let i = d.strokes.length - 1; i >= 0; i--) if (strokeSegments(d.strokes[i]).includes(key)) return i;
+  const lat = latticeOf(d);
+  for (let i = d.strokes.length - 1; i >= 0; i--) if (strokeSegments(d.strokes[i], lat).includes(key)) return i;
   return -1;
 }
 
@@ -107,19 +159,19 @@ export function clearDrawing(d: Drawing): Drawing {
   return { ...d, strokes: [] };
 }
 
-function distToSegment(p: readonly [number, number], a: Node2, b: Node2): number {
+function distToSegment(p: readonly [number, number], a: readonly [number, number], b: readonly [number, number]): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
   return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
 }
 
-/** Unit segment closest to a point (sheet units), within maxDist; null if none. */
-export function nearestSegment(segs: Iterable<SegKey>, p: readonly [number, number], maxDist: number): SegKey | null {
+/** Segment closest to a point (sheet units), within maxDist; null if none. */
+export function nearestSegment(segs: Iterable<SegKey>, p: readonly [number, number], maxDist: number, lattice: Lattice = getLattice()): SegKey | null {
   let best: SegKey | null = null;
   let bestD = maxDist;
   for (const k of segs) {
-    const [a, b] = segEndpoints(k);
+    const [a, b] = lattice.endpoints(k).map((n) => lattice.toScreen(n));
     const d = distToSegment(p, a, b);
     if (d <= bestD) {
       bestD = d;

@@ -1,4 +1,4 @@
-import type { Exercise } from '../../core/share/exercise';
+import { type Exercise, isIsoAnswer } from '../../core/share/exercise';
 import { DEFAULT_PROFILE } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -34,6 +34,7 @@ export function exerciseHeader(ex: Exercise, back: BackTarget, instructions: str
     h('span', { class: 'badge-inline' }, ex.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece),
     // Which profile is asked for: the student has to know it before drawing.
     ex.mode === 'toViews' && h('span', { class: 'badge-inline' }, t.views[ex.profileSide ?? DEFAULT_PROFILE]),
+    isIsoAnswer(ex) && h('span', { class: 'badge-inline' }, t.exercise.isoBadge),
     h('p', { class: 'topbar-note' }, instructions),
   );
 }

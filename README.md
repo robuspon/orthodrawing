@@ -3,7 +3,7 @@
 Herramienta web para practicar las vistas diédricas en el **sistema europeo** (3.º de ESO, Tecnología y Digitalización), con **corrección automática**.
 
 - **De 3D a vistas:** el alumnado ve una pieza en 3D, la gira y dibuja el alzado, la planta y el perfil (izquierdo o derecho, según el ejercicio) en una hoja con rejilla.
-- **De vistas a 3D:** el alumnado ve las tres vistas y construye una pieza que las tenga.
+- **De vistas a 3D:** el alumnado ve las tres vistas y construye una pieza que las tenga, o bien, en niveles superiores, **dibuja su perspectiva isométrica** en una hoja de puntos isométrica.
 - **Práctica libre:** se construye una pieza y se ven sus vistas al momento, sin corrección.
 
 Es un único archivo, `index.html`. Funciona sin conexión, sin servidor, sin cuentas y sin cookies. **Ningún dato sale del navegador.** El nombre del alumno o alumna solo se escribe en el PDF que se descarga.
@@ -29,6 +29,15 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
    - **Libre:** se puede girar en cualquier dirección, incluso hasta ver las vistas directamente (útil los primeros días).
 
    Los enlaces creados antes de existir esta opción se abren con giro limitado.
+   En «De vistas a 3D» puedes marcar **«Mostrar las aristas ocultas en las vistas»**: las vistas que ve el alumnado incluyen las aristas ocultas en discontinua, lo que da más información sobre la pieza (adecuado para niveles superiores). Si el alumnado construye la pieza, su pieza tiene que coincidir también en las aristas ocultas. Los enlaces creados antes de existir esta opción se abren sin aristas ocultas en las vistas.
+
+   En «De vistas a 3D» eliges también **cómo responde el alumnado**:
+   - **Construyendo la pieza** (opción por defecto) con cubos y cuñas en el editor 3D.
+   - **Dibujando la perspectiva isométrica** en una hoja de puntos isométrica. En este caso puedes marcar también «Corregir también las aristas ocultas» y eliges el **punto de vista de la perspectiva**: **desde delante y la izquierda** o **desde delante y la derecha**, con independencia del perfil que se pide. Si desde ese punto de vista alguna rampa se ve **de canto** (como una línea), aparece un aviso que recomienda el otro lado. La vista previa muestra la perspectiva que se espera.
+
+   Como la perspectiva se corrige con **tu** pieza, la herramienta avisa si las vistas también corresponden a **otra pieza con una perspectiva distinta**, y dibuja las dos perspectivas una al lado de la otra, con sus aristas ocultas y, en naranja, las aristas que tiene una pieza y la otra no; una frase dice qué cambia (un bloque más, uno menos o uno de otra forma): quien dibuje esa otra pieza tendría la respuesta por errónea sin haberse equivocado. Mostrar las aristas ocultas en las vistas evita muchos de estos casos. Pasa sobre todo cuando la perspectiva muestra una cara que ninguna vista enseña (por ejemplo, perspectiva desde la derecha con el perfil izquierdo); si desde el otro punto de vista no ocurre, el aviso lo dice. No se proponen piezas en las que un bloque se convierte en una rampa vista de canto, porque en las vistas sería un cuadrado normal y nadie la imaginaría. La comprobación busca piezas que se diferencian de la tuya en un solo bloque, así que la ausencia de aviso no garantiza que no haya otras.
+
+   Los enlaces creados antes de existir esta opción se abren como «Construyendo la pieza».
    Elige también el **perfil que se pide**: el **izquierdo** (opción por defecto, se coloca a la derecha del alzado) o el **derecho** (se coloca a la izquierda del alzado). Vale para los dos tipos de ejercicio. La vista 3D inicial mira la pieza desde delante y desde el lado del perfil elegido, y en «De 3D a vistas» el alumnado ve una etiqueta con el perfil que tiene que dibujar. Los enlaces y archivos creados antes de existir esta opción se abren con el perfil izquierdo.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
@@ -39,9 +48,9 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
    - **Ctrl+Z / Ctrl+Y:** deshacer y rehacer. **«Vaciar»:** empezar de nuevo.
    - No hay botones de vista de frente, arriba o izquierda: en «De 3D a vistas» darían la solución. Tras girar la vista, **«Vista inicial»** la devuelve a la posición de partida.
    - La flecha **«ALZADO»** del suelo indica desde dónde se mira el alzado. Va pegada a la pieza, así que siempre señala el alzado verdadero. Cuando la vista se aleja de la posición inicial, la flecha se pone **gris**; al pasar el ratón se vuelve azul y, al pulsarla, la pieza vuelve a la vista inicial, igual que con el botón.
-5. A la derecha verás la **vista previa de las vistas** calculadas.
+5. A la derecha verás la **vista previa de las vistas** calculadas. En los ejercicios de perspectiva isométrica hay dos pestañas, **«Vistas»** y **«Perspectiva»**; esta última lleva ⚠ si hay algún aviso.
 6. Antes de publicar, la herramienta comprueba que hay título y que la pieza es de una sola parte (todas sus piezas se tocan por una cara).
-7. Pulsa **«Probar como alumno»** para hacer el ejercicio tú mismo. Con «Volver al editor» regresas sin perder nada.
+7. Los avisos y los botones **«Probar como alumno»**, **«Descargar ejercicio»** y **«Copiar enlace»** están en una barra fija al pie de la columna derecha, siempre a la vista. Pulsa **«Probar como alumno»** para hacer el ejercicio tú mismo. Con «Volver al editor» regresas sin perder nada.
 
 Reglas del editor: no se puede poner nada encima de una cuña, ni una cuña debajo de otra pieza, y solo se coloca junto a caras cuadradas completas (no junto a triángulos ni rampas).
 
@@ -98,17 +107,28 @@ En la **práctica libre**, «Dibujar sus vistas» corrige las aristas ocultas si
 
 ### De vistas a 3D
 
-Al pulsar «Corregir» se calculan las vistas de la pieza que ha construido el alumno y se comparan con las pedidas. **No se compara con la pieza del profesor:** unas mismas vistas pueden corresponder a piezas distintas, y cualquier pieza con esas vistas es correcta. La pieza puede estar en cualquier lugar de la rejilla.
+Al pulsar «Corregir» se calculan las vistas de la pieza que ha construido el alumno y se comparan con las pedidas (también las aristas ocultas, si el ejercicio las muestra en las vistas). **No se compara con la pieza del profesor:** unas mismas vistas pueden corresponder a piezas distintas, y cualquier pieza con esas vistas es correcta. La pieza puede estar en cualquier lugar de la rejilla.
 
 Para cada vista se muestra la vista pedida y, al lado, la vista de la pieza del alumno superpuesta, con lo que sobra y lo que falta marcado igual que en el otro ejercicio.
+
+### De vistas a 3D dibujando la perspectiva isométrica
+
+El alumnado dibuja en una hoja de puntos isométrica. Las líneas de la rejilla siguen las tres direcciones del papel, y una leyenda («Direcciones») indica cuál es cada una. La línea que se está trazando toma el color de su dirección: **roja** en anchura, **verde** en profundidad, **azul** en altura y **morada** si es inclinada (las aristas de las rampas). No se pueden trazar líneas horizontales ni direcciones que no correspondan a ninguna arista posible; si se intenta, la línea sale gris y un aviso lo explica. Las líneas terminan en un punto de la rejilla o donde se cruzan con otra ya dibujada (puntos huecos).
+
+Al pulsar «Corregir» el dibujo se compara con la perspectiva de **la pieza del profesor** vista desde el punto de vista elegido (aquí no vale cualquier pieza con esas vistas, porque la perspectiva es de una pieza concreta). El dibujo puede estar en cualquier lugar de la hoja. Se marca lo que sobra y lo que falta, y las líneas con el tipo equivocado (continua o discontinua), igual que en «De 3D a vistas». Las aristas ocultas solo cuentan si el profesor lo ha marcado; si no, son opcionales. Además:
+
+- si el dibujo es correcto **visto desde el otro lado**, se avisa de que el punto de vista pedido es el otro;
+- si el alumno dibuja las **uniones entre bloques** (líneas que no son aristas de la pieza, porque las caras son planas y continuas), se le explica que sobran.
+
+En «Práctica libre», el botón **«Dibujar su perspectiva»** convierte la pieza construida en un ejercicio de este tipo, con el perfil del selector y la perspectiva desde ese mismo lado.
 
 ## 5. Entregar el trabajo en PDF
 
 Después de corregir, el botón **«Descargar PDF»** crea un PDF A4 en el propio navegador. Antes pide el **nombre y el grupo**, que solo se escriben en el PDF y no se guardan en ningún sitio. El PDF incluye:
 
 - el título del ejercicio, la fecha y la hora;
-- una imagen de la pieza en 3D;
-- el dibujo del alumno con las marcas de corrección (o, en el ejercicio de vistas a 3D, las vistas de su pieza comparadas con las pedidas);
+- una imagen de la pieza en 3D (en el ejercicio de perspectiva isométrica, en su lugar, las vistas pedidas);
+- el dibujo del alumno con las marcas de corrección (o, en el ejercicio de vistas a 3D, las vistas de su pieza comparadas con las pedidas, o su perspectiva isométrica corregida);
 - el resumen del resultado y el número de correcciones.
 
 El archivo se llama `vistas_<titulo>_<nombre>.pdf`, sin espacios ni signos, y se puede subir al aula virtual. El prefijo va en el idioma de la interfaz (`views_…` en inglés, `виды_…` en ruso). En el alfabeto latino se quitan las tildes (`lucia_nunez`); los demás alfabetos se conservan (`виды_ступенька_иван_петров.pdf`, `三视图_台阶_李明.pdf`), porque Windows, macOS, Linux, ChromeOS, los móviles y las aulas virtuales habituales admiten esos nombres. Si falta el título o el nombre, se usa la palabra «ejercicio» o «alumno» en el idioma activo.
@@ -127,7 +147,7 @@ En la pantalla de inicio (y en «Abrir ejercicio») hay cinco ejercicios de difi
 | 4 | Caseta con tejado | De vistas a 3D | Sí |
 | 5 | Soporte con hueco y rampas | De 3D a vistas | Sí |
 
-En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento, con el perfil elegido en el selector **«Perfil»** (izquierdo o derecho). Sirve para practicar o para preparar ejemplos en clase.
+En **«Práctica libre»**, los botones «Dibujar sus vistas» y «Reconstruir desde sus vistas» convierten la pieza construida en un ejercicio al momento, con el perfil elegido en el selector **«Perfil»** (izquierdo o derecho). Sirve para practicar o para preparar ejemplos en clase. Si está activado «Mostrar aristas ocultas», los ejercicios que se crean así también las usan: se corrigen al dibujar y aparecen en las vistas al reconstruir.
 
 ## 7. Publicar en GitHub Pages
 
@@ -155,7 +175,8 @@ Arriba a la derecha (en la portada) o al final de la barra superior (en las dem�
 ## 9. Limitaciones
 
 - La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
-- En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles.
+- En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles, salvo que se marque «Mostrar las aristas ocultas en las vistas».
+- En la perspectiva isométrica, unas mismas vistas pueden corresponder a varias piezas, pero se corrige con la pieza del profesor. El aviso de «Crear ejercicio» solo detecta las piezas que se diferencian en un bloque.
 - Solo hay **cubos y cuñas a 45°** (cuatro orientaciones). La rejilla es como máximo de 6 × 6 × 6.
 - La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
 - Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
@@ -182,7 +203,9 @@ Estructura:
   - `piece.ts`: modelo de la pieza.
   - `views.ts`: cálculo de las vistas (aristas visibles por rayos y ocultas por proyección de las aristas 3D).
   - `segments.ts`: segmentos unitarios en la rejilla 2D.
-  - `drawing.ts`: modelo de la hoja de dibujo.
+  - `drawing.ts`: modelo de la hoja de dibujo (cuadrada o isométrica).
+  - `lattice.ts`: las dos rejillas de la hoja (cuadrada e isométrica): puntos, direcciones válidas y cruces.
+  - `iso/`: rejilla isométrica (`isoLattice.ts`) cálculo de la perspectiva con aristas visibles y ocultas (`isoView.ts`) y búsqueda de piezas con las mismas vistas y otra perspectiva (`ambiguity.ts`).
   - `editRules.ts`: reglas de colocación del editor.
   - `grading/`: corrección de los dos tipos de ejercicio y de la colocación.
   - `share/`: codificación de ejercicios para el enlace y el archivo.
@@ -199,3 +222,5 @@ Los textos se leen siempre a través de `t` en el momento de construir la pantal
 El código, los comentarios y los mensajes de commit están en inglés.
 
 Las aristas ocultas se calculan en `computeView` (`hidden`). Se corrigen con la opción `gradeHidden` del ejercicio, que en el enlace es el campo opcional `h`: los enlaces antiguos siguen siendo válidos.
+
+La respuesta con perspectiva isométrica va en el enlace con los campos opcionales `a: 'i'` (tipo de respuesta) y `w: 1` (perspectiva desde la derecha). En «De vistas a 3D», `o: 1` indica que las vistas muestran las aristas ocultas. Sin ellos, el ejercicio se responde construyendo la pieza, como antes. La corrección está en `grading/gradeIso.ts`. En `dev/iso-sheet.html` hay una página de pruebas de la hoja isométrica, solo para el servidor de desarrollo, que no entra en la compilación.

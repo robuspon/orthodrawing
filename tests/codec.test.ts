@@ -37,6 +37,35 @@ describe('exercise codec', () => {
     expect(() => exerciseFromJson({ ...exerciseToJson(ex('toViews')), h: 7 })).toThrow(ExerciseError);
   });
 
+  it('keeps the isometric answer, its side and hidden-edge grading; older links answer with blocks', async () => {
+    const iso = await decodeExercise(await encodeExercise({ ...ex('toPiece'), answer: 'iso', isoSide: 'right', gradeHidden: true }));
+    expect(iso.answer).toBe('iso');
+    expect(iso.isoSide).toBe('right');
+    expect(iso.gradeHidden).toBe(true);
+    const left = await decodeExercise(await encodeExercise({ ...ex('toPiece'), answer: 'iso' }));
+    expect(left.isoSide).toBeUndefined();
+    expect(left.gradeHidden).toBeUndefined();
+    const blocks = await decodeExercise(await encodeExercise(ex('toPiece')));
+    expect(blocks.answer).toBeUndefined();
+    // Only meaningful in "views to 3D" with an isometric answer.
+    expect(exerciseToJson({ ...ex('toViews'), answer: 'iso', isoSide: 'right' })).not.toHaveProperty('a');
+    expect(exerciseToJson({ ...ex('toPiece'), isoSide: 'right' })).not.toHaveProperty('w');
+    expect(exerciseFromJson({ ...exerciseToJson(ex('toViews')), a: 'i' }).answer).toBeUndefined();
+    expect(() => exerciseFromJson({ ...exerciseToJson(ex('toPiece')), a: 'x' })).toThrow(ExerciseError);
+    expect(() => exerciseFromJson({ ...exerciseToJson(ex('toPiece')), a: 'i', w: 2 })).toThrow(ExerciseError);
+  });
+
+  it('keeps the hidden edges in the views of views-to-3D exercises; older links show none', async () => {
+    for (const answer of [undefined, 'iso'] as const) {
+      const back = await decodeExercise(await encodeExercise({ ...ex('toPiece'), answer, viewsHidden: true }));
+      expect(back.viewsHidden).toBe(true);
+    }
+    expect((await decodeExercise(await encodeExercise(ex('toPiece')))).viewsHidden).toBeUndefined();
+    expect(exerciseToJson({ ...ex('toViews'), viewsHidden: true })).not.toHaveProperty('o');
+    expect(exerciseFromJson({ ...exerciseToJson(ex('toViews')), o: 1 }).viewsHidden).toBeUndefined();
+    expect(() => exerciseFromJson({ ...exerciseToJson(ex('toPiece')), o: 3 })).toThrow(ExerciseError);
+  });
+
   it('keeps links short', async () => {
     const big = pieceFrom([6, 6, 6], Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6), 0] as [number, number, number]));
     const code = await encodeExercise({ title: 'Grande', mode: 'toPiece', piece: big });

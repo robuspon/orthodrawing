@@ -4,12 +4,16 @@
  * browser: the file is saved locally.
  */
 import { jsPDF } from 'jspdf';
+import { FINE, type IsoKey, type IsoLine, isoLines, isoToScreen } from '../core/iso/isoLattice';
+import { ISO } from '../core/lattice';
+import type { Piece } from '../core/piece';
 import { slug } from '../core/share/codec';
 import type { ExerciseMode } from '../core/share/exercise';
-import type { ProfileSide } from '../core/views';
+import { type ProfileSide, VIEW_KINDS, type Views } from '../core/views';
 import { type SegKey, segEndpoints } from '../core/segments';
 import { lang, t } from '../i18n';
-import type { Marks, SummaryItem } from './gradeResults';
+import type { IsoMarks, Marks, SummaryItem } from './gradeResults';
+import { europeanLayout } from './viewSheet';
 
 export interface PdfCommon {
   exerciseTitle: string;
@@ -19,8 +23,13 @@ export interface PdfCommon {
   group: string;
   date: Date;
   corrections: number;
+  /** "Views to 3D" answered with the isometric perspective (named in the exercise type). */
+  answerIso?: boolean;
   /** JPEG data URL of the isometric view, and its pixel size. */
-  isoImage: { url: string; width: number; height: number };
+  isoImage?: { url: string; width: number; height: number };
+  /** Without a piece to capture (isometric answers): the views of the exercise, drawn instead. */
+  /** `showHidden`: the exercise shows hidden edges in its views. */
+  targetViews?: { piece: Pick<Piece, 'nx' | 'ny' | 'nz'>; views: Views; showHidden?: boolean };
   summary: SummaryItem[];
   messages: string[];
 }
@@ -39,6 +48,15 @@ export interface PdfSheet {
   gradeHidden: boolean;
 }
 
+export interface PdfIsoSheet {
+  /** Sheet size in sheet units (see lattice.ts). */
+  width: number;
+  height: number;
+  drawn: { solid: Iterable<IsoKey>; dashed: Iterable<IsoKey> };
+  marks: IsoMarks;
+  gradeHidden: boolean;
+}
+
 export interface PdfCompareRow {
   label: string;
   ok: boolean;
@@ -46,6 +64,11 @@ export interface PdfCompareRow {
   student: Iterable<SegKey>;
   extra: Iterable<SegKey>;
   missing: Iterable<SegKey>;
+  /** Hidden edges, when the exercise shows them in its views. */
+  targetHidden?: Iterable<SegKey>;
+  studentHidden?: Iterable<SegKey>;
+  extraHidden?: Iterable<SegKey>;
+  missingHidden?: Iterable<SegKey>;
 }
 
 const PAGE_W = 210;
@@ -295,8 +318,8 @@ function header(doc: jsPDF, c: PdfCommon): number {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   const modeName = c.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece;
-  // Drawing exercises also say which profile was asked for.
-  const mode = c.mode === 'toViews' ? `${modeName} · ${t.views[c.profileSide]}` : modeName;
+  // Drawing exercises also say which profile was asked for; isometric answers say so.
+  const mode = c.mode === 'toViews' ? `${modeName} · ${t.views[c.profileSide]}` : c.answerIso ? `${modeName} · ${t.exercise.isoBadge}` : modeName;
   const rows: Array<[string, string]> = [
     [t.pdf.student, c.studentName || '-'],
     [t.pdf.group, c.group || '-'],
@@ -321,8 +344,9 @@ function header(doc: jsPDF, c: PdfCommon): number {
 
   // Piece image (left) and results (right).
   const imgW = 82;
-  const imgH = (imgW * c.isoImage.height) / c.isoImage.width;
-  doc.addImage(c.isoImage.url, c.isoImage.url.startsWith('data:image/png') ? 'PNG' : 'JPEG', M, y, imgW, imgH);
+  const imgH = c.isoImage ? (imgW * c.isoImage.height) / c.isoImage.width : (imgW * 7) / 9;
+  if (c.isoImage) doc.addImage(c.isoImage.url, c.isoImage.url.startsWith('data:image/png') ? 'PNG' : 'JPEG', M, y, imgW, imgH);
+  else if (c.targetViews) drawTargetViews(doc, c.targetViews, M, y, imgW, imgH);
   doc.setDrawColor(214, 221, 230);
   doc.rect(M, y, imgW, imgH);
 
@@ -351,6 +375,30 @@ function header(doc: jsPDF, c: PdfCommon): number {
     ry += lines.length * 4 + 1;
   }
   return Math.max(y + imgH, ry) + 8;
+}
+
+/** The three views of the exercise in the European layout, fitted in a box, with a caption. */
+function drawTargetViews(doc: jsPDF, tv: NonNullable<PdfCommon['targetViews']>, x: number, y: number, w: number, h: number): void {
+  const side = tv.views.profile.projection as ProfileSide;
+  const lay = europeanLayout(tv.piece, side);
+  const pad = 6;
+  const pos = fit(x + pad, y + pad, w - 2 * pad, h - 2 * pad - 4, lay.width, lay.height, 8);
+  const f: Frame = { x: pos.x, y: pos.y, unit: pos.unit, hUnits: lay.height, minX: 0, minY: 0 };
+  doc.setDrawColor(...INK);
+  doc.setLineCap('round');
+  doc.setLineWidth(Math.max(0.35, pos.unit * 0.06));
+  for (const kind of VIEW_KINDS) {
+    const [ox, oy] = lay.origins[kind];
+    for (const k of tv.views[kind].visible) {
+      const [a, b] = segEndpoints(k);
+      doc.line(px(f, a[0] + ox), py(f, a[1] + oy), px(f, b[0] + ox), py(f, b[1] + oy));
+    }
+    if (tv.showHidden) drawDashed(doc, { ...f, minX: -ox, minY: -oy }, tv.views[kind].hidden);
+  }
+  doc.setFontSize(8);
+  doc.setTextColor(...MUTED);
+  write(doc, t.pdf.targetViews, x + w / 2, y + h - 2.5, 'center');
+  doc.setTextColor(...INK);
 }
 
 function sectionTitle(doc: jsPDF, text: string, y: number): void {
@@ -400,7 +448,9 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
   for (const r of rows) {
     const target = [...r.target];
     const student = [...r.student];
-    const b = bounds([...target, ...student]);
+    const targetHidden = [...(r.targetHidden ?? [])];
+    const studentHidden = [...(r.studentHidden ?? [])];
+    const b = bounds([...target, ...student, ...targetHidden, ...studentHidden]);
     const w = b.maxX - b.minX;
     const h = b.maxY - b.minY;
     doc.setFontSize(10);
@@ -415,17 +465,98 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
     write(doc, t.toPiece.yours, M + colW + 10 + colW / 2, y + 10, 'center');
     const boxY = y + 13;
     const boxH = rowH - 17;
-    for (const [col, segsBg, segsFg, extra, missing] of [
-      [0, undefined, target, [], []],
-      [1, target, student, [...r.extra], [...r.missing]],
-    ] as const) {
+    const studentMarks: Marks = { ...NO_MARKS, extra: [...r.extra, ...(r.extraHidden ?? [])], missing: [...r.missing], missingHidden: [...(r.missingHidden ?? [])] };
+    const cols: [number, SegKey[] | undefined, SegKey[], SegKey[], Marks][] = [
+      [0, undefined, target, targetHidden, NO_MARKS],
+      [1, target, student, studentHidden, studentMarks],
+    ];
+    for (const [col, segsBg, segsFg, dashed, marks] of cols) {
       const pos = fit(M + col * (colW + 10), boxY, colW, boxH, w, h, 10);
       const f: Frame = { x: pos.x, y: pos.y, unit: pos.unit, hUnits: h, minX: b.minX, minY: b.minY };
       drawDots(doc, f, w);
-      drawMarked(doc, f, { solid: segsFg, dashed: [] }, { ...NO_MARKS, extra: [...extra], missing: [...missing] }, segsBg);
+      drawMarked(doc, f, { solid: segsFg, dashed }, marks, segsBg);
     }
     y += rowH;
   }
-  legend(doc, M, PAGE_H - M);
+  legend(doc, M, PAGE_H - M, { missingHidden: rows.some((r) => r.targetHidden !== undefined) });
+  return doc;
+}
+
+/** Isometric drawing frame: sheet units (x right, y up) to page millimetres. */
+interface IsoFrame {
+  x: number;
+  y: number;
+  unit: number;
+  height: number;
+}
+
+function isoLine(doc: jsPDF, f: IsoFrame, l: IsoLine): void {
+  const [x1, y1] = isoToScreen(l.from[0] / FINE, l.from[1] / FINE);
+  const [x2, y2] = isoToScreen(l.to[0] / FINE, l.to[1] / FINE);
+  doc.line(f.x + x1 * f.unit, f.y + (f.height - y1) * f.unit, f.x + x2 * f.unit, f.y + (f.height - y2) * f.unit);
+}
+
+function isoDashed(doc: jsPDF, f: IsoFrame, ls: IsoLine[]): void {
+  const d = f.unit * 0.25;
+  doc.setLineDashPattern([d, d], d / 2);
+  for (const l of ls) isoLine(doc, f, l);
+  doc.setLineDashPattern([], 0);
+}
+
+/** The student's perspective with correction marks, as on screen (one cross or ring per wrong line). */
+function drawIsoMarked(doc: jsPDF, f: IsoFrame, drawn: PdfIsoSheet['drawn'], marks: IsoMarks): void {
+  doc.setLineCap('round');
+  doc.setDrawColor(...INK);
+  doc.setLineWidth(Math.max(0.45, f.unit * 0.07));
+  for (const l of isoLines(drawn.solid)) isoLine(doc, f, l);
+  isoDashed(doc, f, isoLines(drawn.dashed));
+  const missing = isoLines(marks.missing);
+  const missingHidden = isoLines(marks.missingHidden);
+  doc.setDrawColor(...ORANGE_BAND);
+  doc.setLineWidth(Math.max(1.2, f.unit * 0.24));
+  for (const l of [...missing, ...missingHidden]) isoLine(doc, f, l);
+  doc.setDrawColor(...ORANGE);
+  doc.setLineWidth(Math.max(0.4, f.unit * 0.06));
+  for (const l of missing) isoLine(doc, f, l);
+  isoDashed(doc, f, missingHidden);
+  const extra = isoLines(marks.extra);
+  const wrong = isoLines(marks.wrongStyle);
+  doc.setDrawColor(...RED);
+  doc.setLineWidth(Math.max(1, f.unit * 0.18));
+  for (const l of [...extra, ...wrong]) isoLine(doc, f, l);
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineWidth(Math.max(0.25, f.unit * 0.04));
+  const r = Math.max(0.5, f.unit * 0.1);
+  const mid = (l: IsoLine): [number, number] => {
+    const [x1, y1] = isoToScreen(l.from[0] / FINE, l.from[1] / FINE);
+    const [x2, y2] = isoToScreen(l.to[0] / FINE, l.to[1] / FINE);
+    return [f.x + ((x1 + x2) / 2) * f.unit, f.y + (f.height - (y1 + y2) / 2) * f.unit];
+  };
+  for (const l of extra) {
+    const [mx, my] = mid(l);
+    doc.line(mx - r, my - r, mx + r, my + r);
+    doc.line(mx + r, my - r, mx - r, my + r);
+  }
+  for (const l of wrong) {
+    const [mx, my] = mid(l);
+    doc.circle(mx, my, r, 'S');
+  }
+}
+
+export function buildToIsoPdf(c: PdfCommon, sheet: PdfIsoSheet): jsPDF {
+  const doc = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+  let y = header(doc, c);
+  sectionTitle(doc, sheet.gradeHidden ? `${t.pdf.isoDrawing} · ${t.pdf.hiddenGraded}` : t.pdf.isoDrawing, y);
+  y += 4;
+  const bottom = PAGE_H - M - 8;
+  const pos = fit(M, y, PAGE_W - 2 * M, bottom - y, sheet.width, sheet.height);
+  const f: IsoFrame = { x: pos.x, y: pos.y, unit: pos.unit, height: sheet.height };
+  doc.setFillColor(176, 186, 200);
+  for (const n of ISO.nodes(sheet.width, sheet.height)) {
+    const [sx, sy] = isoToScreen(n[0], n[1]);
+    doc.circle(f.x + sx * f.unit, f.y + (f.height - sy) * f.unit, Math.max(0.18, f.unit * 0.035), 'F');
+  }
+  drawIsoMarked(doc, f, sheet.drawn, sheet.marks);
+  legend(doc, M, PAGE_H - M, { wrongStyle: [...sheet.marks.wrongStyle].length > 0, missingHidden: sheet.gradeHidden });
   return doc;
 }

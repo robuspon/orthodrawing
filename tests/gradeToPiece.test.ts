@@ -25,6 +25,22 @@ describe('grading views to 3D', () => {
     expect(g.allCorrect).toBe(true);
   });
 
+  it('with hidden edges in the views, also compares them', () => {
+    // Without the back-right-bottom cube the front, top and left views gain hidden edges.
+    const teacher = pieceFrom([2, 2, 2], block222());
+    const student = pieceFrom([2, 2, 2], block222().filter(([x, y, z]) => !(x === 1 && y === 1 && z === 0)));
+    const g = gradeToPiece(targetViews(teacher), student, 'left', true);
+    expect(g.allCorrect).toBe(false);
+    expect(g.views.front.extraHidden.length).toBeGreaterThan(0);
+    expect(g.views.front.extra).toEqual([]);
+    expect(g.views.front.missing).toEqual([]);
+    expect(gradeToPiece(targetViews(teacher), teacher, 'left', true).allCorrect).toBe(true);
+    // A piece with hidden edges the student leaves out: they are missing.
+    const back = gradeToPiece(targetViews(student), teacher, 'left', true);
+    expect(back.views.front.missingHidden.length).toBeGreaterThan(0);
+    expect(back.allCorrect).toBe(false);
+  });
+
   it('accepts a different piece with the same views, using wedges', () => {
     // A wedge instead of the hidden back-right-bottom cube.
     const teacher = pieceFrom([2, 2, 2], block222());
