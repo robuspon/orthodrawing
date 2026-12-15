@@ -64,8 +64,8 @@ export function startApp(root: HTMLElement): void {
       clearHash();
       show(() => openScreen(nav));
     },
-    goExercise: (exercise: Exercise | (() => Exercise), back?: BackTarget) => {
-      const b = back ?? { label: () => t.common.back, go: () => nav.goHome() };
+    goExercise: (exercise: Exercise | (() => Exercise), back?: BackTarget | null) => {
+      const b = back === undefined ? { label: () => t.common.back, go: () => nav.goHome() } : back;
       show(() => {
         const ex = typeof exercise === 'function' ? exercise() : exercise;
         if (ex.mode === 'toViews') return toViewsScreen(ex, b);
@@ -79,7 +79,8 @@ export function startApp(root: HTMLElement): void {
     if (!location.hash.startsWith(HASH_PREFIX)) return false;
     try {
       const ex = await decodeExercise(location.hash.slice(HASH_PREFIX.length));
-      nav.goExercise(ex);
+      // A student following the teacher's link only gets the exercise, not the rest of the app.
+      nav.goExercise(ex, null);
     } catch (err) {
       console.warn('Could not open exercise from link', err);
       nav.goHome(`${t.home.linkError} ${exerciseErrorMessage(err)}`);

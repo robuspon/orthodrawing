@@ -19,6 +19,9 @@ export interface Navigator {
   goPractice(): void;
   goCreate(): void;
   goOpen(): void;
-  /** A function is called again when the screen is rebuilt, so texts in the exercise (sample titles) follow the language. */
-  goExercise(exercise: Exercise | (() => Exercise), back?: BackTarget): void;
+  /**
+   * A function is called again when the screen is rebuilt, so texts in the exercise (sample titles) follow the language.
+   * Without `back` the exercise goes back home; with `null` it has no way back (opened from a shared link).
+   */
+  goExercise(exercise: Exercise | (() => Exercise), back?: BackTarget | null): void;
 }

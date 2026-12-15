@@ -14,7 +14,7 @@ import { exportPdf } from '../pdfExport';
 import { exerciseHeader, guardLeaving } from './exerciseHeader';
 import type { BackTarget, Screen } from './screen';
 
-export function toViewsScreen(ex: Exercise, back: BackTarget): Screen {
+export function toViewsScreen(ex: Exercise, back: BackTarget | null): Screen {
   const piece = ex.piece;
   const side = ex.profileSide ?? DEFAULT_PROFILE;
   const expected = expectedViews(piece, side);

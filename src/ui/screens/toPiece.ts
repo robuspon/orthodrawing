@@ -19,7 +19,7 @@ export interface ToPieceState {
   editor: Editor3D;
 }
 
-export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPieceState) => void): Screen {
+export function toPieceScreen(ex: Exercise, back: BackTarget | null, onState?: (s: ToPieceState) => void): Screen {
   const target = ex.piece;
   const side = ex.profileSide ?? DEFAULT_PROFILE;
   const name = (k: ViewKind) => viewName(k, side);
