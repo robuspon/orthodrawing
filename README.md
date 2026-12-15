@@ -221,6 +221,7 @@ npm install      # instalar dependencias
 npm run dev      # servidor de desarrollo con recarga automática
 npm test         # pruebas (Vitest)
 npm run test:e2e # pruebas en el navegador (Playwright; la primera vez: npx playwright install chromium)
+npm run test:e2e:dist # los flujos completos (enlaces, archivos, PDF) sobre la versión compilada
 npm run build    # comprobación de tipos y compilación a dist/index.html (un único archivo)
 ```
 
