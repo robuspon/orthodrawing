@@ -20,7 +20,8 @@ export function toViewsScreen(ex: Exercise, back: BackTarget | null): Screen {
   const expected = expectedViews(piece, side);
   const gradeHidden = !!ex.gradeHidden;
   const rotation = ex.rotation ?? DEFAULT_ROTATION;
-  const { width, height } = sheetSizeFor(piece);
+  // Sized for the piece itself, not for the grid it was built in (a small piece in a big grid gets a small sheet).
+  const { width, height } = sheetSizeFor(cropToContent(piece));
   let grade: ToViewsGrade | null = null;
   let corrections = 0;
   let stale = false;

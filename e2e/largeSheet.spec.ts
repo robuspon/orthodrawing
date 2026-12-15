@@ -7,17 +7,17 @@ import { MIN_NODE_PX } from '../src/ui/sheet2d/Sheet2D';
 import { dotCentre, expectNoErrors, expectSamePlace, openSample, sheetNodes, trackErrors } from './helpers';
 
 /** Opens a "3D to views" exercise of a full nx × ny × nz block, through a share link (dev server modules). */
-async function openBlock(page: Page, nx: number, ny: number, nz: number): Promise<void> {
+async function openBlock(page: Page, nx: number, ny: number, nz: number, grid: [number, number, number] = [nx, ny, nz]): Promise<void> {
   await page.goto('/');
-  const hash = await page.evaluate(async ([x, y, z]) => {
+  const hash = await page.evaluate(async ([x, y, z, gx, gy, gz]) => {
     // Served by the dev server; a variable path keeps the type checker out of it.
     const src = '/src/core/';
     const codec = await import(/* @vite-ignore */ `${src}share/codec.ts`);
     const { pieceFrom } = await import(/* @vite-ignore */ `${src}piece.ts`);
     const cells: Array<[number, number, number]> = [];
     for (let k = 0; k < z; k++) for (let j = 0; j < y; j++) for (let i = 0; i < x; i++) cells.push([i, j, k]);
-    return codec.HASH_PREFIX + (await codec.encodeExercise({ title: 'Bloque', mode: 'toViews', piece: pieceFrom([x, y, z], cells) }));
-  }, [nx, ny, nz]);
+    return codec.HASH_PREFIX + (await codec.encodeExercise({ title: 'Bloque', mode: 'toViews', piece: pieceFrom([gx, gy, gz], cells) }));
+  }, [nx, ny, nz, ...grid]);
   await page.goto(`/${hash}`);
   await expect(page.locator('.drawing-sheet')).toBeVisible();
 }
@@ -85,6 +85,15 @@ test('a big piece: the sheet keeps 40 px between nodes and can be moved', async 
   await expect(page.locator('.results')).toBeVisible();
   await expectSamePlace(page, before, REF, 'after checking on a scrolled sheet');
   expectNoErrors(errors);
+});
+
+test('a small piece built in a big grid gets the sheet of the piece, not of the grid', async ({ page }) => {
+  // 3 × 2 × 2 block in a 6 × 6 × 6 grid: the sheet of level 1 (12 × 10 units), which fits.
+  await openBlock(page, 3, 2, 2, [6, 6, 6]);
+  const grid = await sheetNodes(page);
+  expect(grid.length).toBe(11);
+  expect(grid[0].length).toBe(13);
+  await expect(page.locator('.drawing-scroll')).not.toHaveClass(/scrollable/);
 });
 
 test('a big piece in a large window fits without scrolling', async ({ page }) => {
