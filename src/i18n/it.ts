@@ -146,6 +146,9 @@ export const it: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Da questo punto di vista, 1 rampa si vede di taglio: appare come una linea e il suo spigolo inclinato segue la direzione della larghezza o della profondità.' : `Da questo punto di vista, ${n} rampe si vedono di taglio: appaiono come linee e i loro spigoli inclinati seguono la direzione della larghezza o della profondità.`),
     isoEdgeOnOther: 'Dall’altro lato si vedono meglio.',
     isoPreview: 'Anteprima dell’assonometria',
+    isoAmbiguous: 'Queste viste corrispondono anche a un altro pezzo con un’assonometria diversa, come quello qui sotto. Se qualcuno disegna quell’altro pezzo, verrà corretto come sbagliato. Modifica il pezzo in modo che le sue viste lo definiscano senza dubbi.',
+    isoAmbiguousOther: 'Con l’altro punto di vista non succede.',
+    isoAmbiguousAlt: 'Un altro pezzo con le stesse viste',
   },
   open: {
     title: 'Apri esercizio',

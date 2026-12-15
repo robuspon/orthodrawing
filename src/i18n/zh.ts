@@ -144,6 +144,9 @@ export const zh: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? '从这个方向看，有 1 个斜面正好侧对视线：它显示为一条线，其斜棱沿宽度或深度方向。' : `从这个方向看，有 ${n} 个斜面正好侧对视线：它们显示为线，其斜棱沿宽度或深度方向。`),
     isoEdgeOnOther: '从另一侧看得更清楚。',
     isoPreview: '等轴测图预览',
+    isoAmbiguous: '这些视图也对应另一个等轴测图不同的零件，如下图所示。如果有人画了那个零件，会被判为错误。请修改零件，使它的视图能唯一确定它。',
+    isoAmbiguousOther: '从另一个视角看则不会这样。',
+    isoAmbiguousAlt: '具有相同视图的另一个零件',
   },
   open: {
     title: '打开练习',

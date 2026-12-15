@@ -146,6 +146,9 @@ export const en: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'From this viewpoint, 1 slope is seen edge-on: it shows as a line, and its sloping edge follows the width or depth direction.' : `From this viewpoint, ${n} slopes are seen edge-on: they show as lines, and their sloping edges follow the width or depth direction.`),
     isoEdgeOnOther: 'They are seen better from the other side.',
     isoPreview: 'Preview of the perspective',
+    isoAmbiguous: 'These views also match another piece with a different perspective, like the one below. Anyone who draws that other piece will be marked wrong. Change the piece so that its views define it without doubt.',
+    isoAmbiguousOther: 'From the other viewpoint this does not happen.',
+    isoAmbiguousAlt: 'Another piece with the same views',
   },
   open: {
     title: 'Open exercise',

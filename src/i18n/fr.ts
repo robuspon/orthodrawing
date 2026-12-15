@@ -146,6 +146,9 @@ export const fr: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'De ce point de vue, 1 rampe est vue par la tranche : elle apparaît comme une ligne et son arête inclinée suit la direction de la largeur ou de la profondeur.' : `De ce point de vue, ${n} rampes sont vues par la tranche : elles apparaissent comme des lignes et leurs arêtes inclinées suivent la direction de la largeur ou de la profondeur.`),
     isoEdgeOnOther: 'Elles se voient mieux de l’autre côté.',
     isoPreview: 'Aperçu de la perspective',
+    isoAmbiguous: 'Ces vues correspondent aussi à une autre pièce dont la perspective est différente, comme celle ci-dessous. Si quelqu’un dessine cette autre pièce, elle sera corrigée comme fausse. Modifie la pièce pour que ses vues la définissent sans ambiguïté.',
+    isoAmbiguousOther: 'Avec l’autre point de vue, cela n’arrive pas.',
+    isoAmbiguousAlt: 'Une autre pièce avec les mêmes vues',
   },
   open: {
     title: 'Ouvrir un exercice',

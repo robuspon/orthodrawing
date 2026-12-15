@@ -146,6 +146,9 @@ export const pt: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Deste ponto de vista, 1 rampa é vista de perfil: aparece como uma linha e a sua aresta inclinada segue a direção da largura ou da profundidade.' : `Deste ponto de vista, ${n} rampas são vistas de perfil: aparecem como linhas e as suas arestas inclinadas seguem a direção da largura ou da profundidade.`),
     isoEdgeOnOther: 'Do outro lado veem-se melhor.',
     isoPreview: 'Pré-visualização da perspetiva',
+    isoAmbiguous: 'Estas vistas também correspondem a outra peça com uma perspetiva diferente, como a de baixo. Se alguém desenhar essa outra peça, será corrigida como errada. Altera a peça para que as suas vistas a definam sem dúvidas.',
+    isoAmbiguousOther: 'Com o outro ponto de vista isto não acontece.',
+    isoAmbiguousAlt: 'Outra peça com as mesmas vistas',
   },
   open: {
     title: 'Abrir exercício',

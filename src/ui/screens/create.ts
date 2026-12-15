@@ -1,6 +1,7 @@
 /** Teacher mode: design a piece, choose the exercise type and share it (link or file). */
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
+import { findAmbiguousPiece } from '../../core/iso/ambiguity';
 import { computeIsoView, edgeOnRamps } from '../../core/iso/isoView';
 import { type AnswerMode, DEFAULT_ROTATION, type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, type RotationMode } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, type ProfileSide, computeViews, otherSide } from '../../core/views';
@@ -59,6 +60,10 @@ export function createScreen(nav: Navigator): Screen {
   const sheetHost = h('div', { class: 'sheet-host' });
   const isoTitle = h('h2', { class: 'section-title' }, t.create.isoPreview);
   const isoHost = h('div', { class: 'sheet-host iso-host' });
+  // Warning when the views also fit another piece with a different perspective.
+  const ambiguityNote = h('div', { class: 'ambiguity-note', role: 'status' });
+  ambiguityNote.hidden = true;
+  let ambiguityTimer: ReturnType<typeof setTimeout> | undefined;
   const problemList = h('ul', { class: 'problems', 'aria-live': 'polite' });
   const linkInput = h('input', { type: 'text', readonly: true, class: 'link-output', 'aria-label': t.create.linkLabel });
   const linkMsg = h('p', { class: 'link-msg', role: 'status' });
@@ -211,10 +216,27 @@ export function createScreen(nav: Navigator): Screen {
       edgeOnNote.textContent = here ? `⚠ ${t.create.isoEdgeOn(here)}${there < here ? ` ${t.create.isoEdgeOnOther}` : ''}` : '';
       edgeOnNote.hidden = !here;
     }
+    // The search takes a moment on big pieces: run it once editing pauses.
+    clearTimeout(ambiguityTimer);
+    ambiguityNote.hidden = true;
+    if (iso && countFilled(draft.piece) > 0 && isConnected(draft.piece)) ambiguityTimer = setTimeout(checkAmbiguity, 300);
     const errs = problems(draft);
     problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
     for (const b of [tryBtn, copyBtn, downloadBtn]) b.disabled = errs.length > 0;
     linkBox.hidden = true;
+  }
+
+  function checkAmbiguity(): void {
+    const { piece, profileSide, isoSide, gradeHidden } = draft;
+    const alt = findAmbiguousPiece(piece, profileSide, isoSide, gradeHidden);
+    if (!alt) return;
+    const otherFine = !findAmbiguousPiece(piece, profileSide, otherSide(isoSide), gradeHidden);
+    const v = computeIsoView(alt, isoSide);
+    ambiguityNote.replaceChildren(
+      h('p', { class: 'note warning-note' }, `⚠ ${t.create.isoAmbiguous}${otherFine ? ` ${t.create.isoAmbiguousOther}` : ''}`),
+      h('figure', {}, isoPerspectiveSvg(v.visible, v.hidden, gradeHidden, t.create.isoAmbiguousAlt), h('figcaption', {}, t.create.isoAmbiguousAlt)),
+    );
+    ambiguityNote.hidden = false;
   }
 
   function tryIt(): void {
@@ -287,6 +309,7 @@ export function createScreen(nav: Navigator): Screen {
           sheetHost,
           isoTitle,
           isoHost,
+          ambiguityNote,
           problemList,
           h('div', { class: 'actions' }, tryBtn, downloadBtn, copyBtn),
           linkBox,
@@ -301,6 +324,7 @@ export function createScreen(nav: Navigator): Screen {
   return {
     element,
     dispose: () => {
+      clearTimeout(ambiguityTimer);
       editor.dispose();
       element.remove();
     },

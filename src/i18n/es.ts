@@ -144,6 +144,9 @@ export const es = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Desde este punto de vista, 1 rampa se ve de canto: aparece como una línea y su arista inclinada sigue la dirección de la anchura o de la profundidad.' : `Desde este punto de vista, ${n} rampas se ven de canto: aparecen como líneas y sus aristas inclinadas siguen la dirección de la anchura o de la profundidad.`),
     isoEdgeOnOther: 'Desde el otro lado se ven mejor.',
     isoPreview: 'Vista previa de la perspectiva',
+    isoAmbiguous: 'Estas vistas también corresponden a otra pieza con una perspectiva distinta, como la de abajo. Si alguien dibuja esa otra pieza, se le corregirá como errónea. Cambia la pieza para que sus vistas la definan sin dudas.',
+    isoAmbiguousOther: 'Con el otro punto de vista no pasa.',
+    isoAmbiguousAlt: 'Otra pieza con las mismas vistas',
   },
   open: {
     title: 'Abrir ejercicio',

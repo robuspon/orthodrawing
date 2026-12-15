@@ -146,6 +146,9 @@ export const ca: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Des d’aquest punt de vista, 1 rampa es veu de cantell: apareix com una línia i la seva aresta inclinada segueix la direcció de l’amplada o de la profunditat.' : `Des d’aquest punt de vista, ${n} rampes es veuen de cantell: apareixen com a línies i les seves arestes inclinades segueixen la direcció de l’amplada o de la profunditat.`),
     isoEdgeOnOther: 'Des de l’altre costat es veuen millor.',
     isoPreview: 'Previsualització de la perspectiva',
+    isoAmbiguous: 'Aquestes vistes també corresponen a una altra peça amb una perspectiva diferent, com la de sota. Si algú dibuixa aquesta altra peça, se li corregirà com a errònia. Canvia la peça perquè les seves vistes la defineixin sense dubtes.',
+    isoAmbiguousOther: 'Amb l’altre punt de vista no passa.',
+    isoAmbiguousAlt: 'Una altra peça amb les mateixes vistes',
   },
   open: {
     title: 'Obrir exercici',

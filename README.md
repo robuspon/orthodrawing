@@ -33,6 +33,8 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
    - **Construyendo la pieza** (opción por defecto) con cubos y cuñas en el editor 3D.
    - **Dibujando la perspectiva isométrica** en una hoja de puntos isométrica. En este caso puedes marcar también «Corregir también las aristas ocultas» y eliges el **punto de vista de la perspectiva**: **desde delante y la izquierda** o **desde delante y la derecha**, con independencia del perfil que se pide. Si desde ese punto de vista alguna rampa se ve **de canto** (como una línea), aparece un aviso que recomienda el otro lado. La vista previa muestra la perspectiva que se espera.
 
+   Como la perspectiva se corrige con **tu** pieza, la herramienta avisa si las vistas también corresponden a **otra pieza con una perspectiva distinta**, y la dibuja debajo: quien dibuje esa otra pieza tendría la respuesta por errónea sin haberse equivocado. Pasa sobre todo cuando la perspectiva muestra una cara que ninguna vista enseña (por ejemplo, perspectiva desde la derecha con el perfil izquierdo); si desde el otro punto de vista no ocurre, el aviso lo dice. La comprobación busca piezas que se diferencian de la tuya en un solo bloque, así que la ausencia de aviso no garantiza que no haya otras.
+
    Los enlaces creados antes de existir esta opción se abren como «Construyendo la pieza».
    Elige también el **perfil que se pide**: el **izquierdo** (opción por defecto, se coloca a la derecha del alzado) o el **derecho** (se coloca a la izquierda del alzado). Vale para los dos tipos de ejercicio. La vista 3D inicial mira la pieza desde delante y desde el lado del perfil elegido, y en «De 3D a vistas» el alumnado ve una etiqueta con el perfil que tiene que dibujar. Los enlaces y archivos creados antes de existir esta opción se abren con el perfil izquierdo.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
@@ -172,7 +174,7 @@ Arriba a la derecha (en la portada) o al final de la barra superior (en las dem�
 
 - La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
 - En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles.
-- En la perspectiva isométrica, unas mismas vistas pueden corresponder a varias piezas, pero se corrige con la pieza del profesor. Conviene elegir piezas que sus vistas definan sin ambigüedad.
+- En la perspectiva isométrica, unas mismas vistas pueden corresponder a varias piezas, pero se corrige con la pieza del profesor. El aviso de «Crear ejercicio» solo detecta las piezas que se diferencian en un bloque.
 - Solo hay **cubos y cuñas a 45°** (cuatro orientaciones). La rejilla es como máximo de 6 × 6 × 6.
 - La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
 - Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
@@ -201,7 +203,7 @@ Estructura:
   - `segments.ts`: segmentos unitarios en la rejilla 2D.
   - `drawing.ts`: modelo de la hoja de dibujo (cuadrada o isométrica).
   - `lattice.ts`: las dos rejillas de la hoja (cuadrada e isométrica): puntos, direcciones válidas y cruces.
-  - `iso/`: rejilla isométrica (`isoLattice.ts`) y cálculo de la perspectiva con aristas visibles y ocultas (`isoView.ts`).
+  - `iso/`: rejilla isométrica (`isoLattice.ts`) cálculo de la perspectiva con aristas visibles y ocultas (`isoView.ts`) y búsqueda de piezas con las mismas vistas y otra perspectiva (`ambiguity.ts`).
   - `editRules.ts`: reglas de colocación del editor.
   - `grading/`: corrección de los dos tipos de ejercicio y de la colocación.
   - `share/`: codificación de ejercicios para el enlace y el archivo.

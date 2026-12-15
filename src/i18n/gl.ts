@@ -146,6 +146,9 @@ export const gl: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Desde este punto de vista, 1 rampla vese de canto: aparece como unha liña e a súa aresta inclinada segue a dirección da anchura ou da profundidade.' : `Desde este punto de vista, ${n} ramplas vense de canto: aparecen como liñas e as súas arestas inclinadas seguen a dirección da anchura ou da profundidade.`),
     isoEdgeOnOther: 'Desde o outro lado vense mellor.',
     isoPreview: 'Vista previa da perspectiva',
+    isoAmbiguous: 'Estas vistas tamén corresponden a outra peza cunha perspectiva distinta, como a de abaixo. Se alguén debuxa esa outra peza, corrixiráselle como errónea. Cambia a peza para que as súas vistas a definan sen dúbidas.',
+    isoAmbiguousOther: 'Co outro punto de vista non pasa.',
+    isoAmbiguousAlt: 'Outra peza coas mesmas vistas',
   },
   open: {
     title: 'Abrir exercicio',

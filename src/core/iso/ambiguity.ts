@@ -1,0 +1,77 @@
+/**
+ * Ambiguity check for isometric-answer exercises. The student only sees the
+ * three views, but the drawing is graded against the teacher's piece. If
+ * another piece has the same views and a different perspective, a student
+ * who draws that piece is marked wrong. A full search is out of reach, so
+ * this looks for the common case: a piece that differs from the teacher's
+ * in a single cell (a block added, removed or changed) inside its bounding
+ * box (cells outside it would change the views).
+ */
+import { type Piece, clonePiece, cropToContent, getCell, isConnected, setCell, validatePiece } from '../piece';
+import { type SegSet, bbox, setsEqual, translate } from '../segments';
+import { Shape, type ShapeId } from '../shapes';
+import { type ProfileSide, type Projection, candidateSegments, featureEdges, isVisibleEdge, viewFrame } from '../views';
+import { type IsoSet, isoBBox, translateIso } from './isoLattice';
+import { computeIsoView } from './isoView';
+
+/**
+ * A cell with cubes on all six sides: changing it only makes a hollow inside
+ * the piece, which no student would draw, so it is not tried.
+ */
+function enclosed(p: Piece, x: number, y: number, z: number): boolean {
+  const n: [number, number, number][] = [[x + 1, y, z], [x - 1, y, z], [x, y + 1, z], [x, y - 1, z], [x, y, z + 1], [x, y, z - 1]];
+  return n.every(([a, b, c]) => getCell(p, a, b, c) === Shape.Cube);
+}
+
+const ALL_SHAPES: readonly ShapeId[] = [Shape.Empty, Shape.Cube, Shape.WedgeXPos, Shape.WedgeXNeg, Shape.WedgeYPos, Shape.WedgeYNeg];
+
+/** Visible edges of one view, moved to start at the origin (the target views show only these). */
+function visibleView(p: Piece, kind: Projection): SegSet {
+  const { width, height } = viewFrame(p, kind);
+  const visible: SegSet = new Set();
+  for (const k of candidateSegments(width, height)) if (isVisibleEdge(p, kind, k)) visible.add(k);
+  const b = bbox(visible);
+  return b ? translate(visible, -b.minX, -b.minY) : visible;
+}
+
+/** The perspective's lines, moved so that the visible ones start at the origin. */
+function isoShape(p: Piece, isoSide: ProfileSide, withHidden: boolean): { visible: IsoSet; hidden: IsoSet } {
+  const view = computeIsoView(p, isoSide, featureEdges(p));
+  const b = isoBBox(view.visible);
+  if (!b) return { visible: new Set(), hidden: new Set() };
+  return {
+    visible: translateIso(view.visible, -b.minP, -b.minQ),
+    hidden: withHidden ? translateIso(view.hidden, -b.minP, -b.minQ) : new Set(),
+  };
+}
+
+/**
+ * Another piece with the same visible front, top and profile views (profile
+ * on `side`) whose perspective from `isoSide` differs in what is graded
+ * (visible lines, and hidden ones when `gradeHidden`); or null if none of
+ * the single-cell changes gives one.
+ */
+export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: ProfileSide, gradeHidden: boolean): Piece | null {
+  const base = cropToContent(p);
+  if (base.cells.every((c) => c === Shape.Empty)) return null;
+  const projections: Projection[] = ['front', 'top', side];
+  const views = projections.map((k) => visibleView(base, k));
+  const iso = isoShape(base, isoSide, gradeHidden);
+  for (let z = 0; z < base.nz; z++)
+    for (let y = 0; y < base.ny; y++)
+      for (let x = 0; x < base.nx; x++) {
+        const current = getCell(base, x, y, z);
+        if (enclosed(base, x, y, z)) continue;
+        for (const s of ALL_SHAPES) {
+          if (s === current) continue;
+          const q = clonePiece(base);
+          setCell(q, x, y, z, s);
+          if (q.cells.every((c) => c === Shape.Empty) || validatePiece(q).length > 0 || !isConnected(q)) continue;
+          // Stops at the first view that differs, which is usually the first one.
+          if (!projections.every((k, i) => setsEqual(visibleView(q, k), views[i]))) continue;
+          const qIso = isoShape(q, isoSide, gradeHidden);
+          if (!setsEqual(qIso.visible, iso.visible) || !setsEqual(qIso.hidden, iso.hidden)) return q;
+        }
+      }
+  return null;
+}

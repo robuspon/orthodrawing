@@ -146,6 +146,9 @@ export const eu: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Ikuspuntu honetatik, arrapala 1 ertzetik ikusten da: lerro bat bezala agertzen da, eta haren ertz inklinatuak zabaleraren edo sakoneraren norabidea du.' : `Ikuspuntu honetatik, ${n} arrapala ertzetik ikusten dira: lerro gisa agertzen dira, eta haien ertz inklinatuek zabaleraren edo sakoneraren norabidea dute.`),
     isoEdgeOnOther: 'Beste aldetik hobeto ikusten dira.',
     isoPreview: 'Perspektibaren aurrebista',
+    isoAmbiguous: 'Bista hauek perspektiba desberdina duen beste pieza bati ere badagozkio, behekoari bezala. Norbaitek beste pieza hori marrazten badu, okertzat zuzenduko zaio. Aldatu pieza, bere bistek zalantzarik gabe defini dezaten.',
+    isoAmbiguousOther: 'Beste ikuspuntutik ez da gertatzen.',
+    isoAmbiguousAlt: 'Bista berdinak dituen beste pieza bat',
   },
   open: {
     title: 'Ariketa ireki',

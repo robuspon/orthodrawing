@@ -146,6 +146,9 @@ export const de: Messages = {
     isoEdgeOn: (n: number) => (n === 1 ? 'Aus dieser Blickrichtung wird 1 Schräge von der Kante gesehen: Sie erscheint als Linie, und ihre schräge Kante verläuft in Breiten- oder Tiefenrichtung.' : `Aus dieser Blickrichtung werden ${n} Schrägen von der Kante gesehen: Sie erscheinen als Linien, und ihre schrägen Kanten verlaufen in Breiten- oder Tiefenrichtung.`),
     isoEdgeOnOther: 'Von der anderen Seite sind sie besser zu sehen.',
     isoPreview: 'Vorschau der Isometrie',
+    isoAmbiguous: 'Diese Ansichten passen auch zu einem anderen Werkstück mit anderer Isometrie, wie dem unten. Wer dieses andere Werkstück zeichnet, bekommt es als falsch angezeigt. Ändere das Werkstück, damit seine Ansichten es eindeutig festlegen.',
+    isoAmbiguousOther: 'Mit dem anderen Blickpunkt passiert das nicht.',
+    isoAmbiguousAlt: 'Ein anderes Werkstück mit denselben Ansichten',
   },
   open: {
     title: 'Aufgabe öffnen',

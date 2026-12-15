@@ -298,3 +298,8 @@ h1, h2 { margin: 0; }
 .warning-note { color: #b45309; padding: 6px 0 0; }
 .pane-views .iso-host { flex: none; height: 300px; min-height: 200px; }
 .to-iso .target-sheet { height: auto; flex: 1; }
+.ambiguity-note { padding: 4px 14px; }
+.ambiguity-note .warning-note { margin: 0; }
+.ambiguity-note figure { margin: 4px 0 8px; text-align: center; }
+.ambiguity-note figure .iso-preview { display: block; margin: 0 auto; width: 100%; max-width: 180px; max-height: 180px; height: auto; }
+.ambiguity-note figcaption { font-size: .8rem; color: var(--muted); }
