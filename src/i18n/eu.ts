@@ -116,6 +116,8 @@ export const eu: Messages = {
     preview: 'Bisten aurrebista',
     gradeHidden: 'Zuzendu ertz ezkutuak ere',
     gradeHiddenDesc: 'Ikasleek lerro etenarekin marraztu beharko dituzte. Markatzen ez bada, aukerakoak dira eta ez dute zenbatzen.',
+    viewsHidden: 'Erakutsi ertz ezkutuak bistetan',
+    viewsHiddenDesc: 'Ikasleek ikusten dituzten bistek ertz ezkutuak dituzte marra etenez: informazio gehiago ematen dute piezari buruz. Pieza eraikitzen badute, haiekin ere bat etorri behar du.',
     rotation: 'Piezaren biraketa',
     rotationLimited: 'Mugatua (gomendatua)',
     rotationLimitedDesc: 'Biratu daiteke, baina ezin da pieza zuzen-zuzen aurretik, alboetatik edo goitik ikusi.',

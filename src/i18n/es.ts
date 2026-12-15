@@ -114,6 +114,8 @@ export const es = {
     preview: 'Vista previa de las vistas',
     gradeHidden: 'Corregir también las aristas ocultas',
     gradeHiddenDesc: 'El alumnado tendrá que dibujarlas con línea discontinua. Si no se marca, son opcionales y no cuentan.',
+    viewsHidden: 'Mostrar las aristas ocultas en las vistas',
+    viewsHiddenDesc: 'Las vistas que ve el alumnado incluyen las aristas ocultas en discontinua: dan más información sobre la pieza. Si construye la pieza, también tiene que coincidir con ellas.',
     rotation: 'Giro de la pieza',
     rotationLimited: 'Limitado (recomendado)',
     rotationLimitedDesc: 'Se puede girar, pero no ver la pieza justo de frente, de lado ni desde arriba.',

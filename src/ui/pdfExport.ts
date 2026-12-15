@@ -15,7 +15,7 @@ export interface PdfRequest {
   /** Image of the piece (exercises with a 3D piece on screen). */
   capture?: () => string;
   /** Views of the exercise, drawn when there is no piece to capture. */
-  views?: { piece: Pick<Piece, 'nx' | 'ny' | 'nz'>; views: Views };
+  views?: { piece: Pick<Piece, 'nx' | 'ny' | 'nz'>; views: Views; showHidden?: boolean };
   content: { kind: 'sheet'; sheet: PdfSheet } | { kind: 'compare'; rows: PdfCompareRow[] } | { kind: 'iso'; sheet: PdfIsoSheet };
 }
 

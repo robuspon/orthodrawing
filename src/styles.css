@@ -208,6 +208,8 @@ h1, h2 { margin: 0; }
 .compare-view .seg { stroke-linecap: round; fill: none; }
 .compare-view .target-seg { stroke: #cbd5e1; stroke-width: 8; }
 .compare-view .student-seg { stroke: #0f172a; stroke-width: 3; }
+.compare-view .student-seg.dashed { stroke: #475569; stroke-width: 2.5; stroke-dasharray: 7 6; }
+.compare-view .target-seg.dashed { stroke-dasharray: 10 6; }
 
 .pane-header .tool-group { flex-wrap: wrap; }
 

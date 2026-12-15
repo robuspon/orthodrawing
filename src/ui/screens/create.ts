@@ -28,6 +28,8 @@ interface Draft {
   answer: AnswerMode;
   /** Isometric answers only. */
   isoSide: ProfileSide;
+  /** "Views to 3D" only: hidden edges shown in the views. */
+  viewsHidden: boolean;
 }
 
 /** Draft kept in memory while the app is open (e.g. while trying the exercise). */
@@ -40,6 +42,7 @@ let draft: Draft = {
   profileSide: DEFAULT_PROFILE,
   answer: 'blocks',
   isoSide: DEFAULT_PROFILE,
+  viewsHidden: false,
 };
 
 const isIso = (d: Draft) => d.mode === 'toPiece' && d.answer === 'iso';
@@ -134,6 +137,18 @@ export function createScreen(nav: Navigator): Screen {
   };
   const hiddenOption = hiddenOptionFor('grade-hidden');
 
+  const viewsHiddenCheck = h('input', { type: 'checkbox', checked: draft.viewsHidden, id: 'views-hidden' });
+  viewsHiddenCheck.addEventListener('change', () => {
+    draft = { ...draft, viewsHidden: viewsHiddenCheck.checked };
+    update();
+  });
+  const viewsHiddenOption = h(
+    'label',
+    { class: 'mode-option sub-option', for: 'views-hidden' },
+    viewsHiddenCheck,
+    h('span', {}, h('strong', {}, t.create.viewsHidden), h('span', { class: 'mode-desc' }, t.create.viewsHiddenDesc)),
+  );
+
   const answerChoice = (answer: AnswerMode, label: string, desc: string) => {
     const radio = h('input', { type: 'radio', name: 'answer', value: answer, checked: draft.answer === answer });
     radio.addEventListener('change', () => {
@@ -207,15 +222,17 @@ export function createScreen(nav: Navigator): Screen {
       ex.answer = 'iso';
       if (draft.isoSide !== DEFAULT_PROFILE) ex.isoSide = draft.isoSide;
     }
+    if (draft.mode === 'toPiece' && draft.viewsHidden) ex.viewsHidden = true;
     return ex;
   }
 
   function update(): void {
-    const showHidden = draft.mode === 'toViews' && draft.gradeHidden;
+    const showHidden = draft.mode === 'toViews' ? draft.gradeHidden : draft.viewsHidden;
     sheetHost.replaceChildren(renderViewsSheet(draft.piece, computeViews(draft.piece, draft.profileSide), { showHidden }));
     hiddenOption.hidden = draft.mode !== 'toViews';
     rotationOption.hidden = draft.mode !== 'toViews';
     answerOption.hidden = draft.mode !== 'toPiece';
+    viewsHiddenOption.hidden = draft.mode !== 'toPiece';
     const iso = isIso(draft);
     isoHiddenOption.hidden = !iso;
     isoSideOption.hidden = !iso;
@@ -262,10 +279,10 @@ export function createScreen(nav: Navigator): Screen {
   }
 
   function checkAmbiguity(): void {
-    const { piece, profileSide, isoSide, gradeHidden } = draft;
-    const amb = findAmbiguousPiece(piece, profileSide, isoSide, gradeHidden);
+    const { piece, profileSide, isoSide, gradeHidden, viewsHidden } = draft;
+    const amb = findAmbiguousPiece(piece, profileSide, isoSide, gradeHidden, viewsHidden);
     if (!amb) return;
-    const otherFine = !findAmbiguousPiece(piece, profileSide, otherSide(isoSide), gradeHidden);
+    const otherFine = !findAmbiguousPiece(piece, profileSide, otherSide(isoSide), gradeHidden, viewsHidden);
     // Both pieces share the cropped grid, so their perspectives use the same coordinates.
     const mine = computeIsoView(amb.base, isoSide);
     const alt = computeIsoView(amb.alternative, isoSide);
@@ -346,6 +363,7 @@ export function createScreen(nav: Navigator): Screen {
               hiddenOption,
               rotationOption,
               modeOption('toPiece', t.create.modeToPiece, t.create.modeToPieceDesc),
+              viewsHiddenOption,
               answerOption,
               isoHiddenOption,
               isoSideOption,

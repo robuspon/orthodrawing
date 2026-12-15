@@ -116,6 +116,8 @@ export const de: Messages = {
     preview: 'Vorschau der Ansichten',
     gradeHidden: 'Auch verdeckte Kanten bewerten',
     gradeHiddenDesc: 'Die Schüler müssen sie als Strichlinie zeichnen. Ohne Haken sind sie freiwillig und zählen nicht.',
+    viewsHidden: 'Verdeckte Kanten in den Ansichten zeigen',
+    viewsHiddenDesc: 'Die Ansichten, die die Schüler sehen, enthalten die verdeckten Kanten gestrichelt: Sie geben mehr Auskunft über das Werkstück. Wer das Werkstück baut, muss auch sie treffen.',
     rotation: 'Drehen des Werkstücks',
     rotationLimited: 'Begrenzt (empfohlen)',
     rotationLimitedDesc: 'Es lässt sich drehen, aber nie genau von vorn, von der Seite oder von oben sehen.',

@@ -160,9 +160,18 @@ export function drawMarks(
   }
 }
 
+/** Hidden edges of a compared view, when the exercise shows them. */
+export interface HiddenCompare {
+  target: Iterable<SegKey>;
+  student: Iterable<SegKey>;
+  extra: Iterable<SegKey>;
+  missing: Iterable<SegKey>;
+}
+
 /**
  * Small SVG with a target view (faint, wide) and the student's view on top,
  * with correction marks. Coordinates are those of the normalized target view.
+ * Hidden edges, if given, are dashed.
  */
 export function compareViewSvg(
   target: Iterable<SegKey>,
@@ -171,8 +180,10 @@ export function compareViewSvg(
   missing: Iterable<SegKey>,
   showMissing: boolean,
   label: string,
+  hidden?: HiddenCompare,
 ): SVGSVGElement {
-  const all = [...target, ...student];
+  const hid = { target: [...(hidden?.target ?? [])], student: [...(hidden?.student ?? [])] };
+  const all = [...target, ...student, ...hid.target, ...hid.student];
   let minX = 0, minY = 0, maxX = 1, maxY = 1;
   for (const k of all) for (const [x, y] of segEndpoints(k)) {
     minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
@@ -201,15 +212,25 @@ export function compareViewSvg(
     g.append(svg('line', { class: cls, x1: tx(a[0]), y1: ty(a[1]), x2: tx(b[0]), y2: ty(b[1]) }));
   };
   for (const k of target) line(tgt, k, 'seg target-seg');
+  for (const k of hid.target) line(tgt, k, 'seg target-seg dashed');
   for (const k of student) line(stu, k, 'seg student-seg');
-  drawMarks(marks, { extra: [...extra], missing: [...missing], missingHidden: [], wrongStyle: [] }, showMissing, tx, ty, U);
+  for (const k of hid.student) line(stu, k, 'seg student-seg dashed');
+  drawMarks(
+    marks,
+    { extra: [...extra, ...(hidden?.extra ?? [])], missing: [...missing], missingHidden: [...(hidden?.missing ?? [])], wrongStyle: [] },
+    showMissing,
+    tx,
+    ty,
+    U,
+  );
   root.append(dots, tgt, stu, marks);
   return root;
 }
 
 /** Plain SVG of a single normalized view (no marks). */
-export function plainViewSvg(segs: Iterable<SegKey>, label: string): SVGSVGElement {
-  return compareViewSvg(segs, segs, [], [], false, label);
+export function plainViewSvg(segs: Iterable<SegKey>, label: string, hidden: Iterable<SegKey> = []): SVGSVGElement {
+  const h = [...hidden];
+  return compareViewSvg(segs, segs, [], [], false, label, { target: h, student: h, extra: [], missing: [] });
 }
 
 export interface IsoMarks {

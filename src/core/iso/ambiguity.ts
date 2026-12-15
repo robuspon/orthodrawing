@@ -14,7 +14,7 @@
 import { type Cell, type Piece, clonePiece, cropToContent, getCell, isConnected, setCell, validatePiece } from '../piece';
 import { type SegSet, bbox, setsEqual, translate } from '../segments';
 import { Shape, type ShapeId } from '../shapes';
-import { type ProfileSide, type Projection, candidateSegments, featureEdges, isVisibleEdge, viewFrame } from '../views';
+import { type Edge3, type ProfileSide, type Projection, candidateSegments, computeView, featureEdges, isVisibleEdge, viewFrame } from '../views';
 import { type IsoSet, isoBBox, translateIso } from './isoLattice';
 import { computeIsoView, isEdgeOnRamp } from './isoView';
 
@@ -29,13 +29,28 @@ function enclosed(p: Piece, x: number, y: number, z: number): boolean {
 
 const ALL_SHAPES: readonly ShapeId[] = [Shape.Empty, Shape.Cube, Shape.WedgeXPos, Shape.WedgeXNeg, Shape.WedgeYPos, Shape.WedgeYNeg];
 
-/** Visible edges of one view, moved to start at the origin (the target views show only these). */
-function visibleView(p: Piece, kind: Projection): SegSet {
-  const { width, height } = viewFrame(p, kind);
-  const visible: SegSet = new Set();
-  for (const k of candidateSegments(width, height)) if (isVisibleEdge(p, kind, k)) visible.add(k);
+/**
+ * What the student sees of one view, moved so the visible edges start at the
+ * origin: the visible edges, plus the hidden ones (marked "h:") when the
+ * exercise shows them. `edges` is computed lazily: only hidden edges need it.
+ */
+function shownView(p: Piece, kind: Projection, edges: (() => Edge3[]) | null): Set<string> {
+  let visible: SegSet;
+  let hidden: SegSet = new Set();
+  if (edges) {
+    const v = computeView(p, kind, edges());
+    visible = v.visible;
+    hidden = v.hidden;
+  } else {
+    const { width, height } = viewFrame(p, kind);
+    visible = new Set();
+    for (const k of candidateSegments(width, height)) if (isVisibleEdge(p, kind, k)) visible.add(k);
+  }
   const b = bbox(visible);
-  return b ? translate(visible, -b.minX, -b.minY) : visible;
+  if (!b) return new Set(visible);
+  const out = new Set<string>(translate(visible, -b.minX, -b.minY));
+  for (const k of translate(hidden, -b.minX, -b.minY)) out.add(`h:${k}`);
+  return out;
 }
 
 /** The perspective's lines, moved so that the visible ones start at the origin. */
@@ -63,13 +78,19 @@ export interface Ambiguity {
  * Another piece with the same visible front, top and profile views (profile
  * on `side`) whose perspective from `isoSide` differs in what is graded
  * (visible lines, and hidden ones when `gradeHidden`); or null if none of
- * the single-cell changes gives one.
+ * the single-cell changes gives one. With `viewsHidden` the views shown
+ * include hidden edges, so those must match too.
  */
-export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: ProfileSide, gradeHidden: boolean): Ambiguity | null {
+export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: ProfileSide, gradeHidden: boolean, viewsHidden = false): Ambiguity | null {
   const base = cropToContent(p);
   if (base.cells.every((c) => c === Shape.Empty)) return null;
   const projections: Projection[] = ['front', 'top', side];
-  const views = projections.map((k) => visibleView(base, k));
+  const lazyEdges = (q: Piece) => {
+    let e: Edge3[] | undefined;
+    return viewsHidden ? () => (e ??= featureEdges(q)) : null;
+  };
+  const baseEdges = lazyEdges(base);
+  const views = projections.map((k) => shownView(base, k, baseEdges));
   const iso = isoShape(base, isoSide, gradeHidden);
   for (let z = 0; z < base.nz; z++)
     for (let y = 0; y < base.ny; y++)
@@ -82,7 +103,8 @@ export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: Profile
           setCell(q, x, y, z, s);
           if (q.cells.every((c) => c === Shape.Empty) || validatePiece(q).length > 0 || !isConnected(q)) continue;
           // Stops at the first view that differs, which is usually the first one.
-          if (!projections.every((k, i) => setsEqual(visibleView(q, k), views[i]))) continue;
+          const qEdges = lazyEdges(q);
+          if (!projections.every((k, i) => setsEqual(shownView(q, k, qEdges), views[i]))) continue;
           const qIso = isoShape(q, isoSide, gradeHidden);
           if (!setsEqual(qIso.visible, iso.visible) || !setsEqual(qIso.hidden, iso.hidden)) return { base, alternative: q, cell: [x, y, z], from: current, to: s };
         }

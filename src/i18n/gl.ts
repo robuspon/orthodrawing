@@ -116,6 +116,8 @@ export const gl: Messages = {
     preview: 'Vista previa das vistas',
     gradeHidden: 'Corrixir tamén as arestas ocultas',
     gradeHiddenDesc: 'O alumnado terá que debuxalas con liña descontinua. Se non se marca, son opcionais e non contan.',
+    viewsHidden: 'Amosar as arestas ocultas nas vistas',
+    viewsHiddenDesc: 'As vistas que ve o alumnado inclúen as arestas ocultas en descontinua: dan máis información sobre a peza. Se constrúe a peza, tamén ten que coincidir con elas.',
     rotation: 'Xiro da peza',
     rotationLimited: 'Limitado (recomendado)',
     rotationLimitedDesc: 'Pódese xirar, pero non ver a peza xusto de fronte, de lado nin desde arriba.',

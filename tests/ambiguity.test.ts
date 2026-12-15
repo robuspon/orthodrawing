@@ -35,6 +35,11 @@ describe('findAmbiguousPiece', () => {
     expectRealAlternative(block, alt!.alternative, 'left', 'right');
   });
 
+  it('finds nothing when the views show the hidden edges that tell the pieces apart', () => {
+    expect(findAmbiguousPiece(block, 'left', 'right', false, true)).toBeNull();
+    expect(findAmbiguousPiece(block, 'left', 'left', true, true)).toBeNull();
+  });
+
   it('counts hidden edges when they are graded', () => {
     // The missing back corner shows only as hidden lines from the front-left.
     const alt = findAmbiguousPiece(block, 'left', 'left', true);

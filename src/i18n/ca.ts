@@ -116,6 +116,8 @@ export const ca: Messages = {
     preview: 'Previsualització de les vistes',
     gradeHidden: 'Corregir també les arestes ocultes',
     gradeHiddenDesc: 'L’alumnat les haurà de dibuixar amb línia discontínua. Si no es marca, són opcionals i no compten.',
+    viewsHidden: 'Mostrar les arestes ocultes a les vistes',
+    viewsHiddenDesc: 'Les vistes que veu l’alumnat inclouen les arestes ocultes en discontínua: donen més informació sobre la peça. Si construeix la peça, també hi ha de coincidir.',
     rotation: 'Gir de la peça',
     rotationLimited: 'Limitat (recomanat)',
     rotationLimitedDesc: 'Es pot girar, però no veure la peça just de cara, de costat ni des de dalt.',

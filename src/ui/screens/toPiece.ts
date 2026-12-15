@@ -1,7 +1,7 @@
 /** Exercise "from views to 3D": the student builds a piece that has the given views. */
 import { type ToPieceGrade, gradeToPiece, targetViews } from '../../core/grading/gradeToPiece';
 import { countFilled, createPiece, isConnected } from '../../core/piece';
-import type { Exercise } from '../../core/share/exercise';
+import { type Exercise, viewsShowHidden } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, VIEW_KINDS, type ViewKind, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -24,6 +24,8 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
   const side = ex.profileSide ?? DEFAULT_PROFILE;
   const name = (k: ViewKind) => viewName(k, side);
   const targets = targetViews(target, side);
+  // Hidden edges in the views: shown dashed, and the student's piece must have them too.
+  const withHidden = viewsShowHidden(ex);
   let grade: ToPieceGrade | null = null;
   let corrections = 0;
   let stale = false;
@@ -68,13 +70,16 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
           student: g.views[k].student,
           extra: g.views[k].extra,
           missing: g.views[k].missing,
+          ...(withHidden
+            ? { targetHidden: targets[k].hidden, studentHidden: g.views[k].studentHidden, extraHidden: g.views[k].extraHidden, missingHidden: g.views[k].missingHidden }
+            : {}),
         })),
       },
     });
   }
 
   function check(): void {
-    grade = gradeToPiece(targets, editor.getPiece(), side);
+    grade = gradeToPiece(targets, editor.getPiece(), side, withHidden);
     corrections++;
     stale = false;
     missingToggle.disabled = false;
@@ -98,9 +103,10 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
     else {
       for (const k of VIEW_KINDS) {
         const v = g.views[k];
-        if (!v.correct) msgs.push(t.grade.viewErrors(name(k), { extra: v.extra.length, missing: v.missing.length, missingHidden: 0, wrongStyle: 0 }));
+        const counts = { extra: v.extra.length + v.extraHidden.length, missing: v.missing.length, missingHidden: v.missingHidden.length, wrongStyle: 0 };
+        if (!v.correct) msgs.push(t.grade.viewErrors(name(k), counts));
       }
-      if (VIEW_KINDS.some((k) => g.views[k].missing.length)) msgs.push(t.grade.missingHint);
+      if (VIEW_KINDS.some((k) => g.views[k].missing.length || g.views[k].missingHidden.length)) msgs.push(t.grade.missingHint);
     }
     const piece = editor.getPiece();
     if (!g.empty && !isConnected(piece)) msgs.push(t.practice.disconnected);
@@ -114,11 +120,19 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
             'div',
             { class: 'compare-row' },
             h('div', { class: 'compare-title' }, summaryChips([{ label: name(k), ok: v.correct }])),
-            h('figure', {}, plainViewSvg(targets[k].visible, `${name(k)}: ${t.toPiece.target}`), h('figcaption', {}, t.toPiece.target)),
+            h('figure', {}, plainViewSvg(targets[k].visible, `${name(k)}: ${t.toPiece.target}`, withHidden ? targets[k].hidden : []), h('figcaption', {}, t.toPiece.target)),
             h(
               'figure',
               {},
-              compareViewSvg(targets[k].visible, v.student, v.extra, v.missing, missingToggle.checked, `${name(k)}: ${t.toPiece.yours}`),
+              compareViewSvg(
+                targets[k].visible,
+                v.student,
+                v.extra,
+                v.missing,
+                missingToggle.checked,
+                `${name(k)}: ${t.toPiece.yours}`,
+                withHidden ? { target: targets[k].hidden, student: v.studentHidden, extra: v.extraHidden, missing: v.missingHidden } : undefined,
+              ),
               h('figcaption', {}, t.toPiece.yours),
             ),
           );
@@ -127,7 +141,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
       h(
         'div',
         { class: `results ${g.allCorrect ? 'results-ok' : ''}`, role: 'status' },
-        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend()),
+        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend({ missingHidden: withHidden })),
         h('ul', { class: 'messages' }, ...msgs.map((m) => h('li', {}, m))),
       ),
       ...rows,
@@ -154,7 +168,7 @@ export function toPieceScreen(ex: Exercise, back: BackTarget, onState?: (s: ToPi
         h(
           'div',
           { class: 'pane-scroll' },
-          h('div', { class: 'sheet-host target-sheet' }, renderViewsSheet(target, computeViews(target, side), { showHidden: false })),
+          h('div', { class: 'sheet-host target-sheet' }, renderViewsSheet(target, computeViews(target, side), { showHidden: withHidden })),
           results,
         ),
       ),

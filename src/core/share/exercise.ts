@@ -32,12 +32,17 @@ export interface Exercise {
   answer?: AnswerMode;
   /** Isometric answers: side the perspective is seen from (front-left or front-right). Absent means left. */
   isoSide?: ProfileSide;
+  /** "Views to 3D" only: the views shown include hidden edges (dashed), and a built piece must match them too. */
+  viewsHidden?: boolean;
 }
 
 export const MAX_TITLE_LENGTH = 80;
 
 /** True for a "views to 3D" exercise answered by drawing the isometric perspective. */
 export const isIsoAnswer = (e: Pick<Exercise, 'mode' | 'answer'>): boolean => e.mode === 'toPiece' && e.answer === 'iso';
+
+/** "Views to 3D" with hidden edges in the views shown to the student. */
+export const viewsShowHidden = (e: Pick<Exercise, 'mode' | 'viewsHidden'>): boolean => e.mode === 'toPiece' && !!e.viewsHidden;
 
 /** Hidden edges graded: in "3D to views" or in an isometric answer. */
 export const gradesHidden = (e: Pick<Exercise, 'mode' | 'answer' | 'gradeHidden'>): boolean =>

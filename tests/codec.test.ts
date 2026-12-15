@@ -55,6 +55,17 @@ describe('exercise codec', () => {
     expect(() => exerciseFromJson({ ...exerciseToJson(ex('toPiece')), a: 'i', w: 2 })).toThrow(ExerciseError);
   });
 
+  it('keeps the hidden edges in the views of views-to-3D exercises; older links show none', async () => {
+    for (const answer of [undefined, 'iso'] as const) {
+      const back = await decodeExercise(await encodeExercise({ ...ex('toPiece'), answer, viewsHidden: true }));
+      expect(back.viewsHidden).toBe(true);
+    }
+    expect((await decodeExercise(await encodeExercise(ex('toPiece')))).viewsHidden).toBeUndefined();
+    expect(exerciseToJson({ ...ex('toViews'), viewsHidden: true })).not.toHaveProperty('o');
+    expect(exerciseFromJson({ ...exerciseToJson(ex('toViews')), o: 1 }).viewsHidden).toBeUndefined();
+    expect(() => exerciseFromJson({ ...exerciseToJson(ex('toPiece')), o: 3 })).toThrow(ExerciseError);
+  });
+
   it('keeps links short', async () => {
     const big = pieceFrom([6, 6, 6], Array.from({ length: 36 }, (_, i) => [i % 6, Math.floor(i / 6), 0] as [number, number, number]));
     const code = await encodeExercise({ title: 'Grande', mode: 'toPiece', piece: big });

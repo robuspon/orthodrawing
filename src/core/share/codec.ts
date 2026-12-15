@@ -16,7 +16,7 @@
  */
 import { MAX_SIZE, MIN_SIZE, type Piece, countFilled, validatePiece } from '../piece';
 import { isSolidShape } from '../shapes';
-import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, gradesHidden, isIsoAnswer } from './exercise';
+import { type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, gradesHidden, isIsoAnswer, viewsShowHidden } from './exercise';
 
 export const FORMAT_VERSION = 1;
 const FORMAT_PLAIN = 1;
@@ -46,6 +46,8 @@ interface Wire {
   g?: 'n' | 'f';
   a?: 'i';
   w?: 0 | 1;
+  /** "Views to 3D": hidden edges shown in the views. */
+  o?: 0 | 1;
 }
 
 // ---------- bytes helpers ----------
@@ -108,6 +110,7 @@ export function exerciseFromJson(data: unknown): Exercise {
   if (w.g !== undefined && w.g !== 'n' && w.g !== 'f') throw new ExerciseError('format', 'bad rotation flag');
   if (w.a !== undefined && w.a !== 'i') throw new ExerciseError('format', 'bad answer flag');
   if (w.w !== undefined && w.w !== 0 && w.w !== 1) throw new ExerciseError('format', 'bad perspective flag');
+  if (w.o !== undefined && w.o !== 0 && w.o !== 1) throw new ExerciseError('format', 'bad views hidden flag');
   const mode: ExerciseMode = w.m === 'v' ? 'toViews' : 'toPiece';
   const ex: Exercise = { title: w.t.trim(), mode, piece };
   const iso = mode === 'toPiece' && w.a === 'i';
@@ -116,6 +119,7 @@ export function exerciseFromJson(data: unknown): Exercise {
   if (w.r === 1) ex.profileSide = 'right';
   if (mode === 'toViews' && w.g) ex.rotation = w.g === 'n' ? 'none' : 'free';
   if (iso && w.w === 1) ex.isoSide = 'right';
+  if (mode === 'toPiece' && w.o === 1) ex.viewsHidden = true;
   return ex;
 }
 
@@ -135,6 +139,7 @@ export function exerciseToJson(e: Exercise): Wire {
     w.a = 'i';
     if (e.isoSide === 'right') w.w = 1;
   }
+  if (viewsShowHidden(e)) w.o = 1;
   return w;
 }
 

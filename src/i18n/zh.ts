@@ -114,6 +114,8 @@ export const zh: Messages = {
     preview: '视图预览',
     gradeHidden: '同时批改不可见轮廓线',
     gradeHiddenDesc: '学生须用虚线画出不可见轮廓线。不勾选时，它们可画可不画，不计分。',
+    viewsHidden: '在视图中显示不可见棱线',
+    viewsHiddenDesc: '学生看到的视图包含用虚线表示的不可见棱线，能提供更多零件信息。如果学生搭建零件，也必须与这些棱线一致。',
     rotation: '零件旋转',
     rotationLimited: '有限制（推荐）',
     rotationLimitedDesc: '可以旋转，但不能从正前方、正侧方或正上方观察零件。',

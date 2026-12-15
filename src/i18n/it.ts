@@ -116,6 +116,8 @@ export const it: Messages = {
     preview: 'Anteprima delle viste',
     gradeHidden: 'Correggi anche gli spigoli nascosti',
     gradeHiddenDesc: 'Gli studenti dovranno disegnarli con linea tratteggiata. Se non è selezionato, sono facoltativi e non contano.',
+    viewsHidden: 'Mostrare gli spigoli nascosti nelle viste',
+    viewsHiddenDesc: 'Le viste che vedono gli studenti includono gli spigoli nascosti tratteggiati: danno più informazioni sul pezzo. Se costruiscono il pezzo, deve corrispondere anche a quelli.',
     rotation: 'Rotazione del pezzo',
     rotationLimited: 'Limitata (consigliato)',
     rotationLimitedDesc: 'Si può ruotare, ma non vedere il pezzo esattamente di fronte, di lato o dall’alto.',

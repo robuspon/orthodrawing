@@ -6,7 +6,7 @@
 import { createDrawing, drawnLines, isoSheetSizeFor } from '../../core/drawing';
 import { type IsoGrade, expectedIso, gradeIso } from '../../core/grading/gradeIso';
 import { cropToContent } from '../../core/piece';
-import { type Exercise, gradesHidden } from '../../core/share/exercise';
+import { type Exercise, gradesHidden, viewsShowHidden } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, computeViews } from '../../core/views';
 import { t } from '../../i18n';
 import { h } from '../dom';
@@ -61,7 +61,7 @@ export function toIsoScreen(ex: Exercise, back: BackTarget): Screen {
       corrections,
       summary: summary(g),
       messages: isoMessages(g, isoSide),
-      views: { piece, views },
+      views: { piece, views, showHidden: viewsShowHidden(ex) },
       content: {
         kind: 'iso',
         sheet: { width, height, drawn: drawnLines(sheet.getDrawing()), marks: g, gradeHidden },
@@ -104,7 +104,7 @@ export function toIsoScreen(ex: Exercise, back: BackTarget): Screen {
   const instructions = `${isoSide === 'left' ? t.toIso.instructionsLeft : t.toIso.instructionsRight}${gradeHidden ? ` ${t.toIso.hiddenNote}` : ''}`;
 
   // Small pieces would be blown up to fill the pane: cap the scale at a comfortable size.
-  const targetViews = renderViewsSheet(piece, views, { showHidden: false });
+  const targetViews = renderViewsSheet(piece, views, { showHidden: viewsShowHidden(ex) });
   targetViews.style.maxWidth = `${(targetViews.viewBox.baseVal.width / 40) * MAX_VIEW_UNIT}px`;
 
   const element = h(

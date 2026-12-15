@@ -39,6 +39,8 @@ export function practiceScreen(nav: Navigator): Screen {
         mode,
         piece,
         ...((mode === 'toViews' || iso) && showHidden ? { gradeHidden: true } : {}),
+        // ... and the views shown in "views to 3D" include them.
+        ...(mode === 'toPiece' && showHidden ? { viewsHidden: true } : {}),
         ...(side !== DEFAULT_PROFILE ? { profileSide: side } : {}),
         // The perspective is seen from the side of the profile chosen here.
         ...(iso ? { answer: 'iso' as const, ...(side !== DEFAULT_PROFILE ? { isoSide: side } : {}) } : {}),

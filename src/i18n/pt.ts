@@ -116,6 +116,8 @@ export const pt: Messages = {
     preview: 'Pré-visualização das vistas',
     gradeHidden: 'Corrigir também as arestas invisíveis',
     gradeHiddenDesc: 'Os alunos terão de as desenhar com linha tracejada. Se não estiver marcado, são opcionais e não contam.',
+    viewsHidden: 'Mostrar as arestas ocultas nas vistas',
+    viewsHiddenDesc: 'As vistas que os alunos veem incluem as arestas ocultas a tracejado: dão mais informação sobre a peça. Se construírem a peça, também tem de coincidir com elas.',
     rotation: 'Rotação da peça',
     rotationLimited: 'Limitada (recomendado)',
     rotationLimitedDesc: 'Pode rodar-se, mas não ver a peça exatamente de frente, de lado nem de cima.',

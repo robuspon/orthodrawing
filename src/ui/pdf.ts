@@ -28,7 +28,8 @@ export interface PdfCommon {
   /** JPEG data URL of the isometric view, and its pixel size. */
   isoImage?: { url: string; width: number; height: number };
   /** Without a piece to capture (isometric answers): the views of the exercise, drawn instead. */
-  targetViews?: { piece: Pick<Piece, 'nx' | 'ny' | 'nz'>; views: Views };
+  /** `showHidden`: the exercise shows hidden edges in its views. */
+  targetViews?: { piece: Pick<Piece, 'nx' | 'ny' | 'nz'>; views: Views; showHidden?: boolean };
   summary: SummaryItem[];
   messages: string[];
 }
@@ -63,6 +64,11 @@ export interface PdfCompareRow {
   student: Iterable<SegKey>;
   extra: Iterable<SegKey>;
   missing: Iterable<SegKey>;
+  /** Hidden edges, when the exercise shows them in its views. */
+  targetHidden?: Iterable<SegKey>;
+  studentHidden?: Iterable<SegKey>;
+  extraHidden?: Iterable<SegKey>;
+  missingHidden?: Iterable<SegKey>;
 }
 
 const PAGE_W = 210;
@@ -387,6 +393,7 @@ function drawTargetViews(doc: jsPDF, tv: NonNullable<PdfCommon['targetViews']>, 
       const [a, b] = segEndpoints(k);
       doc.line(px(f, a[0] + ox), py(f, a[1] + oy), px(f, b[0] + ox), py(f, b[1] + oy));
     }
+    if (tv.showHidden) drawDashed(doc, { ...f, minX: -ox, minY: -oy }, tv.views[kind].hidden);
   }
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
@@ -441,7 +448,9 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
   for (const r of rows) {
     const target = [...r.target];
     const student = [...r.student];
-    const b = bounds([...target, ...student]);
+    const targetHidden = [...(r.targetHidden ?? [])];
+    const studentHidden = [...(r.studentHidden ?? [])];
+    const b = bounds([...target, ...student, ...targetHidden, ...studentHidden]);
     const w = b.maxX - b.minX;
     const h = b.maxY - b.minY;
     doc.setFontSize(10);
@@ -456,18 +465,20 @@ export function buildToPiecePdf(c: PdfCommon, rows: PdfCompareRow[]): jsPDF {
     write(doc, t.toPiece.yours, M + colW + 10 + colW / 2, y + 10, 'center');
     const boxY = y + 13;
     const boxH = rowH - 17;
-    for (const [col, segsBg, segsFg, extra, missing] of [
-      [0, undefined, target, [], []],
-      [1, target, student, [...r.extra], [...r.missing]],
-    ] as const) {
+    const studentMarks: Marks = { ...NO_MARKS, extra: [...r.extra, ...(r.extraHidden ?? [])], missing: [...r.missing], missingHidden: [...(r.missingHidden ?? [])] };
+    const cols: [number, SegKey[] | undefined, SegKey[], SegKey[], Marks][] = [
+      [0, undefined, target, targetHidden, NO_MARKS],
+      [1, target, student, studentHidden, studentMarks],
+    ];
+    for (const [col, segsBg, segsFg, dashed, marks] of cols) {
       const pos = fit(M + col * (colW + 10), boxY, colW, boxH, w, h, 10);
       const f: Frame = { x: pos.x, y: pos.y, unit: pos.unit, hUnits: h, minX: b.minX, minY: b.minY };
       drawDots(doc, f, w);
-      drawMarked(doc, f, { solid: segsFg, dashed: [] }, { ...NO_MARKS, extra: [...extra], missing: [...missing] }, segsBg);
+      drawMarked(doc, f, { solid: segsFg, dashed }, marks, segsBg);
     }
     y += rowH;
   }
-  legend(doc, M, PAGE_H - M);
+  legend(doc, M, PAGE_H - M, { missingHidden: rows.some((r) => r.targetHidden !== undefined) });
   return doc;
 }
 

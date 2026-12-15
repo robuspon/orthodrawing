@@ -116,6 +116,8 @@ export const en: Messages = {
     preview: 'Preview of the views',
     gradeHidden: 'Also grade hidden edges',
     gradeHiddenDesc: 'Students will have to draw them as dashed lines. If unticked, they are optional and do not count.',
+    viewsHidden: 'Show hidden edges in the views',
+    viewsHiddenDesc: 'The views students see include hidden edges as dashed lines: they give more information about the piece. If they build the piece, it must match them too.',
     rotation: 'Rotating the piece',
     rotationLimited: 'Limited (recommended)',
     rotationLimitedDesc: 'It can be rotated, but never seen straight from the front, a side or above.',

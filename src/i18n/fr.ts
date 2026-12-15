@@ -116,6 +116,8 @@ export const fr: Messages = {
     preview: 'Aperçu des vues',
     gradeHidden: 'Corriger aussi les arêtes cachées',
     gradeHiddenDesc: 'Les élèves devront les dessiner en trait interrompu. Sinon, elles sont facultatives et ne comptent pas.',
+    viewsHidden: 'Afficher les arêtes cachées dans les vues',
+    viewsHiddenDesc: 'Les vues que voient les élèves incluent les arêtes cachées en pointillés : elles donnent plus d’informations sur la pièce. Si l’élève construit la pièce, elle doit aussi y correspondre.',
     rotation: 'Rotation de la pièce',
     rotationLimited: 'Limitée (recommandé)',
     rotationLimitedDesc: 'On peut la tourner, mais pas la voir exactement de face, de côté ni de dessus.',
