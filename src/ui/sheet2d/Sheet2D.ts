@@ -21,6 +21,12 @@
  * are no reference guides; lines may also end where they cross a line
  * already drawn (shown as hollow points); drawn lines are joined before
  * being shown so dashes run evenly.
+ *
+ * Size: the sheet fills its area, so its scale only changes when the window
+ * does. If that would put the nodes closer than MIN_NODE_PX, it keeps that
+ * spacing instead and scrolls: drag with the middle button, or with the
+ * space bar held while the pointer is over the sheet; on touch screens,
+ * slide a finger (a tap still draws).
  */
 import {
   type Drawing,
@@ -80,6 +86,10 @@ const TOUCH_HIT_PX = 20;
 const MAX_TOUCH_HIT = 0.5;
 /** Distance (units) from the pointer within which possible crossings of the line being drawn are shown. */
 const NEAR_CROSSING = 1;
+/** Smallest comfortable distance between nodes (px); below it the sheet keeps this spacing and scrolls. */
+export const MIN_NODE_PX = 40;
+/** A touch that moves more than this (px) is a slide (scrolling), not a tap. */
+const TAP_SLOP = 10;
 
 export class Sheet2D {
   readonly element: HTMLDivElement;
@@ -120,6 +130,16 @@ export class Sheet2D {
   private cursor: Node2 | null = null;
   private raw: [number, number] | null = null;
   private locked = false;
+  /** Scrolling area around the SVG. */
+  private readonly scroller: HTMLDivElement;
+  private readonly panHint: HTMLSpanElement;
+  private readonly resizeObserver: ResizeObserver;
+  /** The sheet is bigger than its area (nodes at MIN_NODE_PX) and scrolls. */
+  private scrollable = false;
+  private spaceHeld = false;
+  private pan: { id: number; x: number; y: number; left: number; top: number } | null = null;
+  /** On a scrollable sheet, a touch acts on release, so that a slide only scrolls. */
+  private pendingTouch: { id: number; x: number; y: number } | null = null;
 
   constructor(drawing: Drawing, private readonly opts: Sheet2DOptions = {}) {
     this.history = new History(drawing);
@@ -170,7 +190,8 @@ export class Sheet2D {
     this.eraseBtn = h('button', { class: 'tool', type: 'button', title: t.sheet.eraseTitle, onclick: () => this.setErasing(!this.erasing) }, eraserIcon(), t.common.erase);
     this.guidesToggle = h('input', { type: 'checkbox', checked: true });
     this.guidesToggle.addEventListener('change', () => this.drawGuides());
-    const host = h('div', { class: 'drawing-host' }, this.root);
+    this.scroller = h('div', { class: 'drawing-scroll' }, this.root);
+    const host = h('div', { class: 'drawing-host' }, this.scroller);
     if (this.lattice.kind === 'iso') host.append(this.axesLegend());
     this.toast = new Toast(host);
     this.toolbarEnd = h('div', { class: 'tool-group push' });
@@ -192,6 +213,12 @@ export class Sheet2D {
         'div',
         { class: 'sheet-help' },
         h('span', {}, h('span', { class: 'help-mouse' }, t.sheet.help), h('span', { class: 'help-touch' }, t.sheet.helpTouch)),
+        (this.panHint = h(
+          'span',
+          { class: 'pan-hint', hidden: true },
+          h('span', { class: 'help-mouse' }, t.sheet.panHelp),
+          h('span', { class: 'help-touch' }, t.sheet.panHelpTouch),
+        )),
         this.lattice.kind === 'square'
           ? h('label', { class: 'check guides-check', title: t.sheet.guidesTitle }, this.guidesToggle, ' ', t.sheet.guides)
           : h('span', {}, t.sheet.isoCrossings),
@@ -201,8 +228,16 @@ export class Sheet2D {
     this.root.addEventListener('pointermove', this.onPointerMove);
     this.root.addEventListener('pointerdown', this.onPointerDown);
     this.root.addEventListener('pointerleave', this.onPointerLeave);
+    this.root.addEventListener('pointerup', this.onPointerUp);
+    this.root.addEventListener('pointercancel', this.onPointerCancel);
     this.root.addEventListener('contextmenu', (e) => e.preventDefault());
+    // No middle-click autoscroll: the middle button moves the sheet.
+    this.root.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
     window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
+    this.resizeObserver = new ResizeObserver(() => this.fit());
+    this.resizeObserver.observe(this.scroller);
     this.setDashed(false);
     this.redraw();
   }
@@ -262,12 +297,61 @@ export class Sheet2D {
     if (this.history.redo()) this.changed();
   }
 
+  /** True when the sheet does not fit at a comfortable size and scrolls. */
+  get isScrollable(): boolean {
+    return this.scrollable;
+  }
+
   dispose(): void {
+    this.resizeObserver.disconnect();
     window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
     this.element.remove();
   }
 
   // ---------- internals ----------
+
+  /**
+   * Fills the area, unless that puts the nodes closer than MIN_NODE_PX: then
+   * the sheet keeps that spacing and the area scrolls. Only the size of the
+   * area (the window) matters, never the messages shown around it.
+   */
+  private fit(): void {
+    const w = this.scroller.clientWidth;
+    const hgt = this.scroller.clientHeight;
+    if (!w || !hgt) return;
+    const vb = this.root.viewBox.baseVal;
+    const unitPx = Math.min(w / vb.width, hgt / vb.height) * S;
+    const scrollable = unitPx < MIN_NODE_PX;
+    if (scrollable === this.scrollable) return;
+    this.scrollable = scrollable;
+    this.scroller.classList.toggle('scrollable', scrollable);
+    this.root.style.width = scrollable ? `${(vb.width / S) * MIN_NODE_PX}px` : '';
+    this.root.style.height = scrollable ? `${(vb.height / S) * MIN_NODE_PX}px` : '';
+    this.panHint.hidden = !scrollable;
+    if (!scrollable) this.setSpaceHeld(false);
+  }
+
+  private setSpaceHeld(on: boolean): void {
+    this.spaceHeld = on;
+    this.scroller.classList.toggle('space', on);
+  }
+
+  /** Middle button, or left button with the space bar held: starts moving the sheet. */
+  private startPan(e: PointerEvent): boolean {
+    if (!this.scrollable || !(e.button === 1 || (e.button === 0 && this.spaceHeld))) return false;
+    e.preventDefault();
+    this.pan = { id: e.pointerId, x: e.clientX, y: e.clientY, left: this.scroller.scrollLeft, top: this.scroller.scrollTop };
+    this.root.setPointerCapture?.(e.pointerId);
+    this.scroller.classList.add('panning');
+    return true;
+  }
+
+  private endPan(): void {
+    this.pan = null;
+    this.scroller.classList.remove('panning');
+  }
 
   setDashed(dashed: boolean): void {
     if (this.erasing) this.setErasing(false);
@@ -476,6 +560,13 @@ export class Sheet2D {
   }
 
   private readonly onPointerMove = (e: PointerEvent): void => {
+    if (this.pan && e.pointerId === this.pan.id) {
+      this.scroller.scrollLeft = this.pan.left - (e.clientX - this.pan.x);
+      this.scroller.scrollTop = this.pan.top - (e.clientY - this.pan.y);
+      return;
+    }
+    const p = this.pendingTouch;
+    if (p && p.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_SLOP) this.pendingTouch = null;
     this.updateHitDist(e);
     this.raw = this.toUnits(e);
     this.cursor = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
@@ -491,14 +582,37 @@ export class Sheet2D {
   };
 
   private readonly onPointerDown = (e: PointerEvent): void => {
+    if (this.startPan(e)) return;
     if (this.locked) return;
+    if (e.pointerType === 'touch' && this.scrollable) {
+      // Wait for the release: if the finger slides, the browser scrolls and cancels the pointer.
+      this.pendingTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      return;
+    }
+    this.press(e);
+  };
+
+  private readonly onPointerUp = (e: PointerEvent): void => {
+    if (this.pan && e.pointerId === this.pan.id) return this.endPan();
+    const p = this.pendingTouch;
+    this.pendingTouch = null;
+    if (p && p.id === e.pointerId && !this.locked && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= TAP_SLOP) this.press(e);
+  };
+
+  private readonly onPointerCancel = (e: PointerEvent): void => {
+    if (this.pan && e.pointerId === this.pan.id) this.endPan();
+    if (this.pendingTouch?.id === e.pointerId) this.pendingTouch = null;
+  };
+
+  /** A press on the sheet: draw, or delete a line. */
+  private press(e: PointerEvent): void {
     this.updateHitDist(e);
     this.raw = this.toUnits(e);
     const node = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
     this.cursor = node;
     if (e.button === 0 && !this.erasing) this.leftClick(node);
     else if (e.button === 0 || e.button === 2) this.rightClick();
-  };
+  }
 
   private leftClick(node: Node2): void {
     if (!this.start) {
@@ -533,7 +647,29 @@ export class Sheet2D {
     this.changed();
   }
 
+  /** Space bar held with the pointer over a scrollable sheet: dragging moves the sheet. */
+  private spaceForPan(e: KeyboardEvent): boolean {
+    return e.key === ' ' && this.scrollable && this.raw !== null && !isTyping(e) && this.element.isConnected;
+  }
+
+  private readonly onKeyUp = (e: KeyboardEvent): void => {
+    if (e.key !== ' ' || !this.spaceHeld) return;
+    e.preventDefault();
+    this.setSpaceHeld(false);
+  };
+
+  private readonly onBlur = (): void => {
+    this.setSpaceHeld(false);
+    this.endPan();
+  };
+
   private readonly onKeyDown = (e: KeyboardEvent): void => {
+    if (this.spaceForPan(e)) {
+      // Not a page scroll, nor a click on the focused button.
+      e.preventDefault();
+      if (!this.spaceHeld) this.setSpaceHeld(true);
+      return;
+    }
     if (isTyping(e) || !this.element.isConnected || this.locked) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();

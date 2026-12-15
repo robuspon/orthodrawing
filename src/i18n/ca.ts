@@ -84,6 +84,8 @@ export const ca: Messages = {
     clearConfirm: 'Segur que vols esborrar tot el dibuix?',
     help: 'Clic: començar o continuar la línia · Clic al mateix punt, clic dret o Esc: acabar · Clic dret sobre una línia: esborrar-la · D: contínua/discontínua',
     helpTouch: 'Toca: començar o continuar la línia · Torna a tocar el mateix punt: acabar · Amb «Esborrar» activat, toca una línia per esborrar-la',
+    panHelp: 'Full gran: arrossega’l amb el botó central o amb la barra espaiadora premuda per moure’t',
+    panHelpTouch: 'Full gran: llisca el dit per moure’t pel full',
     eraseTitle: 'Esborrar línies: toca o fes clic en una línia per esborrar-la',
     lineType: 'Tipus de línia',
     solid: 'Contínua',

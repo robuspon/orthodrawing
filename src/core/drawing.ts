@@ -37,11 +37,22 @@ export interface Drawing {
 
 export const latticeOf = (d: Pick<Drawing, 'lattice'>): Lattice => getLattice(d.lattice);
 
-/** Extra room (units) around the three views on the sheet. */
+/** Extra room (units) around the three views on the sheet, at the least. */
 export const SHEET_MARGIN = 4;
+/** Separation (units) between views that the sheet leaves room for. */
+const ROOMY_GAP = 2;
+/** Smallest sheet (units), so that small pieces still get room to work. */
+const MIN_SHEET_WIDTH = 12;
+const MIN_SHEET_HEIGHT = 10;
 
+/**
+ * Sheet for the three views: the views fit with two units between them even
+ * if the front view starts anywhere in the first third of the sheet (from the
+ * top left), i.e. the views take at most two thirds of each side.
+ */
 export function sheetSizeFor(p: Pick<Piece, 'nx' | 'ny' | 'nz'>): { width: number; height: number } {
-  return { width: p.nx + p.ny + SHEET_MARGIN, height: p.nz + p.ny + SHEET_MARGIN };
+  const side = (views: number, min: number) => Math.max(Math.ceil(1.5 * (views + ROOMY_GAP)), views + SHEET_MARGIN, min);
+  return { width: side(p.nx + p.ny, MIN_SHEET_WIDTH), height: side(p.nz + p.ny, MIN_SHEET_HEIGHT) };
 }
 
 /** Margin (units) around the isometric perspective of the piece on its sheet. */

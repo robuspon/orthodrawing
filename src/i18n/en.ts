@@ -84,6 +84,8 @@ export const en: Messages = {
     clearConfirm: 'Are you sure you want to clear the whole drawing?',
     help: 'Click: start or continue the line · Click the same point, right click or Esc: finish · Right click on a line: delete it · D: solid/dashed',
     helpTouch: 'Tap: start or continue the line · Tap the same point again: finish · With “Erase” on, tap a line to delete it',
+    panHelp: 'Large sheet: drag with the middle button, or with the space bar held down, to move around it',
+    panHelpTouch: 'Large sheet: slide your finger to move around it',
     eraseTitle: 'Erase lines: tap or click a line to delete it',
     lineType: 'Line type',
     solid: 'Solid',

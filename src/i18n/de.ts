@@ -84,6 +84,8 @@ export const de: Messages = {
     clearConfirm: 'Willst du wirklich die ganze Zeichnung löschen?',
     help: 'Klick: Linie beginnen oder fortsetzen · Klick auf denselben Punkt, Rechtsklick oder Esc: beenden · Rechtsklick auf eine Linie: löschen · D: Volllinie/Strichlinie',
     helpTouch: 'Tippen: Linie beginnen oder fortsetzen · Denselben Punkt erneut antippen: beenden · Mit „Radieren“ eine Linie antippen, um sie zu löschen',
+    panHelp: 'Großes Blatt: Zum Verschieben mit der mittleren Maustaste oder bei gedrückter Leertaste ziehen',
+    panHelpTouch: 'Großes Blatt: Zum Verschieben mit dem Finger wischen',
     eraseTitle: 'Linien löschen: tippe oder klicke auf eine Linie, um sie zu löschen',
     lineType: 'Linienart',
     solid: 'Volllinie',

@@ -83,6 +83,8 @@ export const zh: Messages = {
     clearConfirm: '确定要擦除整幅图吗？',
     help: '单击：开始或继续画线 · 单击同一点、右键或 Esc：结束 · 在线上右键：删除该线 · D：实线/虚线',
     helpTouch: '点按：开始或继续画线 · 再次点按同一点：结束 · 开启“橡皮擦”后，点按线条即可删除',
+    panHelp: '图纸较大：按住鼠标中键或空格键拖动即可移动图纸',
+    panHelpTouch: '图纸较大：用手指滑动即可移动图纸',
     eraseTitle: '擦除线条：点按或单击线条即可删除',
     lineType: '线型',
     solid: '实线',
