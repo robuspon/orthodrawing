@@ -10,7 +10,7 @@ Es un único archivo, `index.html`. Funciona sin conexión, sin servidor, sin cu
 
 Está en **12 idiomas**: español, catalán, euskera, gallego, inglés, francés, alemán, portugués, italiano, árabe, ruso y chino (ver el apartado 8).
 
-Está pensada para portátiles con Chrome y ratón o touchpad.
+Está pensada para portátiles con Chrome y ratón o touchpad, y también se puede usar en **móviles y tabletas** con el dedo (ver el apartado 9).
 
 ---
 
@@ -42,7 +42,7 @@ Está pensada para portátiles con Chrome y ratón o touchpad.
 3. Ajusta el **tamaño de la rejilla** (de 1 a 6 en anchura, profundidad y altura).
 4. Construye la pieza en el editor 3D:
    - **Clic izquierdo:** añade un cubo o una cuña junto a la cara señalada (o sobre el suelo). Una vista previa translúcida muestra dónde irá: en azul si se puede colocar, en rojo si no. Para poner una pieza en el aire (por ejemplo, el dintel de un arco), hay que señalar la cara de la pieza de al lado; si se pulsa en el vacío, un aviso lo recuerda.
-   - **Clic derecho** sobre una pieza: la borra.
+   - **Clic derecho** sobre una pieza: la borra. También se puede activar el botón **«Borrar»** y hacer clic (o tocar) en la pieza; al elegir «Cubo» o «Cuña» se vuelve a añadir.
    - **Arrastrar:** girar la vista. **Rueda:** zoom. **Arrastrar con el botón derecho:** desplazar.
    - **Cuña:** elige hacia dónde sube la rampa con las flechas, o pulsa **R** para girarla.
    - **Ctrl+Z / Ctrl+Y:** deshacer y rehacer. **«Vaciar»:** empezar de nuevo.
@@ -75,7 +75,7 @@ El alumnado puede pulsar **«Corregir»** tantas veces como quiera. La herramien
 Lo que ve el alumnado:
 
 - La pieza en 3D, dentro de una **caja gris claro** de su mismo tamaño, con la cuadrícula en el suelo y en las paredes del fondo. Sirve para contar cuántos cuadros mide en cada dirección. Al abrir el ejercicio, la pieza **gira un poco sola** y un aviso indica que se puede arrastrar para girarla (salvo en los ejercicios «sin giro»). Con el giro limitado, no se puede ver la pieza justo de frente, de lado ni desde arriba. En cuanto se gira o se acerca, la flecha «ALZADO» se pone gris y aparece el botón **«Vista inicial»**. Pulsando el botón o la propia flecha, la pieza vuelve girando a la posición de partida, con la flecha «ALZADO» delante y otra vez en naranja. Las vistas que se piden son siempre las de esa posición, aunque el alumno gire la pieza.
-- Una hoja de puntos con dos tipos de línea: **continua** y **discontinua**. Se cambia con los botones o con la tecla **D**. Trazar encima de una línea con el otro tipo la cambia.
+- Una hoja de puntos con dos tipos de línea: **continua** y **discontinua**. Se cambia con los botones o con la tecla **D**. Trazar encima de una línea con el otro tipo la cambia. Una línea se borra con **clic derecho** sobre ella, o activando el botón **«Borrar»** y haciendo clic (o tocando) en ella.
 - **Líneas de referencia** (se pueden quitar): cada grupo de líneas dibujado prolonga sus bordes por toda la hoja y sombrea un cuadro de margen alrededor. Así se ve cómo deben alinearse las vistas y cuánto deben separarse, sin decir cuál va en cada sitio.
 
 Cómo se corrige:
@@ -174,13 +174,38 @@ Arriba a la derecha (en la portada) o al final de la barra superior (en las dem�
 - **Terminología:** cada idioma usa los nombres habituales de las vistas en su sistema educativo (por ejemplo, *front view / top view / left side view*, *Vorderansicht / Draufsicht / Seitenansicht von links*, 主视图 / 俯视图 / 左视图). Conviene que un docente nativo revise las traducciones antes de usarlas en clase.
 - Los títulos de los ejemplos se traducen. El título que escribe el profesor en un ejercicio no se traduce.
 
-## 9. Limitaciones
+## 9. Uso en el móvil y en pantallas táctiles
+
+La herramienta funciona en móviles y tabletas (con el navegador del sistema: Chrome, Safari…), tanto para el alumnado como para crear ejercicios.
+
+**Cómo se ve:** en pantallas estrechas (menos de 900 px, como un móvil en vertical) los paneles se colocan uno debajo de otro y la página se desplaza hacia abajo. En los ejercicios de dibujar, arriba aparece la pieza en 3D (o las vistas pedidas) y debajo la hoja de dibujo, que ocupa todo el ancho. En pantallas muy estrechas, el selector de idioma muestra solo la bandera. Con el dedo, los botones son más grandes y los textos de ayuda cambian a las instrucciones táctiles.
+
+**Editor 3D:**
+
+- **Tocar:** añade un cubo o una cuña, como el clic izquierdo. Para poner una pieza en el aire, toca la cara de la pieza de al lado.
+- **Botón «Borrar»:** con él activado, tocar una pieza la quita (en el móvil no hay clic derecho). Al elegir «Cubo» o «Cuña», o una dirección de la rampa, se vuelve a añadir.
+- **Un dedo:** girar la vista. **Dos dedos:** pellizcar para acercar o alejar, y arrastrar para desplazar. Un gesto con dos dedos nunca añade ni borra piezas.
+- La cuña se gira con los botones de flecha (no hace falta la tecla R). **Deshacer** y **rehacer** tienen sus botones.
+
+**Hoja de dibujo:**
+
+- **Tocar un punto:** empieza la línea; **tocar otro:** la termina y empieza la siguiente desde ahí. **Tocar otra vez el mismo punto** termina la cadena (en lugar de Esc o clic derecho).
+- **Botón «Borrar»:** con él activado, tocar una línea la borra. No hace falta acertar justo encima: basta con tocar cerca. Al elegir «Continua» o «Discontinua» se vuelve a dibujar.
+- Mientras se dibuja con el dedo sobre la hoja o se gira la pieza, la página no se desplaza: para moverla, arrastra fuera de la hoja o del 3D (por la barra de herramientas o los márgenes).
+
+**Consejos:**
+
+- En un móvil, el ejercicio se hace más cómodo **en horizontal** o en una **tableta**; en vertical, la hoja es pequeña y conviene acercar la vista.
+- El PDF se descarga en el propio móvil (en la carpeta de descargas o en «Archivos») y se puede subir desde ahí al aula virtual.
+- Para crear ejercicios es más cómodo un ordenador, aunque en el móvil se puede.
+
+## 10. Limitaciones
 
 - La disimulación de la pieza en los enlaces de «vistas a 3D» **no es una protección real**.
 - En los ejercicios **de vistas a 3D**, las vistas pedidas muestran solo las aristas visibles, salvo que se marque «Mostrar las aristas ocultas en las vistas».
 - En la perspectiva isométrica, unas mismas vistas pueden corresponder a varias piezas, pero se corrige con la pieza del profesor. El aviso de «Crear ejercicio» solo detecta las piezas que se diferencian en un bloque.
 - Solo hay **cubos y cuñas a 45°** (cuatro orientaciones). La rejilla es como máximo de 6 × 6 × 6.
-- La interacción está pensada para **ratón o touchpad**. En pantallas táctiles se puede girar la pieza, pero dibujar y construir es incómodo.
+- En pantallas táctiles no hay atajos de teclado ni vista previa al pasar el ratón: la pieza o la línea aparece al tocar. En un móvil en vertical la hoja de dibujo es pequeña (ver el apartado 9).
 - Probada en **Chrome**. Debería funcionar en otros navegadores actuales (Edge, Firefox, Safari).
 - Los enlaces creados con la herramienta abierta **desde un archivo** solo funcionan en ese ordenador (ver el apartado 3).
 - No se guarda nada entre sesiones (salvo el idioma elegido): si se recarga la página, se pierde el trabajo en curso (la herramienta avisa antes de salir de un ejercicio empezado).
@@ -220,6 +245,8 @@ Estructura:
 - `src/i18n/`: textos de la interfaz. `es.ts` es la referencia y define el tipo `Messages`; cada idioma (`ca.ts`, `en.ts`…) tiene que tener exactamente las mismas claves, y TypeScript lo comprueba al compilar. `index.ts` guarda el idioma activo (`t`) y lo cambia (`setLanguage`). Para añadir un idioma: crear su archivo, añadirlo a `LANGS` y `DICTS` en `index.ts`, y su bandera en `src/ui/flags.ts`.
 
 Los textos se leen siempre a través de `t` en el momento de construir la pantalla, nunca guardados al cargar un módulo, para que sigan el idioma activo.
+
+Uso táctil: los textos de ayuda tienen dos versiones (`help` y `helpTouch`, `orbitHint` y `orbitHintTouch`…) en elementos `.help-mouse` y `.help-touch`, y la CSS muestra una u otra con `@media (pointer: coarse)`. El diseño para pantallas estrechas está en el bloque `@media (max-width: 900px)` al final de `src/styles.css`. Como en el táctil no hay clic derecho, el editor 3D y la hoja tienen la herramienta «Borrar» (`erasing`); un toque admite más movimiento del dedo que un clic, y en la hoja el alcance para borrar una línea se calcula en píxeles de pantalla.
 
 El código, los comentarios y los mensajes de commit están en inglés.
 
