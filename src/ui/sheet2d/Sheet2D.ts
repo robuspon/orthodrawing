@@ -2,7 +2,9 @@
  * Interactive drawing sheet (SVG). Chained drawing: a left click starts a
  * segment, the next left click closes it and starts the next one from there.
  * Right click / Esc cancels the segment in progress; right click on a line
- * deletes it. Lines are solid or dashed (toolbar or key D).
+ * deletes it. Lines are solid or dashed (toolbar or key D). On touch screens
+ * (no right click) tapping the start point again ends the chain, and the
+ * Erase tool makes a tap delete the touched line.
  *
  * Reference guides: every group of drawn lines projects its bounding box
  * across the sheet (thin lines) and gets a shaded one-unit margin. They show
@@ -43,7 +45,7 @@ import { type Lattice, isoStrokeDir } from '../../core/lattice';
 import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
 import type { Node2, SegKey } from '../../core/segments';
 import { t } from '../../i18n';
-import { h, isTyping, svg } from '../dom';
+import { eraserIcon, h, isTyping, svg } from '../dom';
 import { Toast } from '../toast';
 import { appendSegments } from '../viewSheet';
 
@@ -73,6 +75,9 @@ const S = SHEET_UNIT;
 const MARGIN = 0.6;
 /** Max distance (units) from the pointer to a line for right-click deletion. */
 const HIT_DIST = 0.3;
+/** A finger needs a wider reach: this many screen pixels, but never more than MAX_TOUCH_HIT units. */
+const TOUCH_HIT_PX = 20;
+const MAX_TOUCH_HIT = 0.5;
 /** Distance (units) from the pointer within which possible crossings of the line being drawn are shown. */
 const NEAR_CROSSING = 1;
 
@@ -86,6 +91,11 @@ export class Sheet2D {
   private readonly guidesLayer: SVGGElement;
   private readonly solidBtn: HTMLButtonElement;
   private readonly dashedBtn: HTMLButtonElement;
+  private readonly eraseBtn: HTMLButtonElement;
+  /** Erase tool: a click or tap deletes the line under it. */
+  private erasing = false;
+  /** Reach (units) of the pointer when looking for a line to delete. */
+  private hitDist = HIT_DIST;
   private readonly guidesToggle: HTMLInputElement;
   private dashed = false;
   private readonly strokesLayer: SVGGElement;
@@ -154,6 +164,7 @@ export class Sheet2D {
     };
     this.solidBtn = h('button', { class: 'tool seg-btn', type: 'button', title: t.sheet.solidTitle, onclick: () => this.setDashed(false) }, lineIcon(false), t.sheet.solid);
     this.dashedBtn = h('button', { class: 'tool seg-btn', type: 'button', title: t.sheet.dashedTitle, onclick: () => this.setDashed(true) }, lineIcon(true), t.sheet.dashed);
+    this.eraseBtn = h('button', { class: 'tool', type: 'button', title: t.sheet.eraseTitle, onclick: () => this.setErasing(!this.erasing) }, eraserIcon(), t.common.erase);
     this.guidesToggle = h('input', { type: 'checkbox', checked: true });
     this.guidesToggle.addEventListener('change', () => this.drawGuides());
     const host = h('div', { class: 'drawing-host' }, this.root);
@@ -169,6 +180,7 @@ export class Sheet2D {
         { class: 'toolbar' },
         h('div', { class: 'tool-group' }, this.undoBtn, this.redoBtn, clearBtn),
         h('div', { class: 'tool-group segmented', role: 'group', 'aria-label': t.sheet.lineType }, this.solidBtn, this.dashedBtn),
+        h('div', { class: 'tool-group' }, this.eraseBtn),
         this.toolbarEnd,
       ),
       this.banner,
@@ -176,7 +188,7 @@ export class Sheet2D {
       h(
         'div',
         { class: 'sheet-help' },
-        h('span', {}, t.sheet.help),
+        h('span', {}, h('span', { class: 'help-mouse' }, t.sheet.help), h('span', { class: 'help-touch' }, t.sheet.helpTouch)),
         this.lattice.kind === 'square'
           ? h('label', { class: 'check guides-check', title: t.sheet.guidesTitle }, this.guidesToggle, ' ', t.sheet.guides)
           : h('span', {}, t.sheet.isoCrossings),
@@ -255,9 +267,19 @@ export class Sheet2D {
   // ---------- internals ----------
 
   setDashed(dashed: boolean): void {
+    if (this.erasing) this.setErasing(false);
     this.dashed = dashed;
     this.solidBtn.setAttribute('aria-pressed', String(!dashed));
     this.dashedBtn.setAttribute('aria-pressed', String(dashed));
+    this.drawPreview();
+  }
+
+  private setErasing(on: boolean): void {
+    this.erasing = on;
+    this.eraseBtn.setAttribute('aria-pressed', String(on));
+    this.root.classList.toggle('erasing', on);
+    if (on) this.cancel();
+    this.drawHover();
     this.drawPreview();
   }
 
@@ -396,7 +418,7 @@ export class Sheet2D {
   private hoveredStroke(): SegKey[] {
     if (this.start || !this.raw || this.locked) return [];
     const d = this.history.current;
-    const key = nearestSegment(drawingSegments(d), this.raw, HIT_DIST, this.lattice);
+    const key = nearestSegment(drawingSegments(d), this.raw, this.hitDist, this.lattice);
     if (!key) return [];
     return strokeSegments(d.strokes[strokeIndexAt(d, key)], this.lattice);
   }
@@ -410,7 +432,7 @@ export class Sheet2D {
 
   private drawPreview(): void {
     this.previewLayer.replaceChildren();
-    if (this.locked) return;
+    if (this.locked || this.erasing) return;
     const c = this.cursor;
     this.drawNearbyCrossings();
     if (this.start) {
@@ -443,7 +465,15 @@ export class Sheet2D {
     }
   }
 
+  /** Pointer reach for deleting lines: wider for a finger. */
+  private updateHitDist(e: PointerEvent): void {
+    if (e.pointerType !== 'touch') return void (this.hitDist = HIT_DIST);
+    const pxPerUnit = (this.root.getScreenCTM()?.a ?? 1) * S;
+    this.hitDist = Math.min(MAX_TOUCH_HIT, Math.max(HIT_DIST, TOUCH_HIT_PX / pxPerUnit));
+  }
+
   private readonly onPointerMove = (e: PointerEvent): void => {
+    this.updateHitDist(e);
     this.raw = this.toUnits(e);
     this.cursor = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
     this.drawHover();
@@ -459,11 +489,12 @@ export class Sheet2D {
 
   private readonly onPointerDown = (e: PointerEvent): void => {
     if (this.locked) return;
+    this.updateHitDist(e);
     this.raw = this.toUnits(e);
     const node = snapToNode(this.history.current, this.raw[0], this.raw[1], this.extraNodes);
     this.cursor = node;
-    if (e.button === 0) this.leftClick(node);
-    else if (e.button === 2) this.rightClick();
+    if (e.button === 0 && !this.erasing) this.leftClick(node);
+    else if (e.button === 0 || e.button === 2) this.rightClick();
   };
 
   private leftClick(node: Node2): void {
@@ -491,7 +522,7 @@ export class Sheet2D {
       return;
     }
     const d = this.history.current;
-    const key = this.raw && nearestSegment(drawingSegments(d), this.raw, HIT_DIST, this.lattice);
+    const key = this.raw && nearestSegment(drawingSegments(d), this.raw, this.hitDist, this.lattice);
     if (!key) return;
     const next = removeStrokeAt(d, key);
     if (!next) return;
@@ -504,7 +535,7 @@ export class Sheet2D {
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (e.key === 'Escape') this.cancel();
-    else if (!mod && !e.altKey && key === 'd') this.setDashed(!this.dashed);
+    else if (!mod && !e.altKey && key === 'd') this.setDashed(this.erasing ? this.dashed : !this.dashed);
     else if (mod && key === 'z' && !e.shiftKey) {
       e.preventDefault();
       this.undo();

@@ -57,7 +57,7 @@ h1, h2 { margin: 0; }
 .warning { color: var(--warning); font-weight: 600; }
 
 /* ---------- 3D editor ---------- */
-.editor3d { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.editor3d { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .toolbar { display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .tool-group { display: flex; align-items: center; gap: 6px; }
 .tool-group.push { margin-inline-start: auto; }
@@ -113,10 +113,6 @@ h1, h2 { margin: 0; }
 .views-sheet .seg.visible { stroke: #0f172a; stroke-width: 3; }
 .views-sheet .seg.hidden { stroke: #64748b; stroke-width: 2; stroke-dasharray: 6 5; }
 .views-sheet .view-label { fill: var(--muted); font-weight: 600; }
-
-@media (max-width: 900px) {
-  .split { grid-template-columns: 1fr; grid-template-rows: minmax(420px, 1fr) minmax(360px, auto); }
-}
 
 /* ---------- drawing sheet ---------- */
 .topbar-note { margin: 0; color: var(--muted); font-size: .9rem; }
@@ -318,3 +314,73 @@ h1, h2 { margin: 0; }
 .preview-tab[aria-selected='true'] { background: var(--panel); color: var(--text, #0f172a); border-color: var(--border); border-bottom: 1px solid var(--panel); }
 .tab-warning { color: var(--warning); }
 .preview-tabs[hidden], .ambiguity-hint[hidden], .pane-views .sheet-host[hidden], .ambiguity-note[hidden], .tab-warning[hidden] { display: none; }
+
+/* ---------- touch screens ---------- */
+/* Help texts come in two versions: mouse and keyboard, or fingers. */
+.help-touch { display: none; }
+@media (pointer: coarse) {
+  .help-mouse { display: none; }
+  .help-touch { display: inline; }
+  /* Fingers need bigger targets. */
+  .tool { min-height: 40px; }
+  .tool.small { min-width: 42px; }
+  .lang-button, .select-input, .size-field select { min-height: 38px; }
+  .check input { width: 20px; height: 20px; }
+}
+
+/* ---------- small screens (phones, narrow windows) ---------- */
+/* The panes stack and the page scrolls; the 3D editor and the drawing sheet keep a fixed height. */
+@media (max-width: 900px) {
+  .screen { height: auto; min-height: 100%; }
+  .topbar { gap: 6px 12px; padding: 8px 12px; }
+  .topbar h1 { font-size: 1.05rem; }
+  /* First row: back, title and language; then badges, grid size and instructions. */
+  .topbar > * { order: 3; }
+  .topbar > .link-button, .topbar > h1 { order: 0; }
+  .topbar > .lang-picker, .topbar .size-fields + .lang-picker { order: 1; margin-inline-start: auto; }
+  .topbar::after { content: ''; order: 2; flex-basis: 100%; height: 0; margin-bottom: -6px; }
+  .topbar .size-fields { margin-inline-start: 0; }
+  .topbar-note { flex-basis: 100%; font-size: .85rem; }
+  .split, .split-sheet { display: flex; flex-direction: column; flex: none; gap: 10px; padding: 8px; }
+  .pane { flex: none; }
+  .pane-3d { height: 72vh; height: 72svh; min-height: 340px; }
+  /* Drawing exercises: the piece or the views to look at first, then the sheet to draw on. */
+  .to-views .pane-3d { order: -1; height: 42vh; height: 42svh; min-height: 260px; }
+  .to-iso .pane-views { order: -1; }
+  /* The sheet takes the height its proportions give it at the full width. */
+  .pane-sheet .drawing-host { flex: none; }
+  .pane-sheet .drawing-sheet { height: auto; max-height: 85vh; max-height: 85svh; }
+  .pane-scroll { flex: none; overflow: visible; }
+  .target-sheet, .to-iso .target-sheet { flex: none; height: 50vh; height: 50svh; min-height: 240px; }
+  .to-iso .target-sheet { height: 38vh; height: 38svh; }
+  .practice .pane-views .sheet-host, .create .pane-views .sheet-host { flex: none; height: 55vh; height: 55svh; min-height: 260px; }
+  .pane-views .iso-host { height: 300px; }
+  .toolbar { gap: 8px 10px; padding: 8px; }
+  .viewport { min-height: 0; }
+  /* The help goes under the canvas instead of over the piece. */
+  .editor-help { position: static; padding: 6px 12px; border-top: 1px solid var(--border); }
+  .orbit-hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 20px); }
+  .sheet-help { flex-wrap: wrap; }
+  .drawing-host { padding: 4px; }
+  .sheet-banner { max-height: 40%; }
+  .compare-row { grid-template-columns: 1fr; }
+  .ambiguity-compare { grid-template-columns: 1fr; }
+  .home { padding: 56px 14px 32px; }
+  .home h1 { font-size: 1.6rem; }
+  .subtitle { margin-bottom: 28px; }
+  .open-main { padding: 16px 10px; }
+  .row { flex-wrap: wrap; }
+}
+
+@media (max-width: 600px) {
+  :root { font-size: 14px; }
+  /* Only the flag: the language name takes too much room. */
+  .topbar .lang-name { display: none; }
+  .tool { padding: 6px 10px; }
+  .tool-label { font-size: .85rem; }
+  .sample { flex-wrap: wrap; row-gap: 4px; }
+  .sample-level { min-width: 0; }
+  .sample-title { flex: 1 1 60%; }
+  .mode-option.sub-option, .rotation-field { margin-inline-start: 12px; }
+  .size-fields { gap: 8px; }
+}

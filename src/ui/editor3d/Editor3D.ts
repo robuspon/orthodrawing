@@ -1,7 +1,9 @@
 /**
  * Interactive 3D voxel editor / viewer (Three.js).
  * Left click adds the selected shape next to the hovered face, right click
- * removes a cell, dragging orbits the camera.
+ * removes a cell, dragging orbits the camera. On touch screens there is no
+ * right click: the Erase tool makes a tap remove the touched cell, and a tap
+ * only counts while a single finger is down (two fingers zoom and pan).
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -15,7 +17,7 @@ import type { RotationMode } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, type ProfileSide } from '../../core/views';
 import { MAX_ELEVATION, MIN_ELEVATION, allowedAzimuth, wrapAngle } from './orbitLimits';
 import { t } from '../../i18n';
-import { h, isTyping } from '../dom';
+import { eraserIcon, h, isTyping } from '../dom';
 import { Toast } from '../toast';
 import {
   type CellUserData,
@@ -58,6 +60,10 @@ const KEY_LIGHT = new THREE.Vector3(-3, -5, 6);
 const FILL_LIGHT = new THREE.Vector3(5, 2, 3);
 
 const CLICK_TOLERANCE_PX = 5;
+/** A finger moves more than a mouse during a tap. */
+const TAP_TOLERANCE_PX = 12;
+
+const tolerance = (e: PointerEvent): number => (e.pointerType === 'touch' ? TAP_TOLERANCE_PX : CLICK_TOLERANCE_PX);
 
 /** Read at call time, so it follows the active language. */
 function problemText(problem: PlacementProblem): string {
@@ -73,7 +79,8 @@ function problemText(problem: PlacementProblem): string {
 type HoverTarget =
   | { kind: 'none' }
   | { kind: 'blocked'; message: string }
-  | { kind: 'place'; cell: Cell; problem: PlacementProblem | null };
+  | { kind: 'place'; cell: Cell; problem: PlacementProblem | null }
+  | { kind: 'erase'; cell: Cell; shape: SolidShapeId };
 
 export class Editor3D {
   readonly element: HTMLDivElement;
@@ -103,7 +110,11 @@ export class Editor3D {
   private shapeKind: 'cube' | 'wedge' = 'cube';
   private wedge: SolidShapeId = Shape.WedgeXPos;
   private hover: HoverTarget = { kind: 'none' };
+  /** Erase tool: a click or tap removes the cell instead of adding one. */
+  private erasing = false;
   private down: { x: number; y: number; button: number } | null = null;
+  /** Pointers (fingers) down on the canvas: a gesture with two of them is never a tap. */
+  private readonly pointersDown = new Set<number>();
   private renderQueued = false;
   /** requestAnimationFrame id of a camera animation (intro swing or reset); 0 when none. */
   private animFrame = 0;
@@ -126,7 +137,7 @@ export class Editor3D {
   /** Pointer-down position for clicks on the front arrow. */
   private arrowDown: { x: number; y: number } | null = null;
   private disposed = false;
-  private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
+  private toolbarRefs: { cube?: HTMLButtonElement; wedge?: HTMLButtonElement; erase?: HTMLButtonElement; orient: Map<SolidShapeId, HTMLButtonElement>; undo?: HTMLButtonElement; redo?: HTMLButtonElement } = { orient: new Map() };
 
   constructor(piece: Piece, private readonly opts: Editor3DOptions) {
     this.history = new History(clonePiece(piece));
@@ -152,13 +163,18 @@ export class Editor3D {
       t.editor.resetView,
     );
     this.viewport.append(canvas, this.resetBtn);
-    if (opts.editable) this.viewport.append(h('div', { class: 'editor-help' }, t.editor.help));
+    // Below the canvas on small screens (see styles.css), so it does not cover the piece.
+    if (opts.editable)
+      this.element.append(
+        h('div', { class: 'editor-help' }, h('span', { class: 'help-mouse' }, t.editor.help), h('span', { class: 'help-touch' }, t.editor.helpTouch)),
+      );
     else {
       this.element.classList.add('viewer');
+      const hint = (mouse: string, touch: string) => [h('span', { class: 'help-mouse' }, mouse), h('span', { class: 'help-touch' }, touch)];
       this.viewport.append(
         this.rotation === 'none'
-          ? h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, t.editor.noRotateHint)
-          : h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', t.editor.orbitHint),
+          ? h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, ...hint(t.editor.noRotateHint, t.editor.noRotateHintTouch))
+          : h('div', { class: 'orbit-hint', 'aria-hidden': 'true' }, h('span', { class: 'orbit-icon' }, '⟲'), ' ', ...hint(t.editor.orbitHint, t.editor.orbitHintTouch)),
       );
     }
     this.toast = new Toast(this.viewport);
@@ -213,6 +229,10 @@ export class Editor3D {
       window.addEventListener('keydown', this.onKeyDown);
     }
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Capture phase: runs before the tap handlers, so they already see a second finger.
+    canvas.addEventListener('pointerdown', this.trackPointerDown, true);
+    canvas.addEventListener('pointerup', this.trackPointerUp);
+    canvas.addEventListener('pointercancel', this.trackPointerUp);
     canvas.addEventListener('pointerdown', this.onArrowPointerDown);
     canvas.addEventListener('pointerup', this.onArrowPointerUp);
     canvas.addEventListener('pointermove', this.onArrowPointerMove);
@@ -553,14 +573,24 @@ export class Editor3D {
     this.setArrowHover(false);
   };
 
+  private readonly trackPointerDown = (e: PointerEvent): void => {
+    this.pointersDown.add(e.pointerId);
+  };
+
+  /** Registered after onPointerUp, which still sees this finger as down. */
+  private readonly trackPointerUp = (e: PointerEvent): void => {
+    this.pointersDown.delete(e.pointerId);
+  };
+
   private readonly onArrowPointerDown = (e: PointerEvent): void => {
+    if (this.pointersDown.size > 1) return void (this.arrowDown = null);
     this.arrowDown = e.button === 0 && this.away && this.overArrow(e) ? { x: e.clientX, y: e.clientY } : null;
   };
 
   private readonly onArrowPointerUp = (e: PointerEvent): void => {
     const d = this.arrowDown;
     this.arrowDown = null;
-    if (!d || e.button !== 0 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_TOLERANCE_PX) return;
+    if (!d || e.button !== 0 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > tolerance(e)) return;
     if (!this.overArrow(e)) return;
     this.setArrowHover(false);
     this.resetView();
@@ -593,6 +623,11 @@ export class Editor3D {
 
   private hoverTarget(hit: THREE.Intersection | null): HoverTarget {
     if (!hit) return { kind: 'none' };
+    if (this.erasing) {
+      if (hit.object.userData.floor) return { kind: 'none' };
+      const data = hit.object.userData as CellUserData;
+      return { kind: 'erase', cell: data.cell, shape: data.shape };
+    }
     const p = this.history.current;
     let cell: Cell;
     if (hit.object.userData.floor) {
@@ -612,10 +647,20 @@ export class Editor3D {
     if (t.kind === 'place' && t.problem !== 'out-of-bounds') {
       this.preview.geometry = shapeGeometry(this.selectedShape());
       this.preview.position.set(t.cell[0], t.cell[1], t.cell[2]);
+      this.preview.scale.setScalar(1);
       this.previewMaterial.color.set(t.problem ? 0xdc2626 : 0x2563eb);
       this.previewMaterial.opacity = t.problem ? 0.3 : 0.4;
       this.preview.visible = true;
       this.renderer.domElement.style.cursor = t.problem ? 'not-allowed' : 'pointer';
+    } else if (t.kind === 'erase') {
+      // Red shell slightly larger than the cell, so it shows over the piece.
+      this.preview.geometry = shapeGeometry(t.shape);
+      this.preview.position.set(t.cell[0] - 0.02, t.cell[1] - 0.02, t.cell[2] - 0.02);
+      this.preview.scale.setScalar(1.04);
+      this.previewMaterial.color.set(0xdc2626);
+      this.previewMaterial.opacity = 0.45;
+      this.preview.visible = true;
+      this.renderer.domElement.style.cursor = 'pointer';
     } else {
       this.preview.visible = false;
       this.renderer.domElement.style.cursor = t.kind === 'none' ? '' : 'not-allowed';
@@ -648,18 +693,21 @@ export class Editor3D {
   };
 
   private readonly onPointerDown = (e: PointerEvent): void => {
-    this.down = { x: e.clientX, y: e.clientY, button: e.button };
+    // A second finger turns the gesture into a zoom or pan: no tap at all.
+    this.down = this.pointersDown.size > 1 ? null : { x: e.clientX, y: e.clientY, button: e.button };
   };
 
   private readonly onPointerUp = (e: PointerEvent): void => {
     const d = this.down;
     this.down = null;
-    if (!d || d.button !== e.button) return;
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_TOLERANCE_PX) return;
+    if (!d || d.button !== e.button || this.pointersDown.size > 1) return;
+    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > tolerance(e)) return;
     // A click on the front arrow returns to the initial view (handled by onArrowPointerUp).
     if (d.button === 0 && this.arrowClickPending(e)) return;
-    if (e.button === 0) this.handleAdd(e);
-    else if (e.button === 2) this.handleRemove(e);
+    if (e.button === 0 && !this.erasing) this.handleAdd(e);
+    else if (e.button === 0 || e.button === 2) this.handleRemove(e);
+    // A finger does not hover: do not leave the preview where it lifted.
+    if (e.pointerType === 'touch') this.onPointerLeave();
   };
 
   private handleAdd(e: PointerEvent): void {
@@ -667,6 +715,7 @@ export class Editor3D {
     // A click on empty space next to the piece usually means trying to place in the air.
     if (target.kind === 'none') return void (countFilled(this.history.current) > 0 && this.toast.show(t.editor.airHint));
     if (target.kind === 'blocked') return this.toast.show(target.message);
+    if (target.kind !== 'place') return;
     if (target.problem) return this.toast.show(problemText(target.problem));
     const next = placeShape(this.history.current, target.cell, this.selectedShape());
     if (!next) return;
@@ -698,6 +747,7 @@ export class Editor3D {
       e.preventDefault();
       this.redo();
     } else if (!mod && key === 'r') {
+      this.erasing = false;
       this.shapeKind = 'wedge';
       this.wedge = rotateWedge(this.wedge);
       this.updateToolbar();
@@ -729,7 +779,7 @@ export class Editor3D {
       const [arrow, text] = orientLabels[id];
       const b = h(
         'button',
-        { class: 'tool small', type: 'button', title: `${t.editor.orientation} ${text} (${t.editor.rotateHint})`, 'aria-label': `${t.editor.orientation} ${text}`, onclick: () => { this.shapeKind = 'wedge'; this.wedge = id; this.updateToolbar(); this.showHoverForSelection(); } },
+        { class: 'tool small', type: 'button', title: `${t.editor.orientation} ${text} (${t.editor.rotateHint})`, 'aria-label': `${t.editor.orientation} ${text}`, onclick: () => { this.erasing = false; this.shapeKind = 'wedge'; this.wedge = id; this.updateToolbar(); this.showHoverForSelection(); } },
         arrow,
       );
       r.orient.set(id, b);
@@ -737,17 +787,26 @@ export class Editor3D {
     }
     r.undo = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.undo} (Ctrl+Z)`, 'aria-label': t.common.undo, onclick: () => this.undo() }, '↶');
     r.redo = h('button', { class: 'tool icon-only', type: 'button', title: `${t.common.redo} (Ctrl+Y)`, 'aria-label': t.common.redo, onclick: () => this.redo() }, '↷');
+    r.erase = h('button', { class: 'tool', type: 'button', title: t.editor.eraseTitle, onclick: () => this.setErasing(!this.erasing) }, eraserIcon(), t.common.erase);
     const clear = h('button', { class: 'tool danger', type: 'button', onclick: () => this.clear() }, t.editor.clear);
     return h(
       'div',
       { class: 'toolbar' },
-      h('div', { class: 'tool-group', role: 'group', 'aria-label': t.editor.piece }, r.cube, r.wedge),
+      h('div', { class: 'tool-group', role: 'group', 'aria-label': t.editor.piece }, r.cube, r.wedge, r.erase),
       h('div', { class: 'tool-group' }, h('span', { class: 'tool-label' }, t.editor.orientation), orient),
       h('div', { class: 'tool-group push' }, r.undo, r.redo, clear),
     );
   }
 
+  private setErasing(on: boolean): void {
+    this.erasing = on;
+    this.hover = { kind: 'none' };
+    this.updateToolbar();
+    this.showHover();
+  }
+
   private selectKind(kind: 'cube' | 'wedge'): void {
+    this.erasing = false;
     this.shapeKind = kind;
     this.updateToolbar();
     this.showHoverForSelection();
@@ -756,11 +815,13 @@ export class Editor3D {
   private updateToolbar(): void {
     const r = this.toolbarRefs;
     if (!r.cube) return;
-    r.cube.setAttribute('aria-pressed', String(this.shapeKind === 'cube'));
-    r.wedge!.setAttribute('aria-pressed', String(this.shapeKind === 'wedge'));
+    const adding = !this.erasing;
+    r.cube.setAttribute('aria-pressed', String(adding && this.shapeKind === 'cube'));
+    r.wedge!.setAttribute('aria-pressed', String(adding && this.shapeKind === 'wedge'));
+    r.erase!.setAttribute('aria-pressed', String(this.erasing));
     for (const [id, b] of r.orient) {
-      b.setAttribute('aria-pressed', String(this.shapeKind === 'wedge' && this.wedge === id));
-      b.classList.toggle('dim', this.shapeKind !== 'wedge');
+      b.setAttribute('aria-pressed', String(adding && this.shapeKind === 'wedge' && this.wedge === id));
+      b.classList.toggle('dim', !adding || this.shapeKind !== 'wedge');
     }
     r.undo!.disabled = !this.history.canUndo;
     r.redo!.disabled = !this.history.canRedo;

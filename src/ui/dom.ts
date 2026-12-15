@@ -23,6 +23,22 @@ export function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<
   return el;
 }
 
+/** Eraser icon for the Erase tool of the 3D editor and the drawing sheet. */
+export function eraserIcon(): SVGSVGElement {
+  const icon = svg('svg', { viewBox: '0 0 24 24', class: 'icon', 'aria-hidden': 'true' });
+  icon.append(
+    svg('path', {
+      d: 'M14.5 4.5 L20 10 L11 19 L6 19 L3.5 16.5 Z M9 10 L14.5 15.5 M6 19 L21 19',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 1.6,
+      'stroke-linejoin': 'round',
+      'stroke-linecap': 'round',
+    }),
+  );
+  return icon;
+}
+
 /** True if a keyboard event comes from a text field (shortcuts should be ignored). */
 const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file']);
 
