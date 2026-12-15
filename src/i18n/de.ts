@@ -225,6 +225,19 @@ export const de: Messages = {
     stale: 'Du hast die Zeichnung seit der letzten Prüfung geändert. Drücke noch einmal „Prüfen“.',
     congrats: 'Glückwunsch! Die drei Ansichten sind richtig und gut angeordnet.',
     notFound: (view: string) => `Ich finde ${view} nicht auf dem Blatt.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'Die Zeichnung oben links', top: 'Die Zeichnung oben', topRight: 'Die Zeichnung oben rechts', below: 'Die Zeichnung unten', right: 'Die Zeichnung rechts', left: 'Die Zeichnung links' };
+      const D = { front: 'der Vorderansicht', top: 'der Draufsicht', left: 'der Seitenansicht von links', right: 'der Seitenansicht von rechts' };
+      return `${P[pos]} ähnelt eher ${D[actual]} als ${D[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'Die Zeichnung oben links', top: 'Die Zeichnung oben', topRight: 'Die Zeichnung oben rechts', below: 'Die Zeichnung unten', right: 'Die Zeichnung rechts', left: 'Die Zeichnung links' };
+      const D = { front: 'der Vorderansicht', top: 'der Draufsicht', left: 'der Seitenansicht von links', right: 'der Seitenansicht von rechts' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? '1 Linie fehlt' : `${n.missing} Linien fehlen`);
+      if (n.extra) parts.push(n.extra === 1 ? '1 Linie zu viel' : `${n.extra} Linien zu viel`);
+      return `${P[pos]} passt nicht zu ${D[expected]}` + (parts.length ? ': ' + parts.join(' und ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? '1 Linie zu viel' : `${n.extra} Linien zu viel`);

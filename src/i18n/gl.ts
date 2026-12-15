@@ -225,6 +225,19 @@ export const gl: Messages = {
     stale: 'Cambiaches o debuxo desde a última corrección. Preme «Corrixir» outra vez.',
     congrats: 'Parabéns! As tres vistas son correctas e están ben colocadas.',
     notFound: (view: string) => `Non atopo ${view} na folla.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'O debuxo de arriba á esquerda', top: 'O debuxo de arriba', topRight: 'O debuxo de arriba á dereita', below: 'O debuxo de abaixo', right: 'O debuxo da dereita', left: 'O debuxo da esquerda' };
+      const A = { front: 'ao alzado', top: 'á planta', left: 'ao perfil esquerdo', right: 'ao perfil dereito' };
+      return `${P[pos]} parécese máis ${A[actual]} que ${A[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'O debuxo de arriba á esquerda', top: 'O debuxo de arriba', topRight: 'O debuxo de arriba á dereita', below: 'O debuxo de abaixo', right: 'O debuxo da dereita', left: 'O debuxo da esquerda' };
+      const C = { front: 'co alzado', top: 'coa planta', left: 'co perfil esquerdo', right: 'co perfil dereito' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? 'falta 1 liña' : `faltan ${n.missing} liñas`);
+      if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 liña' : `sobran ${n.extra} liñas`);
+      return `${P[pos]} non coincide ${C[expected]}` + (parts.length ? ': ' + parts.join(' e ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 liña' : `sobran ${n.extra} liñas`);

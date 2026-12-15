@@ -7,11 +7,17 @@
  *    segments; the best few become options.
  * 3. All combinations of one option (or none) per view are evaluated, with
  *    non-overlapping view windows. The winner minimises, in order: wrong
- *    segments (extra + missing), placement issues, and variants used.
- *    Ties between identical views (e.g. three squares) are thus resolved by
- *    the European layout.
+ *    segments (extra + missing) plus a penalty for each doubtful assignment
+ *    that goes against the position of its block (see roles.ts), placement
+ *    issues, and variants used. A block that matches a view exactly is never
+ *    penalized, so a well-drawn view in the wrong place is still recognised
+ *    (and its placement reported). Ties between identical views (e.g. three
+ *    squares) are thus resolved by the European layout.
  * 4. Extra segments are attributed to the nearest view in their block, or
  *    reported as stray lines. Segments on hidden edges are never extra.
+ * 5. For a view not found, if a block sits where that view goes, the grade
+ *    says which other view it looks like, or how far it is from the view
+ *    (see PositionHint), so the student is not told "not found".
  *
  * Line types: visible edges must be solid. When hidden edges are graded they
  * must be drawn too, dashed; otherwise they are optional and any line type on
@@ -23,6 +29,7 @@ import { DEFAULT_PROFILE, type ProfileSide, VIEW_KINDS, type ViewKind } from '..
 import { type Block, findBlocks } from './blocks';
 import type { ExpectedViews, ShapeOption, Variant } from './expected';
 import { type PlacementResult, checkPlacement } from './placement';
+import { type BlockPos, type BlockRole, blockRoles } from './roles';
 
 export interface ViewGrade {
   kind: ViewKind;
@@ -52,8 +59,24 @@ export interface GradeOptions {
   profileSide?: ProfileSide;
 }
 
+/**
+ * About a view that was not found, when a block sits where it goes:
+ * the block looks like another view (looksLike), or it is compared with
+ * the expected view at its best position (missing and extra lines).
+ */
+export interface PositionHint {
+  pos: BlockPos;
+  looksLike: ViewKind | null;
+  missing: number;
+  extra: number;
+  /** The segments of that block. */
+  segs: SegKey[];
+}
+
 export interface ToViewsGrade {
   views: Record<ViewKind, ViewGrade>;
+  /** Hints for views not found (see PositionHint). */
+  hints: Partial<Record<ViewKind, PositionHint>>;
   /** Extra lines that do not belong to any view. */
   stray: SegKey[];
   placement: PlacementResult;
@@ -71,12 +94,19 @@ interface Option {
   placedHidden: SegSet;
   window: BBox;
   matched: number;
+  /** The block is exactly this view: every edge drawn, nothing else in the block. */
+  exact: boolean;
 }
 
 const TRANSLATIONS_PER_BLOCK = 3;
 const OPTIONS_PER_VIEW = 8;
 /** A view is only "found" in a block if at least this share of its edges is drawn there. */
 const MIN_MATCH_SHARE = 0.4;
+/**
+ * Cost, in wrong segments, of a doubtful assignment (block not matched
+ * exactly) that contradicts the position of the block.
+ */
+const POSITION_PENALTY = 4;
 
 function countIn(a: Iterable<SegKey>, b: ReadonlySet<SegKey>): number {
   let n = 0;
@@ -136,7 +166,8 @@ function makeOptions(kind: ViewKind, options: ShapeOption[], blocks: Block[]): O
           const strayInWindow = block.segs.some((k) => !placed.has(k) && !placedHidden.has(k) && insideWindow(k, window));
           if (strayInWindow) continue;
         }
-        out.push({ kind, opt, block: bi, offset, placed, placedHidden, window, matched });
+        const exact = matched === placed.size && block.segs.every((k) => placed.has(k) || placedHidden.has(k));
+        out.push({ kind, opt, block: bi, offset, placed, placedHidden, window, matched, exact });
       }
     }
   });
@@ -160,6 +191,7 @@ function distToWindow(k: SegKey, w: BBox): number {
 
 interface Evaluation {
   combo: Array<Option | null>;
+  /** Wrong segments plus position penalties. */
   errors: number;
   issues: number;
   variants: number;
@@ -170,6 +202,7 @@ interface Lines extends DrawnLines {
   all: SegSet;
   gradeHidden: boolean;
   side: ProfileSide;
+  roles: Array<BlockRole | null>;
 }
 
 function evaluate(combo: Array<Option | null>, expected: ExpectedViews, lines: Lines): Evaluation | null {
@@ -204,9 +237,13 @@ function evaluate(combo: Array<Option | null>, expected: ExpectedViews, lines: L
   const windows: Partial<Record<ViewKind, BBox>> = {};
   combo.forEach((o, i) => { if (o) windows[VIEW_KINDS[i]] = o.window; });
   const placement = checkPlacement(windows, lines.side);
+  const againstPosition = chosen.filter((o) => {
+    const role = lines.roles[o.block];
+    return !o.exact && role !== null && role.kind !== o.kind;
+  }).length;
   return {
     combo,
-    errors: extra + missing + wrong,
+    errors: extra + missing + wrong + POSITION_PENALTY * againstPosition,
     issues: placement.issues.length,
     variants: chosen.filter((o) => o.opt.variant !== 'plain').length,
     placement,
@@ -229,8 +266,10 @@ export function gradeToViews(expected: ExpectedViews, drawnInput: SegSet | Drawn
   const split: DrawnLines = isSegSet(drawnInput) ? { solid: drawnInput, dashed: new Set() } : drawnInput;
   const gradeHidden = !!opts.gradeHidden;
   const drawn: SegSet = new Set([...split.solid, ...split.dashed]);
-  const lines: Lines = { ...split, all: drawn, gradeHidden, side: opts.profileSide ?? DEFAULT_PROFILE };
+  const side = opts.profileSide ?? DEFAULT_PROFILE;
   const blocks = findBlocks(drawn);
+  const roles = blockRoles(blocks.map((b) => b.box), side);
+  const lines: Lines = { ...split, all: drawn, gradeHidden, side, roles };
   const blockOf = new Map<SegKey, number>();
   blocks.forEach((b, i) => b.segs.forEach((k) => blockOf.set(k, i)));
 
@@ -301,12 +340,39 @@ export function gradeToViews(expected: ExpectedViews, drawnInput: SegSet | Drawn
     };
   });
 
+  const hints: Partial<Record<ViewKind, PositionHint>> = {};
+  roles.forEach((role, bi) => {
+    if (!role || views[role.kind].found) return;
+    const owner = combo.find((o) => o?.block === bi);
+    const segs = [...blocks[bi].segs].sort();
+    if (owner) {
+      hints[role.kind] = { pos: role.pos, looksLike: owner.kind, missing: 0, extra: 0, segs };
+      return;
+    }
+    hints[role.kind] = { pos: role.pos, looksLike: null, ...compareBlock(expected[role.kind][0].shape, blocks[bi]), segs };
+  });
+
   return {
     views,
+    hints,
     stray: stray.sort(),
     placement,
     gradeHidden,
     profileSide: lines.side,
     allCorrect: VIEW_KINDS.every((k) => views[k].correct) && placement.ok && stray.length === 0,
   };
+}
+
+/** Missing and extra lines of a block compared with a view, at the view's best position. */
+function compareBlock(shape: ExpectedViews[ViewKind][number]['shape'], block: Block): { missing: number; extra: number } {
+  let best = { missing: shape.visible.size, extra: block.segs.length };
+  for (const [dx, dy] of voteTranslations(shape.visible, block.segs)) {
+    const placed = translate(shape.visible, dx, dy);
+    const hidden = translate(shape.hidden, dx, dy);
+    const blockSet = new Set(block.segs);
+    const missing = [...placed].filter((k) => !blockSet.has(k)).length;
+    const extra = block.segs.filter((k) => !placed.has(k) && !hidden.has(k)).length;
+    if (missing + extra < best.missing + best.extra) best = { missing, extra };
+  }
+  return best;
 }

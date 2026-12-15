@@ -225,6 +225,19 @@ export const ca: Messages = {
     stale: 'Has canviat el dibuix des de l’última correcció. Prem «Corregir» una altra vegada.',
     congrats: 'Enhorabona! Les tres vistes són correctes i estan ben col·locades.',
     notFound: (view: string) => `No trobo ${view} al full.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'El dibuix de dalt a l’esquerra', top: 'El dibuix de dalt', topRight: 'El dibuix de dalt a la dreta', below: 'El dibuix de baix', right: 'El dibuix de la dreta', left: 'El dibuix de l’esquerra' };
+      const A = { front: 'a l’alçat', top: 'a la planta', left: 'al perfil esquerre', right: 'al perfil dret' };
+      return `${P[pos]} s’assembla més ${A[actual]} que ${A[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'El dibuix de dalt a l’esquerra', top: 'El dibuix de dalt', topRight: 'El dibuix de dalt a la dreta', below: 'El dibuix de baix', right: 'El dibuix de la dreta', left: 'El dibuix de l’esquerra' };
+      const N = { front: 'l’alçat', top: 'la planta', left: 'el perfil esquerre', right: 'el perfil dret' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? 'falta 1 línia' : `falten ${n.missing} línies`);
+      if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 línia' : `sobren ${n.extra} línies`);
+      return `${P[pos]} no coincideix amb ${N[expected]}` + (parts.length ? ': ' + parts.join(' i ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 línia' : `sobren ${n.extra} línies`);

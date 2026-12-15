@@ -223,6 +223,19 @@ export const ar: Messages = {
     stale: 'غيّرت الرسم منذ آخر تصحيح. اضغط «تصحيح» مرة أخرى.',
     congrats: 'أحسنت! المساقط الثلاثة صحيحة ومرتبة جيدًا.',
     notFound: (view: string) => `لا أجد ${view} في الورقة.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'الرسم في أعلى اليسار', top: 'الرسم في الأعلى', topRight: 'الرسم في أعلى اليمين', below: 'الرسم في الأسفل', right: 'الرسم على اليمين', left: 'الرسم على اليسار' };
+      const N = { front: 'المسقط الأمامي', top: 'المسقط الأفقي', left: 'المسقط الجانبي الأيسر', right: 'المسقط الجانبي الأيمن' };
+      return `${P[pos]} يشبه ${N[actual]} أكثر من ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'الرسم في أعلى اليسار', top: 'الرسم في الأعلى', topRight: 'الرسم في أعلى اليمين', below: 'الرسم في الأسفل', right: 'الرسم على اليمين', left: 'الرسم على اليسار' };
+      const N = { front: 'المسقط الأمامي', top: 'المسقط الأفقي', left: 'المسقط الجانبي الأيسر', right: 'المسقط الجانبي الأيمن' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(`خطوط ناقصة: ${n.missing}`);
+      if (n.extra) parts.push(`خطوط زائدة: ${n.extra}`);
+      return `${P[pos]} لا يطابق ${N[expected]}` + (parts.length ? ': ' + parts.join('، ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(`خطوط زائدة: ${n.extra}`);

@@ -225,6 +225,19 @@ export const fr: Messages = {
     stale: 'Tu as modifié le dessin depuis la dernière correction. Appuie de nouveau sur « Corriger ».',
     congrats: 'Bravo ! Les trois vues sont justes et bien placées.',
     notFound: (view: string) => `Je ne trouve pas ${view} sur la feuille.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'Le dessin en haut à gauche', top: 'Le dessin en haut', topRight: 'Le dessin en haut à droite', below: 'Le dessin en bas', right: 'Le dessin à droite', left: 'Le dessin à gauche' };
+      const N = { front: 'la vue de face', top: 'la vue de dessus', left: 'la vue de gauche', right: 'la vue de droite' };
+      return `${P[pos]} ressemble plus à ${N[actual]} qu’à ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'Le dessin en haut à gauche', top: 'Le dessin en haut', topRight: 'Le dessin en haut à droite', below: 'Le dessin en bas', right: 'Le dessin à droite', left: 'Le dessin à gauche' };
+      const N = { front: 'la vue de face', top: 'la vue de dessus', left: 'la vue de gauche', right: 'la vue de droite' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? '1 ligne manquante' : `${n.missing} lignes manquantes`);
+      if (n.extra) parts.push(n.extra === 1 ? '1 ligne en trop' : `${n.extra} lignes en trop`);
+      return `${P[pos]} ne correspond pas à ${N[expected]}` + (parts.length ? ' : ' + parts.join(' et ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? '1 ligne en trop' : `${n.extra} lignes en trop`);

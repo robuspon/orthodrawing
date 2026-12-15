@@ -225,6 +225,19 @@ export const pt: Messages = {
     stale: 'Mudaste o desenho desde a última correção. Prime «Corrigir» outra vez.',
     congrats: 'Parabéns! As três vistas estão certas e bem colocadas.',
     notFound: (view: string) => `Não encontro ${view} na folha.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'O desenho de cima à esquerda', top: 'O desenho de cima', topRight: 'O desenho de cima à direita', below: 'O desenho de baixo', right: 'O desenho da direita', left: 'O desenho da esquerda' };
+      const N = { front: 'o alçado principal', top: 'a planta', left: 'o alçado lateral esquerdo', right: 'o alçado lateral direito' };
+      return `${P[pos]} parece-se mais com ${N[actual]} do que com ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'O desenho de cima à esquerda', top: 'O desenho de cima', topRight: 'O desenho de cima à direita', below: 'O desenho de baixo', right: 'O desenho da direita', left: 'O desenho da esquerda' };
+      const N = { front: 'o alçado principal', top: 'a planta', left: 'o alçado lateral esquerdo', right: 'o alçado lateral direito' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? 'falta 1 linha' : `faltam ${n.missing} linhas`);
+      if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 linha' : `sobram ${n.extra} linhas`);
+      return `${P[pos]} não coincide com ${N[expected]}` + (parts.length ? ': ' + parts.join(' e ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 linha' : `sobram ${n.extra} linhas`);

@@ -223,6 +223,19 @@ export const zh: Messages = {
     stale: '上次批改后你修改了图。请再按一次“批改”。',
     congrats: '太棒了！三个视图都正确，布局也正确。',
     notFound: (view: string) => `在图纸上找不到${view}。`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: '左上方的图', top: '上方的图', topRight: '右上方的图', below: '下方的图', right: '右边的图', left: '左边的图' };
+      const N = { front: '主视图', top: '俯视图', left: '左视图', right: '右视图' };
+      return `${P[pos]}更像${N[actual]}，而不是${N[expected]}。`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: '左上方的图', top: '上方的图', topRight: '右上方的图', below: '下方的图', right: '右边的图', left: '左边的图' };
+      const N = { front: '主视图', top: '俯视图', left: '左视图', right: '右视图' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(`少了 ${n.missing} 条线`);
+      if (n.extra) parts.push(`多了 ${n.extra} 条线`);
+      return `${P[pos]}与${N[expected]}不符` + (parts.length ? '：' + parts.join('，') : '') + '。';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(`多了 ${n.extra} 条线`);

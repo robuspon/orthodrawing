@@ -225,6 +225,19 @@ export const it: Messages = {
     stale: 'Hai cambiato il disegno dall’ultima correzione. Premi di nuovo «Correggi».',
     congrats: 'Complimenti! Le tre viste sono giuste e ben disposte.',
     notFound: (view: string) => `Non trovo ${view} nel foglio.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'Il disegno in alto a sinistra', top: 'Il disegno in alto', topRight: 'Il disegno in alto a destra', below: 'Il disegno in basso', right: 'Il disegno a destra', left: 'Il disegno a sinistra' };
+      const A = { front: 'alla vista frontale', top: 'alla pianta', left: 'alla vista laterale sinistra', right: 'alla vista laterale destra' };
+      return `${P[pos]} somiglia più ${A[actual]} che ${A[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'Il disegno in alto a sinistra', top: 'Il disegno in alto', topRight: 'Il disegno in alto a destra', below: 'Il disegno in basso', right: 'Il disegno a destra', left: 'Il disegno a sinistra' };
+      const A = { front: 'alla vista frontale', top: 'alla pianta', left: 'alla vista laterale sinistra', right: 'alla vista laterale destra' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? 'manca 1 linea' : `mancano ${n.missing} linee`);
+      if (n.extra) parts.push(n.extra === 1 ? '1 linea in più' : `${n.extra} linee in più`);
+      return `${P[pos]} non corrisponde ${A[expected]}` + (parts.length ? ': ' + parts.join(' e ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? '1 linea in più' : `${n.extra} linee in più`);

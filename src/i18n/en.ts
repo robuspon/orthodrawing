@@ -225,6 +225,19 @@ export const en: Messages = {
     stale: 'You have changed the drawing since the last check. Press «Check» again.',
     congrats: 'Well done! The three views are correct and well placed.',
     notFound: (view: string) => `I cannot find ${view} on the sheet.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'The drawing at the top left', top: 'The drawing at the top', topRight: 'The drawing at the top right', below: 'The drawing at the bottom', right: 'The drawing on the right', left: 'The drawing on the left' };
+      const N = { front: 'the front view', top: 'the top view', left: 'the left side view', right: 'the right side view' };
+      return `${P[pos]} looks more like ${N[actual]} than ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'The drawing at the top left', top: 'The drawing at the top', topRight: 'The drawing at the top right', below: 'The drawing at the bottom', right: 'The drawing on the right', left: 'The drawing on the left' };
+      const N = { front: 'the front view', top: 'the top view', left: 'the left side view', right: 'the right side view' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? '1 line is missing' : `${n.missing} lines are missing`);
+      if (n.extra) parts.push(n.extra === 1 ? '1 line is extra' : `${n.extra} lines are extra`);
+      return `${P[pos]} does not match ${N[expected]}` + (parts.length ? ': ' + parts.join(' and ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? '1 extra line' : `${n.extra} extra lines`);
