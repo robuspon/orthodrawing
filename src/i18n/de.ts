@@ -155,7 +155,8 @@ export const de: Messages = {
     isoAltAdded: 'es hat einen Block mehr.',
     isoAltRemoved: 'es hat einen Block weniger.',
     isoAltChanged: 'es hat einen Block mit anderer Form (Würfel oder Keil, oder die Rampe gedreht).',
-    isoAltLegend: 'Orange: die Kanten, die sich ändern; gestrichelt: die verdeckten.',
+    isoAltLegend: 'Orange: Kanten, die nur eines der beiden Werkstücke hat; gestrichelt: die verdeckten.',
+    isoAmbiguousMine: 'Dein Werkstück',
   },
   open: {
     title: 'Aufgabe öffnen',

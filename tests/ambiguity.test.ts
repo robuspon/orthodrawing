@@ -56,6 +56,13 @@ describe('findAmbiguousPiece', () => {
     for (const side of ['left', 'right'] as const) for (const iso of ['left', 'right'] as const) expect(findAmbiguousPiece(l, side, iso, true)).toBeNull();
   });
 
+  it('does not suggest a block turned into a ramp seen edge-on', () => {
+    // A bar with a gable roof: the top right cube could be a ramp rising to the
+    // front with the same views, but from the front-left that ramp is edge-on.
+    const p = pieceFrom([4, 1, 3], [[0, 0, 0], [1, 0, 0], [1, 0, 1], [1, 0, 2, 2], [2, 0, 0], [2, 0, 1], [2, 0, 2, 3], [3, 0, 0], [3, 0, 1]]);
+    expect(findAmbiguousPiece(p, 'left', 'left', false)).toBeNull();
+  });
+
   it('only returns real alternatives for the samples', () => {
     for (const s of SAMPLES)
       for (const side of ['left', 'right'] as const)

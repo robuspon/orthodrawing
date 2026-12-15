@@ -301,7 +301,9 @@ h1, h2 { margin: 0; }
 .ambiguity-note { padding: 4px 14px; }
 .ambiguity-note .warning-note { margin: 0; }
 .ambiguity-note figure { margin: 4px 0 8px; text-align: center; }
-.ambiguity-note figure .iso-preview { display: block; margin: 0 auto; width: 100%; max-width: 180px; max-height: 180px; height: auto; }
+.ambiguity-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ambiguity-note figure .iso-preview { display: block; margin: 0 auto; width: 100%; max-width: 240px; max-height: 220px; height: auto; }
+.ambiguity-legend { margin: 0 0 6px; font-size: .8rem; color: var(--muted); text-align: center; }
 .ambiguity-note figcaption { font-size: .8rem; color: var(--muted); }
 .views-sheet .seg.changed { stroke: #ea580c; }
 .views-sheet .seg.visible.changed { stroke-width: 4; }

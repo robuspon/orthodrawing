@@ -6,13 +6,17 @@
  * this looks for the common case: a piece that differs from the teacher's
  * in a single cell (a block added, removed or changed) inside its bounding
  * box (cells outside it would change the views).
+ *
+ * A block that becomes a ramp seen edge-on from the perspective's side is
+ * not tried: the views show it as a plain square, so no student imagines
+ * it, and in the perspective it only removes lines.
  */
 import { type Cell, type Piece, clonePiece, cropToContent, getCell, isConnected, setCell, validatePiece } from '../piece';
 import { type SegSet, bbox, setsEqual, translate } from '../segments';
 import { Shape, type ShapeId } from '../shapes';
 import { type ProfileSide, type Projection, candidateSegments, featureEdges, isVisibleEdge, viewFrame } from '../views';
 import { type IsoSet, isoBBox, translateIso } from './isoLattice';
-import { computeIsoView } from './isoView';
+import { computeIsoView, isEdgeOnRamp } from './isoView';
 
 /**
  * A cell with cubes on all six sides: changing it only makes a hollow inside
@@ -73,7 +77,7 @@ export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: Profile
         const current = getCell(base, x, y, z);
         if (enclosed(base, x, y, z)) continue;
         for (const s of ALL_SHAPES) {
-          if (s === current) continue;
+          if (s === current || (s !== Shape.Empty && isEdgeOnRamp(s, isoSide))) continue;
           const q = clonePiece(base);
           setCell(q, x, y, z, s);
           if (q.cells.every((c) => c === Shape.Empty) || validatePiece(q).length > 0 || !isConnected(q)) continue;

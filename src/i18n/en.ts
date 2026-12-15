@@ -155,7 +155,8 @@ export const en: Messages = {
     isoAltAdded: 'it has one more block.',
     isoAltRemoved: 'it has one block less.',
     isoAltChanged: 'it has a block of another shape (cube or wedge, or the ramp turned).',
-    isoAltLegend: 'In orange, the edges that change; dashed, the hidden ones.',
+    isoAltLegend: 'In orange, the edges one piece has and the other does not; dashed, the hidden ones.',
+    isoAmbiguousMine: 'Your piece',
   },
   open: {
     title: 'Open exercise',

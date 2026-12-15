@@ -153,7 +153,8 @@ export const es = {
     isoAltAdded: 'tiene un bloque más.',
     isoAltRemoved: 'tiene un bloque menos.',
     isoAltChanged: 'tiene un bloque de otra forma (cubo o cuña, o la rampa girada).',
-    isoAltLegend: 'En naranja, las aristas que cambian; en discontinua, las ocultas.',
+    isoAltLegend: 'En naranja, las aristas que tiene una pieza y la otra no; en discontinua, las ocultas.',
+    isoAmbiguousMine: 'Tu pieza',
   },
   open: {
     title: 'Abrir ejercicio',

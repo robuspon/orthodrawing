@@ -19,7 +19,7 @@
  */
 import { type Piece, castRay, forEachFilled, type PieceHit } from '../piece';
 import { getShape } from '../shapes';
-import type { Vec3 } from '../shapes';
+import type { SolidShapeId, Vec3 } from '../shapes';
 import type { Node2 } from '../segments';
 import { DEFAULT_PROFILE, type ProfileSide, featureEdges, type Edge3 } from '../views';
 import { FINE, type IsoKey, type IsoSet, decomposeFine, isoEndpoints, isoToScreen, screenToIso } from './isoLattice';
@@ -142,13 +142,18 @@ const EYE: Record<ProfileSide, Vec3> = { left: [-1, -1, 1], right: [1, -1, 1] };
  * (nothing may be stacked on a wedge), so every one of them counts.
  */
 export function edgeOnRamps(p: Piece, side: ProfileSide): number {
-  const eye = EYE[side];
   let n = 0;
   forEachFilled(p, (_x, _y, _z, s) => {
-    const shape = getShape(s);
-    if (!shape.isWedge) return;
-    const ramp = shape.planes.find((pl) => pl.n[0] !== 0 && pl.n[2] !== 0 || pl.n[1] !== 0 && pl.n[2] !== 0);
-    if (ramp && Math.abs(ramp.n[0] * eye[0] + ramp.n[1] * eye[1] + ramp.n[2] * eye[2]) < 1e-9) n++;
+    if (isEdgeOnRamp(s, side)) n++;
   });
   return n;
+}
+
+/** True if the shape is a wedge whose ramp is seen edge-on from the side. */
+export function isEdgeOnRamp(s: SolidShapeId, side: ProfileSide): boolean {
+  const shape = getShape(s);
+  if (!shape.isWedge) return false;
+  const eye = EYE[side];
+  const ramp = shape.planes.find((pl) => pl.n[0] !== 0 && pl.n[2] !== 0 || pl.n[1] !== 0 && pl.n[2] !== 0);
+  return !!ramp && Math.abs(ramp.n[0] * eye[0] + ramp.n[1] * eye[1] + ramp.n[2] * eye[2]) < 1e-9;
 }

@@ -153,7 +153,8 @@ export const zh: Messages = {
     isoAltAdded: '它多一个方块。',
     isoAltRemoved: '它少一个方块。',
     isoAltChanged: '它有一个方块形状不同（立方体或楔块，或斜坡方向不同）。',
-    isoAltLegend: '橙色为变化的棱线；虚线为不可见的棱线。',
+    isoAltLegend: '橙色为只有其中一个零件才有的棱线；虚线为不可见的棱线。',
+    isoAmbiguousMine: '你的零件',
   },
   open: {
     title: '打开练习',

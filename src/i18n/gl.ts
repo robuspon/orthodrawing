@@ -155,7 +155,8 @@ export const gl: Messages = {
     isoAltAdded: 'ten un bloque máis.',
     isoAltRemoved: 'ten un bloque menos.',
     isoAltChanged: 'ten un bloque doutra forma (cubo ou cuña, ou a rampla xirada).',
-    isoAltLegend: 'En laranxa, as arestas que cambian; en descontinua, as ocultas.',
+    isoAltLegend: 'En laranxa, as arestas que ten unha peza e a outra non; en descontinua, as ocultas.',
+    isoAmbiguousMine: 'A túa peza',
   },
   open: {
     title: 'Abrir exercicio',

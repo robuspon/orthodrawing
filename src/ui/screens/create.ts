@@ -2,6 +2,7 @@
 import { type Piece, DEFAULT_SIZE, countFilled, createPiece, isConnected } from '../../core/piece';
 import { HASH_PREFIX, encodeExercise, exerciseToFile, slug } from '../../core/share/codec';
 import { findAmbiguousPiece } from '../../core/iso/ambiguity';
+import type { IsoKey } from '../../core/iso/isoLattice';
 import { computeIsoView, edgeOnRamps } from '../../core/iso/isoView';
 import { type AnswerMode, DEFAULT_ROTATION, type Exercise, type ExerciseMode, MAX_TITLE_LENGTH, type RotationMode } from '../../core/share/exercise';
 import { DEFAULT_PROFILE, type ProfileSide, computeViews, otherSide } from '../../core/views';
@@ -268,17 +269,24 @@ export function createScreen(nav: Navigator): Screen {
     // Both pieces share the cropped grid, so their perspectives use the same coordinates.
     const mine = computeIsoView(amb.base, isoSide);
     const alt = computeIsoView(amb.alternative, isoSide);
-    const changed = new Set([...alt.visible].filter((k) => !mine.visible.has(k)));
-    for (const k of alt.hidden) if (!mine.visible.has(k) && !mine.hidden.has(k)) changed.add(k);
+    // Each drawing marks in orange the lines it has and the other lacks.
+    const diff = (a: typeof mine, b: typeof mine): Set<IsoKey> => {
+      const out = new Set([...a.visible].filter((k) => !b.visible.has(k)));
+      for (const k of a.hidden) if (!b.visible.has(k) && !b.hidden.has(k)) out.add(k);
+      return out;
+    };
     const what = amb.from === 0 ? t.create.isoAltAdded : amb.to === 0 ? t.create.isoAltRemoved : t.create.isoAltChanged;
+    const figure = (v: typeof mine, other: typeof mine, caption: Node) =>
+      h('figure', {}, isoPerspectiveSvg(v.visible, v.hidden, true, caption.textContent ?? '', diff(v, other)), h('figcaption', {}, caption));
     ambiguityNote.replaceChildren(
       h('p', { class: 'note warning-note' }, `⚠ ${t.create.isoAmbiguous}${otherFine ? ` ${t.create.isoAmbiguousOther}` : ''}`),
       h(
-        'figure',
-        {},
-        isoPerspectiveSvg(alt.visible, alt.hidden, true, t.create.isoAmbiguousAlt, changed),
-        h('figcaption', {}, h('strong', {}, `${t.create.isoAmbiguousAlt}: `), what, h('br'), t.create.isoAltLegend),
+        'div',
+        { class: 'ambiguity-compare' },
+        figure(mine, alt, h('strong', {}, t.create.isoAmbiguousMine)),
+        figure(alt, mine, h('span', {}, h('strong', {}, t.create.isoAmbiguousAlt), h('br'), what)),
       ),
+      h('p', { class: 'ambiguity-legend' }, t.create.isoAltLegend),
     );
     setAmbiguous(true);
   }

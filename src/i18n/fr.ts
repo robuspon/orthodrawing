@@ -155,7 +155,8 @@ export const fr: Messages = {
     isoAltAdded: 'elle a un bloc de plus.',
     isoAltRemoved: 'elle a un bloc de moins.',
     isoAltChanged: 'elle a un bloc d’une autre forme (cube ou coin, ou la rampe tournée).',
-    isoAltLegend: 'En orange, les arêtes qui changent ; en pointillés, les arêtes cachées.',
+    isoAltLegend: 'En orange, les arêtes qu’une pièce a et l’autre non ; en pointillés, les arêtes cachées.',
+    isoAmbiguousMine: 'Ta pièce',
   },
   open: {
     title: 'Ouvrir un exercice',

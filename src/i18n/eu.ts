@@ -155,7 +155,8 @@ export const eu: Messages = {
     isoAltAdded: 'bloke bat gehiago du.',
     isoAltRemoved: 'bloke bat gutxiago du.',
     isoAltChanged: 'beste forma bateko bloke bat du (kuboa edo ziria, edo arrapala biratuta).',
-    isoAltLegend: 'Laranjaz, aldatzen diren ertzak; marra etenez, ezkutukoak.',
+    isoAltLegend: 'Laranjaz, pieza batek duen eta besteak ez duen ertzak; marra etenez, ezkutukoak.',
+    isoAmbiguousMine: 'Zure pieza',
   },
   open: {
     title: 'Ariketa ireki',

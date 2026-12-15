@@ -155,7 +155,8 @@ export const pt: Messages = {
     isoAltAdded: 'tem um bloco a mais.',
     isoAltRemoved: 'tem um bloco a menos.',
     isoAltChanged: 'tem um bloco de outra forma (cubo ou cunha, ou a rampa rodada).',
-    isoAltLegend: 'A laranja, as arestas que mudam; a tracejado, as ocultas.',
+    isoAltLegend: 'A laranja, as arestas que uma peça tem e a outra não; a tracejado, as ocultas.',
+    isoAmbiguousMine: 'A tua peça',
   },
   open: {
     title: 'Abrir exercício',

@@ -155,7 +155,8 @@ export const it: Messages = {
     isoAltAdded: 'ha un blocco in più.',
     isoAltRemoved: 'ha un blocco in meno.',
     isoAltChanged: 'ha un blocco di un’altra forma (cubo o cuneo, o la rampa girata).',
-    isoAltLegend: 'In arancione, gli spigoli che cambiano; tratteggiati, quelli nascosti.',
+    isoAltLegend: 'In arancione, gli spigoli che un pezzo ha e l’altro no; tratteggiati, quelli nascosti.',
+    isoAmbiguousMine: 'Il tuo pezzo',
   },
   open: {
     title: 'Apri esercizio',

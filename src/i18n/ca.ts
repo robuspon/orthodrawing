@@ -155,7 +155,8 @@ export const ca: Messages = {
     isoAltAdded: 'té un bloc més.',
     isoAltRemoved: 'té un bloc menys.',
     isoAltChanged: 'té un bloc d’una altra forma (cub o tascó, o la rampa girada).',
-    isoAltLegend: 'En taronja, les arestes que canvien; en discontínua, les ocultes.',
+    isoAltLegend: 'En taronja, les arestes que té una peça i l’altra no; en discontínua, les ocultes.',
+    isoAmbiguousMine: 'La teva peça',
   },
   open: {
     title: 'Obrir exercici',
