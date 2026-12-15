@@ -84,6 +84,8 @@ export const pt: Messages = {
     clearConfirm: 'Tens a certeza de que queres apagar todo o desenho?',
     help: 'Clique: começar ou continuar a linha · Clique no mesmo ponto, clique direito ou Esc: terminar · Clique direito numa linha: apagá-la · D: contínua/tracejada',
     helpTouch: 'Toque: começar ou continuar a linha · Tocar outra vez no mesmo ponto: terminar · Com «Apagar» ativado, toca numa linha para a apagar',
+    panHelp: 'Folha grande: arrasta com o botão do meio ou com a barra de espaços premida para te deslocares nela',
+    panHelpTouch: 'Folha grande: desliza o dedo para te deslocares nela',
     eraseTitle: 'Apagar linhas: toca ou clica numa linha para a apagar',
     lineType: 'Tipo de linha',
     solid: 'Contínua',

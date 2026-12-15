@@ -87,6 +87,9 @@ export const es = {
     clearConfirm: '¿Seguro que quieres borrar todo el dibujo?',
     help: 'Clic: empezar o seguir la línea · Clic en el mismo punto, clic derecho o Esc: terminar · Clic derecho sobre una línea: borrarla · D: continua/discontinua',
     helpTouch: 'Toca: empezar o seguir la línea · Toca otra vez el mismo punto: terminar · Con «Borrar» activado, toca una línea para borrarla',
+    /** Shown when the sheet is too big to fit at a comfortable size and can be moved. */
+    panHelp: 'Hoja grande: arrástrala con el botón central o con la barra espaciadora pulsada para moverte por ella',
+    panHelpTouch: 'Hoja grande: desliza el dedo para moverte por ella',
     eraseTitle: 'Borrar líneas: toca o haz clic en una línea para borrarla',
     lineType: 'Tipo de línea',
     solid: 'Continua',

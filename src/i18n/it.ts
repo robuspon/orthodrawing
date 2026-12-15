@@ -84,6 +84,8 @@ export const it: Messages = {
     clearConfirm: 'Vuoi davvero cancellare tutto il disegno?',
     help: 'Clic: inizia o continua la linea · Clic sullo stesso punto, clic destro o Esc: termina · Clic destro su una linea: cancellala · D: continua/tratteggiata',
     helpTouch: 'Tocca: inizia o continua la linea · Tocca di nuovo lo stesso punto: termina · Con «Cancella» attivo, tocca una linea per cancellarla',
+    panHelp: 'Foglio grande: trascinalo con il tasto centrale o tenendo premuta la barra spaziatrice per spostarti',
+    panHelpTouch: 'Foglio grande: fai scorrere il dito per spostarti',
     eraseTitle: 'Cancella linee: tocca o fai clic su una linea per cancellarla',
     lineType: 'Tipo di linea',
     solid: 'Continua',

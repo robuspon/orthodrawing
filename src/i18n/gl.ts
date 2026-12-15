@@ -84,6 +84,8 @@ export const gl: Messages = {
     clearConfirm: 'Seguro que queres borrar todo o debuxo?',
     help: 'Clic: comezar ou seguir a liña · Clic no mesmo punto, clic dereito ou Esc: rematar · Clic dereito sobre unha liña: borrala · D: continua/descontinua',
     helpTouch: 'Toca: comezar ou seguir a liña · Toca outra vez o mesmo punto: rematar · Con «Borrar» activado, toca unha liña para borrala',
+    panHelp: 'Folla grande: arrástraa co botón central ou coa barra espaciadora premida para moverte por ela',
+    panHelpTouch: 'Folla grande: esvara o dedo para moverte por ela',
     eraseTitle: 'Borrar liñas: toca ou fai clic nunha liña para borrala',
     lineType: 'Tipo de liña',
     solid: 'Continua',

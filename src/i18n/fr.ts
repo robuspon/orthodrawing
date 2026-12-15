@@ -84,6 +84,8 @@ export const fr: Messages = {
     clearConfirm: 'Veux-tu vraiment effacer tout le dessin ?',
     help: 'Clic : commencer ou continuer la ligne · Clic sur le même point, clic droit ou Échap : terminer · Clic droit sur une ligne : l’effacer · D : continu/interrompu',
     helpTouch: 'Toucher : commencer ou continuer la ligne · Toucher de nouveau le même point : terminer · Avec « Effacer » activé, touche une ligne pour l’effacer',
+    panHelp: 'Grande feuille : fais-la glisser avec le bouton du milieu ou en maintenant la barre d’espace pour t’y déplacer',
+    panHelpTouch: 'Grande feuille : fais glisser ton doigt pour t’y déplacer',
     eraseTitle: 'Effacer des lignes : touche ou clique sur une ligne pour l’effacer',
     lineType: 'Type de trait',
     solid: 'Continu',

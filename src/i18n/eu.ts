@@ -84,6 +84,8 @@ export const eu: Messages = {
     clearConfirm: 'Ziur marrazki osoa ezabatu nahi duzula?',
     help: 'Klika: lerroa hasi edo jarraitu · Klika puntu berean, eskuineko klika edo Esc: amaitu · Eskuineko klika lerro batean: ezabatu · D: jarraitua/etena',
     helpTouch: 'Ukitu: lerroa hasi edo jarraitu · Ukitu berriro puntu bera: amaitu · «Ezabatu» aktibatuta, ukitu lerro bat ezabatzeko',
+    panHelp: 'Orri handia: arrastatu erdiko botoiarekin edo zuriune-barra sakatuta mugitzeko',
+    panHelpTouch: 'Orri handia: irristatu hatza orrian mugitzeko',
     eraseTitle: 'Lerroak ezabatu: ukitu edo egin klik lerro batean ezabatzeko',
     lineType: 'Lerro mota',
     solid: 'Jarraitua',

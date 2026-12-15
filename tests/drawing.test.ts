@@ -13,9 +13,24 @@ function draw(d: Drawing, ...pts: Array<[number, number]>): Drawing {
   return d;
 }
 
+const ROOMY = 2;
+
 describe('drawing sheet', () => {
   it('sizes the sheet with room for the three views', () => {
-    expect(sheetSizeFor({ nx: 4, ny: 3, nz: 2 })).toEqual({ width: 11, height: 9 });
+    expect(sheetSizeFor({ nx: 4, ny: 3, nz: 2 })).toEqual({ width: 14, height: 11 });
+    // Level 1 ("Escalón", 3 × 2 × 2): small pieces get the minimum sheet.
+    expect(sheetSizeFor({ nx: 3, ny: 2, nz: 2 })).toEqual({ width: 12, height: 10 });
+    expect(sheetSizeFor({ nx: 6, ny: 6, nz: 6 })).toEqual({ width: 21, height: 21 });
+  });
+
+  it('leaves room for the views two units apart, starting anywhere in the first third', () => {
+    for (let nx = 1; nx <= 6; nx++)
+      for (let ny = 1; ny <= 6; ny++)
+        for (let nz = 1; nz <= 6; nz++) {
+          const { width, height } = sheetSizeFor({ nx, ny, nz });
+          expect(Math.floor(width / 3) + nx + ROOMY + ny, `${nx}×${ny}×${nz} width`).toBeLessThanOrEqual(width);
+          expect(Math.floor(height / 3) + nz + ROOMY + ny, `${nx}×${ny}×${nz} height`).toBeLessThanOrEqual(height);
+        }
   });
 
   it('snaps to the nearest node inside the sheet', () => {
