@@ -234,6 +234,19 @@ export const ru: Messages = {
     stale: 'Ты изменил чертёж после последней проверки. Нажми «Проверить» ещё раз.',
     congrats: 'Отлично! Все три вида верны и правильно расположены.',
     notFound: (view: string) => `Не могу найти на листе: ${view}.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'Рисунок вверху слева', top: 'Рисунок вверху', topRight: 'Рисунок вверху справа', below: 'Рисунок внизу', right: 'Рисунок справа', left: 'Рисунок слева' };
+      const N = { front: 'главный вид', top: 'вид сверху', left: 'вид слева', right: 'вид справа' };
+      return `${P[pos]} больше похож на ${N[actual]}, чем на ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'Рисунок вверху слева', top: 'Рисунок вверху', topRight: 'Рисунок вверху справа', below: 'Рисунок внизу', right: 'Рисунок справа', left: 'Рисунок слева' };
+      const I = { front: 'главным видом', top: 'видом сверху', left: 'видом слева', right: 'видом справа' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(`не хватает линий: ${n.missing}`);
+      if (n.extra) parts.push(`лишних линий: ${n.extra}`);
+      return `${P[pos]} не совпадает с ${I[expected]}` + (parts.length ? ': ' + parts.join(', ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(`лишних линий: ${n.extra}`);

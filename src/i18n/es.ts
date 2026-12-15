@@ -1,4 +1,9 @@
 /** All user-facing text (Spanish, Spain). The other languages follow this shape. */
+import type { BlockPos } from '../core/grading/roles';
+
+/** View names as the texts know them (the profile already resolved to left or right). */
+export type ViewName = 'front' | 'top' | 'left' | 'right';
+
 export const es = {
   appTitle: 'Vistas: alzado, planta y perfil',
   appSubtitle: 'Practica las vistas diédricas en el sistema europeo',
@@ -223,6 +228,21 @@ export const es = {
     stale: 'Has cambiado el dibujo desde la última corrección. Pulsa «Corregir» otra vez.',
     congrats: '¡Enhorabuena! Las tres vistas son correctas y están bien colocadas.',
     notFound: (view: string) => `No encuentro ${view} en la hoja.`,
+    /** A drawing where a view goes looks more like another view (views not found only). */
+    blockLooksLike: (pos: BlockPos, actual: ViewName, expected: ViewName) => {
+      const P = { topLeft: 'El dibujo de arriba a la izquierda', top: 'El dibujo de arriba', topRight: 'El dibujo de arriba a la derecha', below: 'El dibujo de abajo', right: 'El dibujo de la derecha', left: 'El dibujo de la izquierda' };
+      const A = { front: 'al alzado', top: 'a la planta', left: 'al perfil izquierdo', right: 'al perfil derecho' };
+      return `${P[pos]} se parece más ${A[actual]} que ${A[expected]}.`;
+    },
+    /** A drawing where a view goes matches no view: how far it is from the view that goes there. */
+    blockMismatch: (pos: BlockPos, expected: ViewName, n: { missing: number; extra: number }) => {
+      const P = { topLeft: 'El dibujo de arriba a la izquierda', top: 'El dibujo de arriba', topRight: 'El dibujo de arriba a la derecha', below: 'El dibujo de abajo', right: 'El dibujo de la derecha', left: 'El dibujo de la izquierda' };
+      const N = { front: 'el alzado', top: 'la planta', left: 'el perfil izquierdo', right: 'el perfil derecho' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(n.missing === 1 ? 'falta 1 línea' : `faltan ${n.missing} líneas`);
+      if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 línea' : `sobran ${n.extra} líneas`);
+      return `${P[pos]} no coincide con ${N[expected]}` + (parts.length ? ': ' + parts.join(' y ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(n.extra === 1 ? 'sobra 1 línea' : `sobran ${n.extra} líneas`);

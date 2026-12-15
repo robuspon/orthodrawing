@@ -3,7 +3,8 @@ import type { ToViewsGrade } from '../core/grading/gradeToViews';
 import type { IsoGrade } from '../core/grading/gradeIso';
 import { FINE, type IsoKey, type IsoLine, fromFine, isoLines, isoToScreen } from '../core/iso/isoLattice';
 import { type Node2, type SegKey, segEndpoints } from '../core/segments';
-import { type ProfileSide, VIEW_KINDS } from '../core/views';
+import { type ProfileSide, VIEW_KINDS, projectionOf } from '../core/views';
+import type { ViewName } from '../i18n/es';
 import { t } from '../i18n';
 import { h, svg } from './dom';
 import { viewName, viewNameArticle } from './viewNames';
@@ -88,10 +89,15 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
   const msgs: string[] = [];
   let anyMissing = false;
   const side = g.profileSide;
+  const name = (k: typeof VIEW_KINDS[number]) => projectionOf(k, side) as ViewName;
   for (const kind of VIEW_KINDS) {
     const v = g.views[kind];
     if (!v.found) {
-      msgs.push(t.grade.notFound(viewNameArticle(kind, side)));
+      // A drawing where this view goes: say what it looks like rather than "not found".
+      const hint = g.hints[kind];
+      if (hint?.looksLike) msgs.push(t.grade.blockLooksLike(hint.pos, name(hint.looksLike), name(kind)));
+      else if (hint) msgs.push(t.grade.blockMismatch(hint.pos, name(kind), hint));
+      else msgs.push(t.grade.notFound(viewNameArticle(kind, side)));
       continue;
     }
     if (v.variant === 'other-profile') msgs.push(side === 'left' ? t.grade.rightProfile : t.grade.leftProfile);
@@ -107,7 +113,9 @@ export function toViewsMessages(g: ToViewsGrade): string[] {
     if (v.missing.length || v.missingHidden.length) anyMissing = true;
   }
   for (const issue of g.placement.issues) msgs.push(t.grade.placementIssues[issue]);
-  if (g.stray.length) msgs.push(t.grade.stray);
+  // Stray lines already explained by a hint (a drawing that matches no view) need no second message.
+  const explained = new Set(VIEW_KINDS.flatMap((k) => (g.hints[k] && !g.hints[k]!.looksLike ? g.hints[k]!.segs : [])));
+  if (g.stray.some((k) => !explained.has(k))) msgs.push(t.grade.stray);
   if (VIEW_KINDS.some((k) => g.views[k].wrongStyle.length)) msgs.push(t.grade.wrongStyleHint);
   if (VIEW_KINDS.some((k) => g.views[k].hiddenDrawn.length)) msgs.push(t.grade.hiddenDrawn);
   if (anyMissing) msgs.push(t.grade.missingHint);

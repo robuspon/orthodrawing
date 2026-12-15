@@ -225,6 +225,19 @@ export const eu: Messages = {
     stale: 'Marrazkia aldatu duzu azken zuzenketaz geroztik. Sakatu «Zuzendu» berriro.',
     congrats: 'Zorionak! Hiru bistak zuzenak dira eta ondo kokatuta daude.',
     notFound: (view: string) => `Ez dut aurkitzen ${view} orrian.`,
+    blockLooksLike: (pos, actual, expected) => {
+      const P = { topLeft: 'Goian ezkerrean dagoen marrazkiak', top: 'Goiko marrazkiak', topRight: 'Goian eskuinean dagoen marrazkiak', below: 'Beheko marrazkiak', right: 'Eskuineko marrazkiak', left: 'Ezkerreko marrazkiak' };
+      const N = { front: 'altxaera', top: 'oinplanoa', left: 'ezkerreko profila', right: 'eskuineko profila' };
+      return `${P[pos]} ${N[actual]} dirudi gehiago, ez ${N[expected]}.`;
+    },
+    blockMismatch: (pos, expected, n) => {
+      const P = { topLeft: 'Goian ezkerrean dagoen marrazkia', top: 'Goiko marrazkia', topRight: 'Goian eskuinean dagoen marrazkia', below: 'Beheko marrazkia', right: 'Eskuineko marrazkia', left: 'Ezkerreko marrazkia' };
+      const S = { front: 'altxaerarekin', top: 'oinplanoarekin', left: 'ezkerreko profilarekin', right: 'eskuineko profilarekin' };
+      const parts: string[] = [];
+      if (n.missing) parts.push(`falta diren lerroak: ${n.missing}`);
+      if (n.extra) parts.push(`soberan dauden lerroak: ${n.extra}`);
+      return `${P[pos]} ez dator bat ${S[expected]}` + (parts.length ? ': ' + parts.join(' eta ') : '') + '.';
+    },
     viewErrors: (view: string, n: { extra: number; missing: number; missingHidden: number; wrongStyle: number }) => {
       const parts: string[] = [];
       if (n.extra) parts.push(`soberan dauden lerroak: ${n.extra}`);
