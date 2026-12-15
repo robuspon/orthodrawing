@@ -210,6 +210,8 @@ export const es = {
   grade: {
     check: 'Corregir',
     showMissing: 'Mostrar lo que falta',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Cuando termines, pulsa «Corregir»: aquí verás el resultado.',
     corrections: (n: number) => `Correcciones: ${n}`,
     placement: 'Colocación',
     ok: 'Bien',

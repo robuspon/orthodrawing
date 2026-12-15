@@ -85,7 +85,10 @@ export class Sheet2D {
   readonly element: HTMLDivElement;
   /** Right-hand side of the toolbar, for screen-specific buttons. */
   readonly toolbarEnd: HTMLDivElement;
-  /** Area between the toolbar and the sheet (results, messages). */
+  /**
+   * Area between the toolbar and the sheet (results, messages). Its height is
+   * fixed from the start, so showing or hiding results never resizes the sheet.
+   */
   readonly banner: HTMLDivElement;
   private readonly root: SVGSVGElement;
   private readonly guidesLayer: SVGGElement;
@@ -171,7 +174,7 @@ export class Sheet2D {
     if (this.lattice.kind === 'iso') host.append(this.axesLegend());
     this.toast = new Toast(host);
     this.toolbarEnd = h('div', { class: 'tool-group push' });
-    this.banner = h('div', { class: 'sheet-banner' });
+    this.banner = h('div', { class: 'sheet-banner results-area', 'data-placeholder': t.grade.placeholder });
     this.element = h(
       'div',
       { class: 'sheet2d' },

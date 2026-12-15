@@ -212,6 +212,8 @@ export const ca: Messages = {
   grade: {
     check: 'Corregir',
     showMissing: 'Mostrar el que falta',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Quan acabis, prem «Corregir»: aquí veuràs el resultat.',
     corrections: (n: number) => `Correccions: ${n}`,
     placement: 'Col·locació',
     ok: 'Bé',

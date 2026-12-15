@@ -161,3 +161,8 @@ vite.config.ts.timestamp-*
 
 # Tracked on purpose (overrides a global ignore): CI installs from it
 !package-lock.json
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/

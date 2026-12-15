@@ -212,6 +212,8 @@ export const eu: Messages = {
   grade: {
     check: 'Zuzendu',
     showMissing: 'Erakutsi falta dena',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Amaitzen duzunean, sakatu «Zuzendu»: hemen ikusiko duzu emaitza.',
     corrections: (n: number) => `Zuzenketak: ${n}`,
     placement: 'Kokapena',
     ok: 'Ondo',
