@@ -287,6 +287,8 @@ export const zh: Messages = {
       ramp: '斜坡',
       hut: '带屋顶的小屋',
       support: '带缺口和斜面的支座',
+      cornerStairs: '转角台阶',
+      rampBlock: '带斜面的块体',
     },
   },
   profileSide: {

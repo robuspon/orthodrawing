@@ -292,6 +292,8 @@ export const eu: Messages = {
       ramp: 'Arrapala',
       hut: 'Etxola teilatuarekin',
       support: 'Euskarria hutsunearekin eta arrapalekin',
+      cornerStairs: 'Izkinako eskailera',
+      rampBlock: 'Blokea arrapalekin',
     },
   },
   profileSide: {

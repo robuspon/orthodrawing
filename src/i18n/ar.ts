@@ -287,6 +287,8 @@ export const ar: Messages = {
       ramp: 'منحدر',
       hut: 'كوخ بسقف',
       support: 'حامل بفتحة ومنحدرات',
+      cornerStairs: 'درج زاوية',
+      rampBlock: 'كتلة بمنحدرات',
     },
   },
   profileSide: {

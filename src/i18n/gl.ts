@@ -292,6 +292,8 @@ export const gl: Messages = {
       ramp: 'Rampla',
       hut: 'Caseta con tellado',
       support: 'Soporte con oco e ramplas',
+      cornerStairs: 'Escaleira en esquina',
+      rampBlock: 'Bloque con ramplas',
     },
   },
   profileSide: {
