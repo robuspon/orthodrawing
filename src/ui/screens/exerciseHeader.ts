@@ -13,23 +13,25 @@ export function guardLeaving(isDirty: () => boolean): () => void {
   return () => window.removeEventListener('beforeunload', onBeforeUnload);
 }
 
-export function exerciseHeader(ex: Exercise, back: BackTarget, instructions: string, isDirty: () => boolean = () => false): HTMLElement {
+export function exerciseHeader(ex: Exercise, back: BackTarget | null, instructions: string, isDirty: () => boolean = () => false): HTMLElement {
   return h(
     'header',
     { class: 'topbar' },
-    h(
-      'button',
-      {
-        class: 'link-button',
-        type: 'button',
-        onclick: () => {
-          if (!isDirty() || window.confirm(t.exercise.leaveConfirm)) back.go();
+    // Opened from a shared link: the student stays in the exercise (no way back to the app).
+    back &&
+      h(
+        'button',
+        {
+          class: 'link-button',
+          type: 'button',
+          onclick: () => {
+            if (!isDirty() || window.confirm(t.exercise.leaveConfirm)) back.go();
+          },
         },
-      },
-      h('span', { class: 'back-arrow', 'aria-hidden': 'true' }, '←'),
-      ' ',
-      back.label(),
-    ),
+        h('span', { class: 'back-arrow', 'aria-hidden': 'true' }, '←'),
+        ' ',
+        back.label(),
+      ),
     h('h1', {}, ex.title),
     h('span', { class: 'badge-inline' }, ex.mode === 'toViews' ? t.exercise.modeToViews : t.exercise.modeToPiece),
     // Which profile is asked for: the student has to know it before drawing.

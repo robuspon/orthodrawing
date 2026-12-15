@@ -19,7 +19,7 @@ import type { BackTarget, Screen } from './screen';
 
 const MAX_VIEW_UNIT = 36; // px per grid unit in the target views
 
-export function toIsoScreen(ex: Exercise, back: BackTarget): Screen {
+export function toIsoScreen(ex: Exercise, back: BackTarget | null): Screen {
   // Trimmed to its bounding box: the views and the sheet fit the piece itself.
   const piece = cropToContent(ex.piece);
   const side = ex.profileSide ?? DEFAULT_PROFILE;
