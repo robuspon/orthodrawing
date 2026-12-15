@@ -43,6 +43,9 @@ let draft: Draft = {
 
 const isIso = (d: Draft) => d.mode === 'toPiece' && d.answer === 'iso';
 
+/** Preview tab shown with isometric answers (kept while the app is open). */
+let previewTab: 'views' | 'iso' = 'views';
+
 /** Problems that prevent publishing, as user-facing messages. */
 function problems(d: Draft): string[] {
   const out: string[] = [];
@@ -58,11 +61,23 @@ export function shareLink(code: string): string {
 
 export function createScreen(nav: Navigator): Screen {
   const sheetHost = h('div', { class: 'sheet-host' });
-  const isoTitle = h('h2', { class: 'section-title' }, t.create.isoPreview);
   const isoHost = h('div', { class: 'sheet-host iso-host' });
+  // Previews: a title with views only; tabs (views / perspective) with isometric answers.
+  const previewTitle = h('h2', { class: 'section-title' }, t.create.preview);
+  const tabButton = (tab: 'views' | 'iso', label: string) =>
+    h('button', { type: 'button', role: 'tab', class: 'preview-tab', onclick: () => { previewTab = tab; showTab(); } }, label);
+  const viewsTab = tabButton('views', t.create.tabViews);
+  const isoTab = tabButton('iso', t.create.tabIso);
+  const isoTabMark = h('span', { class: 'tab-warning', 'aria-hidden': 'true' }, ' ⚠');
+  isoTab.append(isoTabMark);
+  const previewTabs = h('div', { class: 'preview-tabs', role: 'tablist' }, viewsTab, isoTab);
   // Warning when the views also fit another piece with a different perspective.
   const ambiguityNote = h('div', { class: 'ambiguity-note', role: 'status' });
   ambiguityNote.hidden = true;
+  // Short version in the action bar, which is always in sight.
+  const ambiguityHint = h('button', { type: 'button', class: 'link-button ambiguity-hint', onclick: () => { previewTab = 'iso'; showTab(); previewTabs.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, `⚠ ${t.create.isoAmbiguousShort}`);
+  ambiguityHint.hidden = true;
+  let ambiguous = false;
   let ambiguityTimer: ReturnType<typeof setTimeout> | undefined;
   const problemList = h('ul', { class: 'problems', 'aria-live': 'polite' });
   const linkInput = h('input', { type: 'text', readonly: true, class: 'link-output', 'aria-label': t.create.linkLabel });
@@ -203,8 +218,6 @@ export function createScreen(nav: Navigator): Screen {
     const iso = isIso(draft);
     isoHiddenOption.hidden = !iso;
     isoSideOption.hidden = !iso;
-    isoTitle.hidden = !iso;
-    isoHost.hidden = !iso;
     for (const c of hiddenChecks) c.checked = draft.gradeHidden;
     if (iso) {
       const filled = countFilled(draft.piece) > 0;
@@ -218,25 +231,56 @@ export function createScreen(nav: Navigator): Screen {
     }
     // The search takes a moment on big pieces: run it once editing pauses.
     clearTimeout(ambiguityTimer);
-    ambiguityNote.hidden = true;
+    setAmbiguous(false);
     if (iso && countFilled(draft.piece) > 0 && isConnected(draft.piece)) ambiguityTimer = setTimeout(checkAmbiguity, 300);
+    showTab();
     const errs = problems(draft);
     problemList.replaceChildren(...errs.map((m) => h('li', {}, '⚠ ', m)));
     for (const b of [tryBtn, copyBtn, downloadBtn]) b.disabled = errs.length > 0;
     linkBox.hidden = true;
   }
 
+  function showTab(): void {
+    const iso = isIso(draft);
+    const tab = iso ? previewTab : 'views';
+    previewTitle.hidden = iso;
+    previewTabs.hidden = !iso;
+    viewsTab.setAttribute('aria-selected', String(tab === 'views'));
+    isoTab.setAttribute('aria-selected', String(tab === 'iso'));
+    sheetHost.hidden = tab !== 'views';
+    isoHost.hidden = tab !== 'iso';
+    ambiguityNote.hidden = tab !== 'iso' || !ambiguous;
+    ambiguityHint.hidden = !iso || !ambiguous || tab === 'iso';
+    isoTabMark.hidden = !iso || !(ambiguous || !edgeOnNote.hidden);
+  }
+
+  function setAmbiguous(on: boolean): void {
+    ambiguous = on;
+    if (!on) ambiguityNote.replaceChildren();
+    showTab();
+  }
+
   function checkAmbiguity(): void {
     const { piece, profileSide, isoSide, gradeHidden } = draft;
-    const alt = findAmbiguousPiece(piece, profileSide, isoSide, gradeHidden);
-    if (!alt) return;
+    const amb = findAmbiguousPiece(piece, profileSide, isoSide, gradeHidden);
+    if (!amb) return;
     const otherFine = !findAmbiguousPiece(piece, profileSide, otherSide(isoSide), gradeHidden);
-    const v = computeIsoView(alt, isoSide);
+    // Both pieces share the cropped grid, so their perspectives use the same coordinates.
+    const mine = computeIsoView(amb.base, isoSide);
+    const alt = computeIsoView(amb.alternative, isoSide);
+    const changed = new Set([...alt.visible].filter((k) => !mine.visible.has(k)));
+    for (const k of alt.hidden) if (!mine.visible.has(k) && !mine.hidden.has(k)) changed.add(k);
+    const what = amb.from === 0 ? t.create.isoAltAdded : amb.to === 0 ? t.create.isoAltRemoved : t.create.isoAltChanged;
     ambiguityNote.replaceChildren(
       h('p', { class: 'note warning-note' }, `⚠ ${t.create.isoAmbiguous}${otherFine ? ` ${t.create.isoAmbiguousOther}` : ''}`),
-      h('figure', {}, isoPerspectiveSvg(v.visible, v.hidden, gradeHidden, t.create.isoAmbiguousAlt), h('figcaption', {}, t.create.isoAmbiguousAlt)),
+      h(
+        'figure',
+        {},
+        isoPerspectiveSvg(alt.visible, alt.hidden, true, t.create.isoAmbiguousAlt, changed),
+        h('figcaption', {}, h('strong', {}, `${t.create.isoAmbiguousAlt}: `), what, h('br'), t.create.isoAltLegend),
+      ),
     );
-    ambiguityNote.hidden = false;
+    setAmbiguous(true);
   }
 
   function tryIt(): void {
@@ -305,17 +349,16 @@ export function createScreen(nav: Navigator): Screen {
               h('div', { class: 'inline-options' }, sideOption('left'), sideOption('right')),
             ),
           ),
-          h('h2', { class: 'section-title' }, t.create.preview),
+          previewTitle,
+          previewTabs,
           sheetHost,
-          isoTitle,
           isoHost,
           ambiguityNote,
-          problemList,
-          h('div', { class: 'actions' }, tryBtn, downloadBtn, copyBtn),
-          linkBox,
           location.protocol === 'file:' && h('p', { class: 'note' }, 'ℹ ', t.create.fileProtocolNote),
           h('p', { class: 'note' }, t.create.obfuscationNote),
         ),
+        // Always in sight: what is missing before publishing, and the actions.
+        h('div', { class: 'create-footer' }, problemList, ambiguityHint, h('div', { class: 'actions' }, tryBtn, downloadBtn, copyBtn), linkBox),
       ),
     ),
   );

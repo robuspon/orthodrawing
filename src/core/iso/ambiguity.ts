@@ -7,7 +7,7 @@
  * in a single cell (a block added, removed or changed) inside its bounding
  * box (cells outside it would change the views).
  */
-import { type Piece, clonePiece, cropToContent, getCell, isConnected, setCell, validatePiece } from '../piece';
+import { type Cell, type Piece, clonePiece, cropToContent, getCell, isConnected, setCell, validatePiece } from '../piece';
 import { type SegSet, bbox, setsEqual, translate } from '../segments';
 import { Shape, type ShapeId } from '../shapes';
 import { type ProfileSide, type Projection, candidateSegments, featureEdges, isVisibleEdge, viewFrame } from '../views';
@@ -45,13 +45,23 @@ function isoShape(p: Piece, isoSide: ProfileSide, withHidden: boolean): { visibl
   };
 }
 
+export interface Ambiguity {
+  /** The teacher's piece cropped to its content: `alternative` uses the same grid. */
+  base: Piece;
+  alternative: Piece;
+  /** The cell that differs, and its shape in each piece (Empty when there is no block). */
+  cell: Cell;
+  from: ShapeId;
+  to: ShapeId;
+}
+
 /**
  * Another piece with the same visible front, top and profile views (profile
  * on `side`) whose perspective from `isoSide` differs in what is graded
  * (visible lines, and hidden ones when `gradeHidden`); or null if none of
  * the single-cell changes gives one.
  */
-export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: ProfileSide, gradeHidden: boolean): Piece | null {
+export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: ProfileSide, gradeHidden: boolean): Ambiguity | null {
   const base = cropToContent(p);
   if (base.cells.every((c) => c === Shape.Empty)) return null;
   const projections: Projection[] = ['front', 'top', side];
@@ -70,7 +80,7 @@ export function findAmbiguousPiece(p: Piece, side: ProfileSide, isoSide: Profile
           // Stops at the first view that differs, which is usually the first one.
           if (!projections.every((k, i) => setsEqual(visibleView(q, k), views[i]))) continue;
           const qIso = isoShape(q, isoSide, gradeHidden);
-          if (!setsEqual(qIso.visible, iso.visible) || !setsEqual(qIso.hidden, iso.hidden)) return q;
+          if (!setsEqual(qIso.visible, iso.visible) || !setsEqual(qIso.hidden, iso.hidden)) return { base, alternative: q, cell: [x, y, z], from: current, to: s };
         }
       }
   return null;

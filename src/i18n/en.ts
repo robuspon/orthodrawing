@@ -149,6 +149,13 @@ export const en: Messages = {
     isoAmbiguous: 'These views also match another piece with a different perspective, like the one below. Anyone who draws that other piece will be marked wrong. Change the piece so that its views define it without doubt.',
     isoAmbiguousOther: 'From the other viewpoint this does not happen.',
     isoAmbiguousAlt: 'Another piece with the same views',
+    tabViews: 'Views',
+    tabIso: 'Perspective',
+    isoAmbiguousShort: 'The views also match another piece: see the “Perspective” tab.',
+    isoAltAdded: 'it has one more block.',
+    isoAltRemoved: 'it has one block less.',
+    isoAltChanged: 'it has a block of another shape (cube or wedge, or the ramp turned).',
+    isoAltLegend: 'In orange, the edges that change; dashed, the hidden ones.',
   },
   open: {
     title: 'Open exercise',

@@ -149,6 +149,13 @@ export const eu: Messages = {
     isoAmbiguous: 'Bista hauek perspektiba desberdina duen beste pieza bati ere badagozkio, behekoari bezala. Norbaitek beste pieza hori marrazten badu, okertzat zuzenduko zaio. Aldatu pieza, bere bistek zalantzarik gabe defini dezaten.',
     isoAmbiguousOther: 'Beste ikuspuntutik ez da gertatzen.',
     isoAmbiguousAlt: 'Bista berdinak dituen beste pieza bat',
+    tabViews: 'Bistak',
+    tabIso: 'Perspektiba',
+    isoAmbiguousShort: 'Bistak beste pieza bati ere badagozkio: begiratu «Perspektiba» fitxa.',
+    isoAltAdded: 'bloke bat gehiago du.',
+    isoAltRemoved: 'bloke bat gutxiago du.',
+    isoAltChanged: 'beste forma bateko bloke bat du (kuboa edo ziria, edo arrapala biratuta).',
+    isoAltLegend: 'Laranjaz, aldatzen diren ertzak; marra etenez, ezkutukoak.',
   },
   open: {
     title: 'Ariketa ireki',

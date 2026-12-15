@@ -147,6 +147,13 @@ export const zh: Messages = {
     isoAmbiguous: '这些视图也对应另一个等轴测图不同的零件，如下图所示。如果有人画了那个零件，会被判为错误。请修改零件，使它的视图能唯一确定它。',
     isoAmbiguousOther: '从另一个视角看则不会这样。',
     isoAmbiguousAlt: '具有相同视图的另一个零件',
+    tabViews: '视图',
+    tabIso: '等轴测图',
+    isoAmbiguousShort: '这些视图也对应另一个零件：请看“等轴测图”标签页。',
+    isoAltAdded: '它多一个方块。',
+    isoAltRemoved: '它少一个方块。',
+    isoAltChanged: '它有一个方块形状不同（立方体或楔块，或斜坡方向不同）。',
+    isoAltLegend: '橙色为变化的棱线；虚线为不可见的棱线。',
   },
   open: {
     title: '打开练习',

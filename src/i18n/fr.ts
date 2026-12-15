@@ -149,6 +149,13 @@ export const fr: Messages = {
     isoAmbiguous: 'Ces vues correspondent aussi à une autre pièce dont la perspective est différente, comme celle ci-dessous. Si quelqu’un dessine cette autre pièce, elle sera corrigée comme fausse. Modifie la pièce pour que ses vues la définissent sans ambiguïté.',
     isoAmbiguousOther: 'Avec l’autre point de vue, cela n’arrive pas.',
     isoAmbiguousAlt: 'Une autre pièce avec les mêmes vues',
+    tabViews: 'Vues',
+    tabIso: 'Perspective',
+    isoAmbiguousShort: 'Les vues correspondent aussi à une autre pièce : regarde l’onglet « Perspective ».',
+    isoAltAdded: 'elle a un bloc de plus.',
+    isoAltRemoved: 'elle a un bloc de moins.',
+    isoAltChanged: 'elle a un bloc d’une autre forme (cube ou coin, ou la rampe tournée).',
+    isoAltLegend: 'En orange, les arêtes qui changent ; en pointillés, les arêtes cachées.',
   },
   open: {
     title: 'Ouvrir un exercice',

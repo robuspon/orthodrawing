@@ -147,6 +147,13 @@ export const es = {
     isoAmbiguous: 'Estas vistas también corresponden a otra pieza con una perspectiva distinta, como la de abajo. Si alguien dibuja esa otra pieza, se le corregirá como errónea. Cambia la pieza para que sus vistas la definan sin dudas.',
     isoAmbiguousOther: 'Con el otro punto de vista no pasa.',
     isoAmbiguousAlt: 'Otra pieza con las mismas vistas',
+    tabViews: 'Vistas',
+    tabIso: 'Perspectiva',
+    isoAmbiguousShort: 'Las vistas también corresponden a otra pieza: mira la pestaña «Perspectiva».',
+    isoAltAdded: 'tiene un bloque más.',
+    isoAltRemoved: 'tiene un bloque menos.',
+    isoAltChanged: 'tiene un bloque de otra forma (cubo o cuña, o la rampa girada).',
+    isoAltLegend: 'En naranja, las aristas que cambian; en discontinua, las ocultas.',
   },
   open: {
     title: 'Abrir ejercicio',

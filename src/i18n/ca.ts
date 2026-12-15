@@ -149,6 +149,13 @@ export const ca: Messages = {
     isoAmbiguous: 'Aquestes vistes també corresponen a una altra peça amb una perspectiva diferent, com la de sota. Si algú dibuixa aquesta altra peça, se li corregirà com a errònia. Canvia la peça perquè les seves vistes la defineixin sense dubtes.',
     isoAmbiguousOther: 'Amb l’altre punt de vista no passa.',
     isoAmbiguousAlt: 'Una altra peça amb les mateixes vistes',
+    tabViews: 'Vistes',
+    tabIso: 'Perspectiva',
+    isoAmbiguousShort: 'Les vistes també corresponen a una altra peça: mira la pestanya «Perspectiva».',
+    isoAltAdded: 'té un bloc més.',
+    isoAltRemoved: 'té un bloc menys.',
+    isoAltChanged: 'té un bloc d’una altra forma (cub o tascó, o la rampa girada).',
+    isoAltLegend: 'En taronja, les arestes que canvien; en discontínua, les ocultes.',
   },
   open: {
     title: 'Obrir exercici',

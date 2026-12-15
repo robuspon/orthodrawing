@@ -149,6 +149,13 @@ export const gl: Messages = {
     isoAmbiguous: 'Estas vistas tamén corresponden a outra peza cunha perspectiva distinta, como a de abaixo. Se alguén debuxa esa outra peza, corrixiráselle como errónea. Cambia a peza para que as súas vistas a definan sen dúbidas.',
     isoAmbiguousOther: 'Co outro punto de vista non pasa.',
     isoAmbiguousAlt: 'Outra peza coas mesmas vistas',
+    tabViews: 'Vistas',
+    tabIso: 'Perspectiva',
+    isoAmbiguousShort: 'As vistas tamén corresponden a outra peza: mira a lapela «Perspectiva».',
+    isoAltAdded: 'ten un bloque máis.',
+    isoAltRemoved: 'ten un bloque menos.',
+    isoAltChanged: 'ten un bloque doutra forma (cubo ou cuña, ou a rampla xirada).',
+    isoAltLegend: 'En laranxa, as arestas que cambian; en descontinua, as ocultas.',
   },
   open: {
     title: 'Abrir exercicio',

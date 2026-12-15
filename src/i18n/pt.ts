@@ -149,6 +149,13 @@ export const pt: Messages = {
     isoAmbiguous: 'Estas vistas também correspondem a outra peça com uma perspetiva diferente, como a de baixo. Se alguém desenhar essa outra peça, será corrigida como errada. Altera a peça para que as suas vistas a definam sem dúvidas.',
     isoAmbiguousOther: 'Com o outro ponto de vista isto não acontece.',
     isoAmbiguousAlt: 'Outra peça com as mesmas vistas',
+    tabViews: 'Vistas',
+    tabIso: 'Perspetiva',
+    isoAmbiguousShort: 'As vistas também correspondem a outra peça: vê o separador «Perspetiva».',
+    isoAltAdded: 'tem um bloco a mais.',
+    isoAltRemoved: 'tem um bloco a menos.',
+    isoAltChanged: 'tem um bloco de outra forma (cubo ou cunha, ou a rampa rodada).',
+    isoAltLegend: 'A laranja, as arestas que mudam; a tracejado, as ocultas.',
   },
   open: {
     title: 'Abrir exercício',

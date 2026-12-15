@@ -303,3 +303,14 @@ h1, h2 { margin: 0; }
 .ambiguity-note figure { margin: 4px 0 8px; text-align: center; }
 .ambiguity-note figure .iso-preview { display: block; margin: 0 auto; width: 100%; max-width: 180px; max-height: 180px; height: auto; }
 .ambiguity-note figcaption { font-size: .8rem; color: var(--muted); }
+.views-sheet .seg.changed { stroke: #ea580c; }
+.views-sheet .seg.visible.changed { stroke-width: 4; }
+.create-footer { flex: none; border-top: 1px solid var(--border); background: var(--panel); }
+.create-footer .problems:empty { display: none; }
+.create-footer .actions { padding-top: 8px; }
+.ambiguity-hint { display: block; padding: 6px 14px 0; color: var(--warning); font-weight: 600; text-align: left; }
+.preview-tabs { display: flex; gap: 4px; padding: 10px 14px 0; border-bottom: 1px solid var(--border); }
+.preview-tab { border: 1px solid var(--border); border-bottom: none; background: transparent; padding: 6px 14px; border-radius: 8px 8px 0 0; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; margin-bottom: -1px; }
+.preview-tab[aria-selected='true'] { background: var(--panel); color: var(--text, #0f172a); border-color: var(--border); border-bottom: 1px solid var(--panel); }
+.tab-warning { color: var(--warning); }
+.preview-tabs[hidden], .ambiguity-hint[hidden], .pane-views .sheet-host[hidden], .ambiguity-note[hidden], .tab-warning[hidden] { display: none; }

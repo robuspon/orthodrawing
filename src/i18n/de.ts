@@ -149,6 +149,13 @@ export const de: Messages = {
     isoAmbiguous: 'Diese Ansichten passen auch zu einem anderen Werkstück mit anderer Isometrie, wie dem unten. Wer dieses andere Werkstück zeichnet, bekommt es als falsch angezeigt. Ändere das Werkstück, damit seine Ansichten es eindeutig festlegen.',
     isoAmbiguousOther: 'Mit dem anderen Blickpunkt passiert das nicht.',
     isoAmbiguousAlt: 'Ein anderes Werkstück mit denselben Ansichten',
+    tabViews: 'Ansichten',
+    tabIso: 'Isometrie',
+    isoAmbiguousShort: 'Die Ansichten passen auch zu einem anderen Werkstück: Sieh dir den Reiter „Isometrie“ an.',
+    isoAltAdded: 'es hat einen Block mehr.',
+    isoAltRemoved: 'es hat einen Block weniger.',
+    isoAltChanged: 'es hat einen Block mit anderer Form (Würfel oder Keil, oder die Rampe gedreht).',
+    isoAltLegend: 'Orange: die Kanten, die sich ändern; gestrichelt: die verdeckten.',
   },
   open: {
     title: 'Aufgabe öffnen',

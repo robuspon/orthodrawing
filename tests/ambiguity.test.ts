@@ -29,15 +29,17 @@ describe('findAmbiguousPiece', () => {
     // Left profile, perspective from the right: the right face is in no view.
     const alt = findAmbiguousPiece(block, 'left', 'right', false);
     expect(alt).not.toBeNull();
-    expect(countFilled(alt!)).toBe(7);
-    expectRealAlternative(block, alt!, 'left', 'right');
+    expect(countFilled(alt!.alternative)).toBe(7);
+    expect(alt!.to).toBe(0);
+    expect(alt!.from).not.toBe(0);
+    expectRealAlternative(block, alt!.alternative, 'left', 'right');
   });
 
   it('counts hidden edges when they are graded', () => {
     // The missing back corner shows only as hidden lines from the front-left.
     const alt = findAmbiguousPiece(block, 'left', 'left', true);
     expect(alt).not.toBeNull();
-    expectRealAlternative(block, alt!, 'left', 'left');
+    expectRealAlternative(block, alt!.alternative, 'left', 'left');
   });
 
   it('does not suggest hollows inside the piece', () => {
@@ -46,7 +48,7 @@ describe('findAmbiguousPiece', () => {
     const cube3 = pieceFrom([3, 3, 3], cells);
     // Only the centre cell is enclosed; a hollow there would change hidden edges only.
     const alt = findAmbiguousPiece(cube3, 'left', 'left', true);
-    if (alt) expect(alt.cells[1 + 3 * (1 + 3 * 1)]).not.toBe(0);
+    if (alt) expect(alt.alternative.cells[1 + 3 * (1 + 3 * 1)]).not.toBe(0);
   });
 
   it('finds nothing for a thin piece whose every block shows in a view', () => {
@@ -59,7 +61,7 @@ describe('findAmbiguousPiece', () => {
       for (const side of ['left', 'right'] as const)
         for (const iso of ['left', 'right'] as const) {
           const alt = findAmbiguousPiece(s.exercise.piece, side, iso, false);
-          if (alt) expectRealAlternative(s.exercise.piece, alt, side, iso);
+          if (alt) expectRealAlternative(s.exercise.piece, alt.alternative, side, iso);
         }
   });
 });

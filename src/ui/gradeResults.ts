@@ -272,12 +272,23 @@ export function isoMessages(g: IsoGrade, side: ProfileSide): string[] {
  * SVG of an isometric perspective (fine pieces), sized to its lines: the
  * teacher's preview. Hidden edges dashed, when asked for.
  */
-export function isoPerspectiveSvg(visible: Iterable<IsoKey>, hidden: Iterable<IsoKey>, showHidden: boolean, label: string): SVGSVGElement {
+/** `changed`: pieces drawn highlighted (for instance, where another piece differs). */
+export function isoPerspectiveSvg(visible: Iterable<IsoKey>, hidden: Iterable<IsoKey>, showHidden: boolean, label: string, changed: ReadonlySet<IsoKey> = new Set()): SVGSVGElement {
   const S = 40;
   const pad = 0.6;
-  const vis = isoLines(visible);
-  const hid = showHidden ? isoLines(hidden) : [];
-  const pts = [...vis, ...hid].flatMap((l) => [l.from, l.to]).map((n) => isoToScreen(n[0] / FINE, n[1] / FINE));
+  const split = (set: Iterable<IsoKey>): [IsoKey[], IsoKey[]] => {
+    const same: IsoKey[] = [];
+    const diff: IsoKey[] = [];
+    for (const k of set) (changed.has(k) ? diff : same).push(k);
+    return [same, diff];
+  };
+  const [visSame, visDiff] = split(visible);
+  const [hidSame, hidDiff] = showHidden ? split(hidden) : [[], []];
+  const vis = isoLines(visSame);
+  const hid = isoLines(hidSame);
+  const visChanged = isoLines(visDiff);
+  const hidChanged = isoLines(hidDiff);
+  const pts = [...vis, ...hid, ...visChanged, ...hidChanged].flatMap((l) => [l.from, l.to]).map((n) => isoToScreen(n[0] / FINE, n[1] / FINE));
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   const minX = Math.min(0, ...xs) - pad;
@@ -292,5 +303,7 @@ export function isoPerspectiveSvg(visible: Iterable<IsoKey>, hidden: Iterable<Is
   };
   for (const l of hid) put(l, 'seg hidden');
   for (const l of vis) put(l, 'seg visible');
+  for (const l of hidChanged) put(l, 'seg hidden changed');
+  for (const l of visChanged) put(l, 'seg visible changed');
   return root;
 }

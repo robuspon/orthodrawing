@@ -149,6 +149,13 @@ export const it: Messages = {
     isoAmbiguous: 'Queste viste corrispondono anche a un altro pezzo con un’assonometria diversa, come quello qui sotto. Se qualcuno disegna quell’altro pezzo, verrà corretto come sbagliato. Modifica il pezzo in modo che le sue viste lo definiscano senza dubbi.',
     isoAmbiguousOther: 'Con l’altro punto di vista non succede.',
     isoAmbiguousAlt: 'Un altro pezzo con le stesse viste',
+    tabViews: 'Viste',
+    tabIso: 'Assonometria',
+    isoAmbiguousShort: 'Le viste corrispondono anche a un altro pezzo: guarda la scheda «Assonometria».',
+    isoAltAdded: 'ha un blocco in più.',
+    isoAltRemoved: 'ha un blocco in meno.',
+    isoAltChanged: 'ha un blocco di un’altra forma (cubo o cuneo, o la rampa girata).',
+    isoAltLegend: 'In arancione, gli spigoli che cambiano; tratteggiati, quelli nascosti.',
   },
   open: {
     title: 'Apri esercizio',
