@@ -212,6 +212,8 @@ export const pt: Messages = {
   grade: {
     check: 'Corrigir',
     showMissing: 'Mostrar o que falta',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Quando acabares, prime «Corrigir»: aqui verás o resultado.',
     corrections: (n: number) => `Correções: ${n}`,
     placement: 'Disposição',
     ok: 'Certo',

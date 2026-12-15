@@ -212,6 +212,8 @@ export const fr: Messages = {
   grade: {
     check: 'Corriger',
     showMissing: 'Afficher ce qui manque',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Quand tu as fini, appuie sur « Corriger » : le résultat s’affichera ici.',
     corrections: (n: number) => `Corrections : ${n}`,
     placement: 'Disposition',
     ok: 'Juste',

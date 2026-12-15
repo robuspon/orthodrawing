@@ -210,6 +210,8 @@ export const zh: Messages = {
   grade: {
     check: '批改',
     showMissing: '显示缺少的线',
+    /** Shown in the results area before the first check. */
+    placeholder: '完成后请按“批改”：结果会显示在这里。',
     corrections: (n: number) => `批改次数：${n}`,
     placement: '布局',
     ok: '正确',

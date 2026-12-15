@@ -166,8 +166,9 @@ h1, h2 { margin: 0; }
 .tool.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
 .tool.primary:hover { background: #1e40af; }
 .counter { color: var(--muted); font-size: .85rem; }
-.sheet-banner:empty { display: none; }
-.sheet-banner { border-bottom: 1px solid var(--border); padding: 8px 12px; max-height: 34%; overflow: auto; }
+/* Results area: fixed height reserved from the start (scrolls inside), so the sheet or views below never move. */
+.results-area { flex: none; height: 8.5rem; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.results-area:empty::before { content: attr(data-placeholder); color: var(--muted); font-size: .9rem; }
 .results-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .summary-chips { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-weight: 600; font-size: .9rem; border: 2px solid; }
@@ -194,7 +195,8 @@ h1, h2 { margin: 0; }
 /* ---------- views to 3D ---------- */
 .pane-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .target-sheet { flex: none; height: 46vh; min-height: 260px; }
-.to-piece-results .results { padding: 8px 14px; border-top: 1px solid var(--border); }
+/* The check and PDF buttons stay on one line, in the same place, whatever the results say. */
+.pane-header .header-actions { flex-wrap: nowrap; }
 .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 8px 14px; border-top: 1px solid var(--border); }
 .compare-title { grid-column: 1 / -1; }
 .compare-row figure { margin: 0; text-align: center; }
@@ -362,7 +364,8 @@ h1, h2 { margin: 0; }
   .orbit-hint { white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 20px); }
   .sheet-help { flex-wrap: wrap; }
   .drawing-host { padding: 4px; }
-  .sheet-banner { max-height: 40%; }
+  /* Chips wrap onto more lines on a phone: a taller (still fixed) results area. */
+  .results-area { height: 12rem; }
   .compare-row { grid-template-columns: 1fr; }
   .ambiguity-compare { grid-template-columns: 1fr; }
   .home { padding: 56px 14px 32px; }

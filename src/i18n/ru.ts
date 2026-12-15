@@ -221,6 +221,8 @@ export const ru: Messages = {
   grade: {
     check: 'Проверить',
     showMissing: 'Показать недостающее',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Когда закончишь, нажми «Проверить»: здесь появится результат.',
     corrections: (n: number) => `Проверок: ${n}`,
     placement: 'Расположение',
     ok: 'Верно',

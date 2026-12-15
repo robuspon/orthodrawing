@@ -210,6 +210,8 @@ export const ar: Messages = {
   grade: {
     check: 'تصحيح',
     showMissing: 'إظهار الناقص',
+    /** Shown in the results area before the first check. */
+    placeholder: 'عندما تنتهي، اضغط «تصحيح»: ستظهر النتيجة هنا.',
     corrections: (n: number) => `مرات التصحيح: ${n}`,
     placement: 'الترتيب',
     ok: 'صحيح',

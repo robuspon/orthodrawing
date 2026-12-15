@@ -212,6 +212,8 @@ export const de: Messages = {
   grade: {
     check: 'Prüfen',
     showMissing: 'Fehlendes zeigen',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Wenn du fertig bist, drücke „Prüfen“: Hier erscheint das Ergebnis.',
     corrections: (n: number) => `Prüfungen: ${n}`,
     placement: 'Anordnung',
     ok: 'Richtig',

@@ -212,6 +212,8 @@ export const gl: Messages = {
   grade: {
     check: 'Corrixir',
     showMissing: 'Amosar o que falta',
+    /** Shown in the results area before the first check. */
+    placeholder: 'Cando remates, preme «Corrixir»: aquí verás o resultado.',
     corrections: (n: number) => `Correccións: ${n}`,
     placement: 'Colocación',
     ok: 'Ben',

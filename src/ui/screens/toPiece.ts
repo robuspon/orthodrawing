@@ -48,7 +48,12 @@ export function toPieceScreen(ex: Exercise, back: BackTarget | null, onState?: (
   missingToggle.addEventListener('change', () => render());
   const counter = h('span', { class: 'counter', 'aria-live': 'polite' });
   const checkBtn = h('button', { class: 'tool primary', type: 'button', onclick: () => check() }, '✓ ', t.grade.check);
-  const results = h('div', { class: 'to-piece-results' });
+  const missingLabel = h('label', { class: 'check' }, missingToggle, ' ', t.grade.showMissing);
+  // Summary (chips, counter, messages): fixed-height area under the header, reserved from the start,
+  // so it is visible without scrolling and the header buttons never move.
+  const summaryArea = h('div', { class: 'results-area', 'data-placeholder': t.grade.placeholder });
+  // Detail (target view / your piece's view), below the target views.
+  const details = h('div', { class: 'to-piece-results' });
   const pdfBtn = h('button', { class: 'tool', type: 'button', disabled: true, title: t.pdf.needCheck, onclick: () => void pdf() }, '⬇ ', t.pdf.download);
   let lastMessages: string[] = [];
 
@@ -93,7 +98,8 @@ export function toPieceScreen(ex: Exercise, back: BackTarget | null, onState?: (
     pdfBtn.title = pdfBtn.disabled ? t.pdf.needCheck : '';
     if (!grade) return;
     if (stale) {
-      results.replaceChildren(h('p', { class: 'stale' }, t.toPiece.stale));
+      summaryArea.replaceChildren(h('div', { class: 'results-head' }, h('p', { class: 'stale' }, t.toPiece.stale), counter));
+      details.replaceChildren();
       return;
     }
     const g = grade;
@@ -137,15 +143,21 @@ export function toPieceScreen(ex: Exercise, back: BackTarget | null, onState?: (
             ),
           );
         });
-    results.replaceChildren(
+    summaryArea.replaceChildren(
       h(
         'div',
         { class: `results ${g.allCorrect ? 'results-ok' : ''}`, role: 'status' },
-        h('div', { class: 'results-head' }, summaryChips(VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct }))), !g.allCorrect && !g.empty && legend({ missingHidden: withHidden })),
+        h(
+          'div',
+          { class: 'results-head' },
+          summaryChips(VIEW_KINDS.map((k) => ({ label: name(k), ok: !g.empty && g.views[k].correct }))),
+          h('div', { class: 'results-tools' }, counter, !g.allCorrect && !g.empty && missingLabel),
+        ),
+        !g.allCorrect && !g.empty && legend({ missingHidden: withHidden }),
         h('ul', { class: 'messages' }, ...msgs.map((m) => h('li', {}, m))),
       ),
-      ...rows,
     );
+    details.replaceChildren(...rows);
   }
 
   const element = h(
@@ -163,13 +175,14 @@ export function toPieceScreen(ex: Exercise, back: BackTarget | null, onState?: (
           'div',
           { class: 'pane-header' },
           h('h2', {}, t.toPiece.targetViews),
-          h('div', { class: 'tool-group' }, counter, h('label', { class: 'check' }, missingToggle, ' ', t.grade.showMissing), checkBtn, pdfBtn),
+          h('div', { class: 'tool-group header-actions' }, checkBtn, pdfBtn),
         ),
+        summaryArea,
         h(
           'div',
           { class: 'pane-scroll' },
           h('div', { class: 'sheet-host target-sheet' }, renderViewsSheet(target, computeViews(target, side), { showHidden: withHidden })),
-          results,
+          details,
         ),
       ),
     ),
